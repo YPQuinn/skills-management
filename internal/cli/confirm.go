@@ -18,7 +18,7 @@ func confirmOrYes(cmd *cobra.Command, yes bool, prompt string) error {
 	if yes {
 		return nil
 	}
-	if jsonRequested {
+	if isJSON(cmd) {
 		return app.Errorf(app.CodeInvalidArgument, "confirmation required; pass --yes")
 	}
 	in, ok := cmd.InOrStdin().(*os.File)
@@ -29,14 +29,14 @@ func confirmOrYes(cmd *cobra.Command, yes bool, prompt string) error {
 	if err != nil || info.Mode()&os.ModeCharDevice == 0 {
 		return app.Errorf(app.CodeInvalidArgument, "confirmation required; pass --yes")
 	}
-	fmt.Fprintf(cmd.OutOrStdout(), "%s [y/N] ", prompt)
+	fmt.Fprintf(cmd.ErrOrStderr(), "%s [y/N] ", prompt)
 	line, err := bufio.NewReader(in).ReadString('\n')
 	if err != nil && strings.TrimSpace(line) == "" {
-		return app.Errorf(app.CodeInvalidArgument, "cancelled")
+		return app.Errorf(app.CodeCancelled, "cancelled")
 	}
 	switch strings.ToLower(strings.TrimSpace(line)) {
 	case "y", "yes":
 		return nil
 	}
-	return app.Errorf(app.CodeInvalidArgument, "cancelled")
+	return app.Errorf(app.CodeCancelled, "cancelled")
 }

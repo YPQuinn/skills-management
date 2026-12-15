@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -104,5 +106,78 @@ func TestCleanupCLITargetAndGroup(t *testing.T) {
 		if jerr := json.Unmarshal([]byte(out), &res); jerr != nil || res.Target.Name != "mine" {
 			t.Fatalf("target json: %v %s", jerr, out)
 		}
+	}
+}
+
+func TestCleanupPrechecksBeforeConfirmAndDetachIdempotent(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	bm := initManager(t, filepath.Join(t.TempDir(), "store"))
+	root := t.TempDir()
+	writeCLISkill(t, root, "alpha")
+	if _, err := runCmd(t, NewSourceAddCmd(bm), root, "--name", "local"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runCmd(t, NewSkillImportCmd(bm), "--source", "local", "--all"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runCmd(t, NewGroupCreateCmd(bm), "eng"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runCmd(t, NewGroupAddSkillCmd(bm), "eng", "alpha"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runCmd(t, NewTargetAddCmd(bm), "--path", "~/skills", "--name", "mine"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runCmd(t, NewTargetAssignCmd(bm), "mine", "--group", "eng"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Without --yes and non-interactive stdin, blocked deletes must fail with
+	// CodeConflict (not CodeInvalidArgument "confirmation required").
+	var ae *app.Error
+	_, err := runCmd(t, NewSourceDeleteCmd(bm), "local")
+	if !errors.As(err, &ae) || ae.Code != app.CodeConflict {
+		t.Fatalf("source delete without --detach-skills: got %v, want CodeConflict", err)
+	}
+	_, err = runCmd(t, NewGroupDeleteCmd(bm), "eng")
+	if !errors.As(err, &ae) || ae.Code != app.CodeConflict {
+		t.Fatalf("group delete without --unassign: got %v, want CodeConflict", err)
+	}
+	_, err = runCmd(t, NewSkillDeleteCmd(bm), "alpha")
+	if !errors.As(err, &ae) || ae.Code != app.CodeConflict {
+		t.Fatalf("skill delete without --cleanup: got %v, want CodeConflict", err)
+	}
+
+	// printGroupDeletePreview includes (requires --unassign)
+	cmd := NewGroupDeleteCmd(bm)
+	var previewBuf bytes.Buffer
+	cmd.SetOut(&previewBuf)
+	printGroupDeletePreview(cmd, &app.GroupDeletePreview{
+		Group:   app.GroupRef{ID: 1, Name: "eng"},
+		Targets: []app.TargetRef{{ID: 1, Name: "mine"}},
+	})
+	if !strings.Contains(previewBuf.String(), "(requires --unassign)") {
+		t.Fatalf("group preview missing (requires --unassign): %q", previewBuf.String())
+	}
+
+	// Detach once with --yes, then a second detach without --yes must succeed without prompting
+	if _, err := runCmd(t, NewSkillDetachCmd(bm), "alpha", "--yes"); err != nil {
+		t.Fatalf("first detach: %v", err)
+	}
+	out, err := runCmd(t, NewSkillDetachCmd(bm), "alpha")
+	if err != nil {
+		t.Fatalf("second detach without --yes must succeed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "already unbound") {
+		t.Fatalf("already unbound output: %q", out)
+	}
+	out, err = runCmd(t, NewSkillDetachCmd(bm), "alpha", "--json")
+	if err != nil {
+		t.Fatalf("second detach --json without --yes must succeed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, `"sync_status": "unbound"`) {
+		t.Fatalf("already unbound --json output: %s", out)
 	}
 }

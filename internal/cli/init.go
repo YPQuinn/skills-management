@@ -40,7 +40,7 @@ Targets, or Managed Link ownership. --store cannot be combined with
 				if err != nil {
 					return err
 				}
-				if jsonRequested {
+				if isJSON(cmd) {
 					return printJSON(cmd, result)
 				}
 				printStoreRecovery(cmd, result)
@@ -49,7 +49,7 @@ Targets, or Managed Link ownership. --store cannot be combined with
 			if err := bm.Initialize(storePath); err != nil {
 				return err
 			}
-			if jsonRequested {
+			if isJSON(cmd) {
 				return printJSON(cmd, map[string]any{"state": "ready"})
 			}
 			fmt.Fprintln(cmd.OutOrStdout(), "Skill Manager initialized successfully.")
@@ -70,7 +70,7 @@ Targets, or Managed Link ownership. --store cannot be combined with
 	}
 	cmd.Flags().StringVar(&storePath, "store", "", "custom absolute Skill Store path")
 	cmd.Flags().BoolVar(&recoverStore, "recover-store", false, "rebuild missing state.db from the configured Skill Store")
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }
 

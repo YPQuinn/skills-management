@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -207,9 +208,10 @@ func TestSkillsCLISlugOverrideConflictAndReplace(t *testing.T) {
 	if out, err := runCmd(t, NewSourceAddCmd(bm), rootB, "--name", "source-b"); err != nil {
 		t.Fatalf("source add b: %v\n%s", err, out)
 	}
-	out, err = runCmd(t, NewSkillImportCmd(bm), "--source", "source-b", "--path", "skills/alpha")
-	if err != nil {
-		t.Fatalf("conflict import: %v\n%s", err, out)
+	out, err = runCmd(t, silentCmd(NewSkillImportCmd(bm)), "--source", "source-b", "--path", "skills/alpha")
+	var pf partialFailure
+	if err == nil || !errors.As(err, &pf) || ExitCode(err) != 1 {
+		t.Fatalf("conflict import must exit 1 partially: %v\n%s", err, out)
 	}
 	if !strings.Contains(out, "Skipped conflict") || !strings.Contains(out, "1 skipped conflicts") {
 		t.Fatalf("conflict output:\n%s", out)

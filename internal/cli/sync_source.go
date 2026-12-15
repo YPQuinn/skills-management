@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -29,6 +31,15 @@ type syncBatchJSONView struct {
 	Summary syncSummaryJSONView `json:"summary"`
 }
 
+type sourceSyncAllItemJSON struct {
+	SourceID   int64               `json:"source_id"`
+	SourceName string              `json:"source_name"`
+	Items      []syncItemJSONView  `json:"items"`
+	Summary    syncSummaryJSONView `json:"summary"`
+	Code       string              `json:"code,omitempty"`
+	Message    string              `json:"message,omitempty"`
+}
+
 func newSyncBatchView(r *app.SyncSkillsResult) syncBatchJSONView {
 	out := syncBatchJSONView{
 		Items: make([]syncItemJSONView, 0, len(r.Items)),
@@ -45,23 +56,28 @@ func newSyncBatchView(r *app.SyncSkillsResult) syncBatchJSONView {
 	return out
 }
 
-// NewSourceSyncCmd synchronizes every Skill bound to one Source as one
-// batch under a single fresh coherent observation.
+// NewSourceSyncCmd synchronizes every Skill bound to one or all Sources.
 func NewSourceSyncCmd(bm *bootstrap.Manager) *cobra.Command {
+	var all bool
 	cmd := &cobra.Command{
-		Use:   "sync <name-or-id>",
-		Short: "Synchronize every Skill bound to one Source (one fresh check)",
-		Long: `Synchronize every Skill bound to one Source with a single fresh coherent
-Source check. Each Skill then applies the safe synchronization rules on its
-own: source_changed updates automatically, store_changed and conflict are
-skipped until an explicit action, and missing or invalid entries are
-blocked. One Skill's failure never rolls back another's success.`,
-		Example: `  skillctl source sync local`,
-		Args:    exactArgs(1),
+		Use:   "sync [<name-or-id> | --all]",
+		Short: "Synchronize Skills bound to one or all Sources",
+		Long: `Synchronize every Skill bound to one Source (or every registered Source
+with --all) using a single fresh coherent check per Source. Each Skill then
+applies the safe synchronization rules on its own: source_changed updates
+automatically, store_changed and conflict are skipped until an explicit
+action, and missing or invalid entries are blocked. One Skill's failure never
+rolls back another's success.`,
+		Example: `  skillctl source sync local
+  skillctl source sync --all`,
+		Args: singleOrAllArgs(&all),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			a, err := bm.App()
 			if err != nil {
 				return err
+			}
+			if all {
+				return runSourceSyncAll(cmd, a)
 			}
 			sourceID, err := a.ResolveSourceArg(args[0])
 			if err != nil {
@@ -71,13 +87,8 @@ blocked. One Skill's failure never rolls back another's success.`,
 			if err != nil {
 				return err
 			}
-			var partial error
-			for _, it := range result.Items {
-				if it.Result == "skipped" || it.Result == "blocked" || it.Result == "failed" {
-					partial = exitPartial("%d item(s) were skipped, blocked, or failed", result.Summary.Skipped+result.Summary.Blocked+result.Summary.Failed)
-				}
-			}
-			if jsonRequested {
+			partial := syncBatchPartial(result)
+			if isJSON(cmd) {
 				if err := printJSON(cmd, newSyncBatchView(result)); err != nil {
 					return err
 				}
@@ -87,8 +98,77 @@ blocked. One Skill's failure never rolls back another's success.`,
 			return partial
 		},
 	}
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	cmd.Flags().BoolVar(&all, "all", false, "synchronize every registered Source")
+	bindJSONFlag(cmd)
 	return cmd
+}
+
+func runSourceSyncAll(cmd *cobra.Command, a *app.App) error {
+	list, err := a.ListSources()
+	if err != nil {
+		return err
+	}
+	jsonItems := make([]sourceSyncAllItemJSON, 0, len(list))
+	type entry struct {
+		id     int64
+		name   string
+		result *app.SyncSkillsResult
+		err    error
+	}
+	entries := make([]entry, 0, len(list))
+	partialCount := 0
+	for _, src := range list {
+		res, serr := a.SyncSkills(cmd.Context(), src.ID)
+		entries = append(entries, entry{id: src.ID, name: src.Name, result: res, err: serr})
+		if serr != nil {
+			partialCount++
+			code := app.CodeInternal
+			var ae *app.Error
+			if errors.As(serr, &ae) {
+				code = ae.Code
+			}
+			jsonItems = append(jsonItems, sourceSyncAllItemJSON{
+				SourceID: src.ID, SourceName: src.Name, Items: []syncItemJSONView{},
+				Code: code, Message: serr.Error(),
+			})
+			continue
+		}
+		batch := newSyncBatchView(res)
+		if syncBatchPartial(res) != nil {
+			partialCount++
+		}
+		jsonItems = append(jsonItems, sourceSyncAllItemJSON{
+			SourceID: src.ID, SourceName: src.Name, Items: batch.Items, Summary: batch.Summary,
+		})
+	}
+	if isJSON(cmd) {
+		if err := printJSON(cmd, map[string]any{"items": jsonItems, "total": len(jsonItems)}); err != nil {
+			return err
+		}
+	} else if len(entries) == 0 {
+		fmt.Fprintln(cmd.OutOrStdout(), "No Sources.")
+	} else {
+		for _, e := range entries {
+			fmt.Fprintf(cmd.OutOrStdout(), "Source %d: %s\n", e.id, e.name)
+			if e.err != nil {
+				fmt.Fprintf(cmd.OutOrStdout(), "Failed %q: %s\n", e.name, e.err)
+				continue
+			}
+			printSyncBatchHuman(cmd, e.result)
+		}
+	}
+	if partialCount > 0 {
+		return exitPartial("%d Source(s) had skipped, blocked, or failed items", partialCount)
+	}
+	return nil
+}
+
+func syncBatchPartial(result *app.SyncSkillsResult) error {
+	n := result.Summary.Skipped + result.Summary.Blocked + result.Summary.Failed
+	if n > 0 {
+		return exitPartial("%d item(s) were skipped, blocked, or failed", n)
+	}
+	return nil
 }
 
 // printSyncBatchHuman prints every item outcome followed by the batch
@@ -124,7 +204,7 @@ func printDiffHuman(cmd *cobra.Command, r *app.DiffResult) {
 			continue
 		}
 		for _, e := range c.Entries {
-			fmt.Fprintf(cmd.OutOrStdout(), "  %s %s", e.Path, joinChanges(e.Changes))
+			fmt.Fprintf(cmd.OutOrStdout(), "  %s %s", e.Path, strings.Join(e.Changes, "+"))
 			if e.From != nil && e.To != nil {
 				fmt.Fprintf(cmd.OutOrStdout(), " (%s %s -> %s %s)", e.From.Kind, shortDigest(e.From.Digest), e.To.Kind, shortDigest(e.To.Digest))
 			} else if e.From != nil {
@@ -138,17 +218,6 @@ func printDiffHuman(cmd *cobra.Command, r *app.DiffResult) {
 			}
 		}
 	}
-}
-
-func joinChanges(changes []string) string {
-	out := ""
-	for i, c := range changes {
-		if i > 0 {
-			out += "+"
-		}
-		out += c
-	}
-	return out
 }
 
 func shortDigest(d string) string {

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -45,6 +46,29 @@ func syncBlockedExit(r *app.SyncItemResult) error {
 	return nil
 }
 
+func runSkillSyncAction(cmd *cobra.Command, bm *bootstrap.Manager, arg string, fn func(*app.App, context.Context, int64) (*app.SyncItemResult, error)) error {
+	a, err := bm.App()
+	if err != nil {
+		return err
+	}
+	id, err := a.ResolveSkillArg(arg)
+	if err != nil {
+		return err
+	}
+	r, err := fn(a, cmd.Context(), id)
+	if err != nil {
+		return err
+	}
+	if isJSON(cmd) {
+		if err := printJSON(cmd, newSyncItemView(r)); err != nil {
+			return err
+		}
+		return syncBlockedExit(r)
+	}
+	printSyncItemHuman(cmd, r)
+	return syncBlockedExit(r)
+}
+
 // NewSkillCheckSyncCmd re-observes one Skill's Source and persists the
 // evaluated Sync Status.
 func NewSkillCheckSyncCmd(bm *bootstrap.Manager) *cobra.Command {
@@ -65,7 +89,7 @@ func NewSkillCheckSyncCmd(bm *bootstrap.Manager) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if jsonRequested {
+			if isJSON(cmd) {
 				return printJSON(cmd, s)
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "Skill %q: %s", s.Slug, s.SyncStatus)
@@ -76,7 +100,7 @@ func NewSkillCheckSyncCmd(bm *bootstrap.Manager) *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }
 
@@ -100,7 +124,7 @@ func NewSkillDiffCmd(bm *bootstrap.Manager) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if jsonRequested {
+			if isJSON(cmd) {
 				return printJSON(cmd, r)
 			}
 			printDiffHuman(cmd, r)
@@ -108,7 +132,7 @@ func NewSkillDiffCmd(bm *bootstrap.Manager) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&path, "path", "", "show only one path and its descendants")
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }
 
@@ -119,34 +143,16 @@ func NewSkillSyncCmd(bm *bootstrap.Manager) *cobra.Command {
 		Short: "Synchronize one Skill from its Source (source_changed only)",
 		Long: `Refresh the bound Source and apply the safe synchronization rules.
 source_changed updates Store content automatically. in_sync is a no-op.
-store_changed and conflict are skipped until keep-store or accept-source.
-source_missing, source_invalid, and an unavailable Source block retrieval.`,
+store_changed is skipped until accept-source; conflict is skipped until
+keep-store or accept-source. source_missing, source_invalid, and an
+unavailable Source block retrieval.`,
 		Example: `  skillctl skill sync demo-skill`,
 		Args:    exactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			a, err := bm.App()
-			if err != nil {
-				return err
-			}
-			id, err := a.ResolveSkillArg(args[0])
-			if err != nil {
-				return err
-			}
-			r, err := a.SyncSkill(cmd.Context(), id)
-			if err != nil {
-				return err
-			}
-			if jsonRequested {
-				if err := printJSON(cmd, newSyncItemView(r)); err != nil {
-					return err
-				}
-				return syncBlockedExit(r)
-			}
-			printSyncItemHuman(cmd, r)
-			return syncBlockedExit(r)
+			return runSkillSyncAction(cmd, bm, args[0], (*app.App).SyncSkill)
 		},
 	}
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }
 
@@ -157,34 +163,14 @@ func NewSkillKeepStoreCmd(bm *bootstrap.Manager) *cobra.Command {
 		Short: "Keep Store content and accept the Source as the new Baseline",
 		Long: `Leave live Store content untouched and accept the currently
 observed Source as the new Synchronization Baseline. Use this for
-store_changed or conflict. Ordinary sync skips those states and never
-implies keep-store.`,
+conflict or source_changed. Ordinary sync never implies keep-store.`,
 		Example: `  skillctl skill keep-store demo-skill`,
 		Args:    exactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			a, err := bm.App()
-			if err != nil {
-				return err
-			}
-			id, err := a.ResolveSkillArg(args[0])
-			if err != nil {
-				return err
-			}
-			r, err := a.KeepStore(cmd.Context(), id)
-			if err != nil {
-				return err
-			}
-			if jsonRequested {
-				if err := printJSON(cmd, newSyncItemView(r)); err != nil {
-					return err
-				}
-				return syncBlockedExit(r)
-			}
-			printSyncItemHuman(cmd, r)
-			return syncBlockedExit(r)
+			return runSkillSyncAction(cmd, bm, args[0], (*app.App).KeepStore)
 		},
 	}
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }
 
@@ -201,29 +187,10 @@ accept-source.`,
 		Example: `  skillctl skill accept-source demo-skill`,
 		Args:    exactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			a, err := bm.App()
-			if err != nil {
-				return err
-			}
-			id, err := a.ResolveSkillArg(args[0])
-			if err != nil {
-				return err
-			}
-			r, err := a.AcceptSource(cmd.Context(), id)
-			if err != nil {
-				return err
-			}
-			if jsonRequested {
-				if err := printJSON(cmd, newSyncItemView(r)); err != nil {
-					return err
-				}
-				return syncBlockedExit(r)
-			}
-			printSyncItemHuman(cmd, r)
-			return syncBlockedExit(r)
+			return runSkillSyncAction(cmd, bm, args[0], (*app.App).AcceptSource)
 		},
 	}
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }
 
@@ -238,29 +205,10 @@ first. Binding, Group, and Assignment relationships are unchanged.`,
 		Example: `  skillctl skill rollback demo-skill`,
 		Args:    exactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			a, err := bm.App()
-			if err != nil {
-				return err
-			}
-			id, err := a.ResolveSkillArg(args[0])
-			if err != nil {
-				return err
-			}
-			r, err := a.Rollback(cmd.Context(), id)
-			if err != nil {
-				return err
-			}
-			if jsonRequested {
-				if err := printJSON(cmd, newSyncItemView(r)); err != nil {
-					return err
-				}
-				return syncBlockedExit(r)
-			}
-			printSyncItemHuman(cmd, r)
-			return syncBlockedExit(r)
+			return runSkillSyncAction(cmd, bm, args[0], (*app.App).Rollback)
 		},
 	}
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }
 
@@ -270,7 +218,11 @@ func printSyncItemHuman(cmd *cobra.Command, r *app.SyncItemResult) {
 	case "failed", "blocked":
 		fmt.Fprintf(cmd.OutOrStdout(), "%s %q: [%s] %s\n", r.Result, r.Slug, r.ErrorCode, r.ErrorMessage)
 	case "skipped":
-		fmt.Fprintf(cmd.OutOrStdout(), "Skipped %q: status %s requires an explicit action (keep-store or accept-source)\n", r.Slug, r.Status)
+		hint := "keep-store or accept-source"
+		if r.Status == "store_changed" {
+			hint = "accept-source"
+		}
+		fmt.Fprintf(cmd.OutOrStdout(), "Skipped %q: status %s requires an explicit action (%s)\n", r.Slug, r.Status, hint)
 	default:
 		fmt.Fprintf(cmd.OutOrStdout(), "%s %q (status %s)\n", r.Result, r.Slug, r.Status)
 	}
