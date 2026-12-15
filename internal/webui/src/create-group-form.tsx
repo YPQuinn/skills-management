@@ -77,8 +77,8 @@ export function CreateGroupForm({ onCreated }: CreateGroupFormProps) {
           />
         </ToneField>
         <ToneButton type="submit" disabled={!name.trim()} loading={loading}>
-          {!loading && <Plus strokeWidth={1.5} aria-hidden />}
-          {loading ? t('btnCreatingGroup') : t('btnCreateGroup')}
+          <Plus strokeWidth={1.5} aria-hidden />
+          {t('btnCreateGroup')}
         </ToneButton>
       </div>
     </form>

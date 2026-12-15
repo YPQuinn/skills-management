@@ -35,7 +35,6 @@ export const translationsTargetsZhCN: Record<keyof typeof translationsTargetsEn,
   phCustomPath: '/path/to/target/skills',
   btnAddTarget: '添加目标',
   btnSubmitTarget: '添加',
-  btnAddingTarget: '正在添加…',
 
   // Target Detail & Assignments
   linkAllTargets: '所有目标',

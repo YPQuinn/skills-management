@@ -36,8 +36,8 @@ export function SourceSyncButton({
       }
     >
       <ToneButton variant="secondary" size="sm" onClick={onRun} loading={syncing}>
-        {!syncing && <ArrowLeftRight strokeWidth={1.5} aria-hidden />}
-        {syncing ? t('btnSyncingBoundSkills') : t('btnSyncBoundSkills')}
+        <ArrowLeftRight strokeWidth={1.5} aria-hidden />
+        {t('btnSyncBoundSkills')}
       </ToneButton>
     </ToneTooltip>
   )

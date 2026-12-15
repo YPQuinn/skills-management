@@ -1,7 +1,6 @@
 export const translationsSetupEn = {
   // Setup Page
   welcomeTitle: 'Welcome to Skill Manager',
-  welcomeSubtitle: 'Initialize your local Skill Store to get started.',
   storePathLabel: 'Store Path (Optional)',
   storePathPlaceholder: 'Leave blank for default',
   btnInitialize: 'Initialize',

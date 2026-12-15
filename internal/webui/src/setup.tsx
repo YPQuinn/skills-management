@@ -51,13 +51,13 @@ function SetupView({
   icon: typeof Database
   tone: keyof typeof ICON_INK
   title: string
-  description: string
+  description?: string
   children: ReactNode
 }) {
   return (
     <SetupPage>
       <div className="w-full max-w-md space-y-5">
-        <div className="flex items-start gap-3">
+        <div className={`flex gap-3 ${description ? 'items-start' : 'items-center'}`}>
           <span
             aria-hidden
             className={`flex size-10 shrink-0 items-center justify-center rounded-[var(--tone-radius-md)] bg-[var(--tone-bg-subtle)] ${ICON_INK[tone]}`}
@@ -66,7 +66,9 @@ function SetupView({
           </span>
           <div className="min-w-0 space-y-1">
             <h1 className="text-[length:var(--tone-text-xl)] font-semibold">{title}</h1>
-            <p className="text-[length:var(--tone-text-caption)] text-[var(--tone-ink-muted)]">{description}</p>
+            {description && (
+              <p className="text-[length:var(--tone-text-caption)] text-[var(--tone-ink-muted)]">{description}</p>
+            )}
           </div>
         </div>
         {children}
@@ -160,7 +162,7 @@ export function Setup({ status, onReady }: { status: StatusResponse; onReady: ()
   }
 
   return (
-    <SetupView icon={Database} tone="primary" title={t('welcomeTitle')} description={t('welcomeSubtitle')}>
+    <SetupView icon={Database} tone="primary" title={t('welcomeTitle')}>
       {error !== null && (
         <ToneCallout tone="destructive" title={t('alertSetupError')}>
           {getErrorMessage(error, 'errSetupFailed')}

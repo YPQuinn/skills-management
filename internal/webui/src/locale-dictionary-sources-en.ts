@@ -32,12 +32,10 @@ export const translationsSourcesEn = {
   phSubpath: 'skills',
   addSourceAdvanced: 'Advanced options',
   btnRegisterAndCheck: 'Register and check',
-  btnCheckingSource: 'Checking…',
 
   // Source Detail Page
   linkAllSources: 'All Sources',
   btnRename: 'Rename',
-  btnRenaming: 'Renaming…',
   renameSourceTitle: 'Rename Source',
   renameSourceDesc: 'Change the operator-facing name. Bindings stay attached to this Source.',
   labelName: 'Name',
@@ -104,7 +102,6 @@ export const translationsSourcesEn = {
   reasonViaGroupTag: 'via Group "{group}"',
   alertReplaceFailed: 'Replace failed',
   btnReplaceSkill: 'Replace Skill',
-  btnReplacing: 'Replacing…',
 
   // Fallback errors and toasts
   errSourceNotFound: 'Source not found',

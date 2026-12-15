@@ -211,7 +211,7 @@ describe('SourceDetailPage', () => {
     const headerCell = screen.getByRole('checkbox', { name: 'Select all on this page (2)' }).closest('th')
     expect(headerCell?.className).toContain('sticky')
     expect(headerCell?.className).toContain('left-0')
-    expect(headerCell?.className).toContain('bg-[var(--tone-bg-subtle)]')
+    expect(headerCell?.className).toContain('bg-[var(--tone-bg-surface)]')
 
     const bodyCell = screen.getByRole('checkbox', { name: 'Select Alpha' }).closest('td')
     expect(bodyCell?.className).toContain('sticky')

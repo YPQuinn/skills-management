@@ -1,10 +1,7 @@
 export const translationsCleanupEn = {
   btnDelete: 'Delete',
-  btnDeleting: 'Deleting…',
   btnDetach: 'Detach',
-  btnDetaching: 'Detaching…',
   btnRebind: 'Rebind',
-  btnRebinding: 'Rebinding…',
   deleteSourceTitle: 'Delete Source {name}?',
   deleteSourceDesc: 'The Source registration is removed. Bound Skills are detached and stay in the Store.',
   deleteSourceBound: 'Bound Skills that will be detached: {names}',

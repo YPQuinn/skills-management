@@ -3,9 +3,52 @@
 @import "./styles/tone.css" layer(components);
 @import "./styles/tone-tailwind.css";
 
+/* Explicit native system font stack when opting out of bundled webfont binaries. */
+html[data-tone-font="system"] {
+  --tone-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --tone-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --tone-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 /* The canvas paints in Tone tokens; the stable gutter keeps the centered nav from jumping when a scrollbar appears. */
 html {
   scrollbar-gutter: stable;
   background-color: var(--tone-bg);
   color: var(--tone-ink);
+}
+
+/* Keep tone.css bare-HTML .tone-app floor from leaking borders/shadows/underlines onto classed React controls,
+   while staying inside the same sub-layer so .tone-field-surface (0,1,0) and @layer utilities always win. */
+@layer components.tone.base {
+  :where(.tone-app button[class]) {
+    min-height: 0;
+    padding: 0;
+    border: 0 solid transparent;
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  :where(.tone-app a[class]) {
+    text-decoration-line: none;
+  }
+}
+
+@layer components {
+  /* Lift input/select borders to >= 3:1 WCAG non-text contrast in both Light and Dark modes. */
+  .tone-field-surface {
+    --tone-border-control-soft: var(--tone-border-control);
+  }
+
+  /* Preserve Tone's double-ring keyboard focus indicator above bare-HTML resets. */
+  .tone-app .tone-focus:focus-visible {
+    outline: none;
+    box-shadow: var(--tone-shadow-focus);
+  }
+
+  /* Ensure touch buttons reach the 44px minimum target height on coarse pointers. */
+  @media (pointer: coarse) {
+    .tone-app :is(.tone-btn-optical, .tone-press-icon) {
+      min-height: 44px;
+    }
+  }
 }

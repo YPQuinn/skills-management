@@ -34,12 +34,10 @@ export const translationsSourcesZhCN: Record<keyof typeof translationsSourcesEn,
   phSubpath: 'skills',
   addSourceAdvanced: '高级配置',
   btnRegisterAndCheck: '注册并检查',
-  btnCheckingSource: '正在检查来源…',
 
   // Source Detail Page
   linkAllSources: '所有来源',
   btnRename: '重命名',
-  btnRenaming: '正在重命名…',
   renameSourceTitle: '重命名来源',
   renameSourceDesc: '更改操作员可见名称。绑定关系仍属于该来源。',
   labelName: '名称',
@@ -106,7 +104,6 @@ export const translationsSourcesZhCN: Record<keyof typeof translationsSourcesEn,
   reasonViaGroupTag: '通过分组 "{group}"',
   alertReplaceFailed: '替换失败',
   btnReplaceSkill: '替换技能',
-  btnReplacing: '正在替换…',
 
   // Fallback errors and toasts
   errSourceNotFound: '未找到来源',

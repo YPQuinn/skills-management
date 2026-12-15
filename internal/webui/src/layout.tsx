@@ -20,7 +20,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--tone-bg)] text-[var(--tone-ink)]">
-      <header className="tone-glass-bar sticky top-0 z-20 flex items-center justify-between gap-4 border-b px-6 py-2.5">
+      <header className="tone-glass-bar sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2.5 md:flex-nowrap md:px-6">
         <div className="flex shrink-0 items-center gap-2 text-[length:var(--tone-text-base)] font-semibold">
           <img src="/favicon.svg?v=2" alt="" aria-hidden width={24} height={24} className="size-6 shrink-0" />
           <span>{t('appTitle')}</span>
@@ -28,7 +28,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
         <nav
           aria-label={t('ariaMainNavigation')}
-          className="min-w-0 flex-1 md:absolute md:left-1/2 md:flex-initial md:-translate-x-1/2"
+          className="order-3 basis-full min-w-0 border-t border-[var(--tone-border-subtle)] pt-2 md:order-none md:absolute md:left-1/2 md:basis-auto md:-translate-x-1/2 md:border-0 md:pt-0"
         >
           <ul className="tone-no-scrollbar flex items-center gap-1 max-md:overflow-x-auto max-md:overflow-y-hidden [&>li]:shrink-0 [&_a]:whitespace-nowrap">
             {NAV_ITEMS.map(({ section, label, Icon }) => (

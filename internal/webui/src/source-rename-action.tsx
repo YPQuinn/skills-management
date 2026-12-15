@@ -65,7 +65,7 @@ export function SourceRenameAction({ sourceId, name }: { sourceId: number; name:
               {t('btnCancel')}
             </ToneButton>
             <ToneButton type="submit" form={formId} size="sm" disabled={!canSubmit} loading={pending}>
-              {pending ? t('btnRenaming') : t('btnRename')}
+              {t('btnRename')}
             </ToneButton>
           </>
         }

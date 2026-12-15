@@ -106,7 +106,7 @@ export function AddSourceForm({ onCreated }: { onCreated?: () => void }) {
       </div>
 
       <ToneButton type="submit" loading={loading}>
-        {loading ? t('btnCheckingSource') : t('btnRegisterAndCheck')}
+        {t('btnRegisterAndCheck')}
       </ToneButton>
     </form>
   )

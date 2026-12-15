@@ -67,15 +67,10 @@ export const translationsSyncEn = {
   alertSyncUnbound: 'Unbound Skill',
   // Sync actions
   btnCheckSync: 'Check',
-  btnCheckingSync: 'Checking…',
   btnSyncNow: 'Sync',
-  btnSyncing: 'Syncing…',
   btnKeepStore: 'Keep Store',
-  btnKeepingStore: 'Keeping…',
   btnAcceptSource: 'Accept Source',
-  btnAcceptingSource: 'Accepting…',
   btnRollback: 'Rollback',
-  btnRollingBack: 'Rolling back…',
   keepStoreDialogTitle: 'Keep Store content?',
   keepStoreDialogDesc:
     'The Store content of "{name}" stays untouched. The currently observed Source content becomes the new Synchronization Baseline, so a later Source change enters a new conflict.',
@@ -130,7 +125,6 @@ export const translationsSyncEn = {
   sourceSyncConflictDesc:
     "Synchronization will skip {count} of them until you Keep Store or Accept Source on the Skill's Synchronization tab.",
   btnSyncBoundSkills: 'Synchronize now',
-  btnSyncingBoundSkills: 'Synchronizing…',
   alertSyncSourceFailed: 'Source synchronization failed',
   batchNoBoundSkills: 'No Skills are bound to this Source.',
   batchSyncMoreItems: '…and {count} more needing attention. See the Skills index.',

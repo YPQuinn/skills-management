@@ -112,7 +112,7 @@ export function SkillCleanupActions({
                 })
               }
             >
-              {pending ? t('btnDetaching') : t('btnDetach')}
+              {t('btnDetach')}
             </ToneButton>
           </>
         }

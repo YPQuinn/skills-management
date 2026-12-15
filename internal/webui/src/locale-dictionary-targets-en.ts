@@ -33,7 +33,6 @@ export const translationsTargetsEn = {
   phCustomPath: '/path/to/target/skills',
   btnAddTarget: 'Add Target',
   btnSubmitTarget: 'Add',
-  btnAddingTarget: 'Adding…',
 
   // Target Detail & Assignments
   linkAllTargets: 'All Targets',

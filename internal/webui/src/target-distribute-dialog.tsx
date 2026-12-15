@@ -155,7 +155,7 @@ export function TargetDistributeAction({
               {t('btnCancel')}
             </ToneButton>
             <ToneButton size="sm" disabled={changes === 0} loading={pending} onClick={confirm}>
-              {pending ? t('btnDistributing') : t('btnConfirmDistribute')}
+              {t('btnConfirmDistribute')}
             </ToneButton>
           </>
         }

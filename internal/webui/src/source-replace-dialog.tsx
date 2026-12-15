@@ -43,7 +43,7 @@ export function SourceReplaceDialog({
             {t('btnCancel')}
           </ToneButton>
           <ToneButton variant="destructive" size="sm" loading={replacePending} onClick={onConfirm}>
-            {replacePending ? t('btnReplacing') : t('btnReplaceSkill')}
+            {t('btnReplaceSkill')}
           </ToneButton>
         </>
       }

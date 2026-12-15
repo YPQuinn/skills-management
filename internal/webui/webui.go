@@ -1,4 +1,4 @@
-// Package webui embeds the compiled Appica SPA and serves it: exact embedded
+// Package webui embeds the compiled Tone UI SPA and serves it: exact embedded
 // files first, SPA fallback only for missing extensionless GET/HEAD paths
 // that look like client routes. Missing assets, missing paths with
 // extensions, API paths, directories, and unsupported methods never receive

@@ -178,7 +178,7 @@ export function RegisterTargetForm({ adapters, existingIds, onRegistered }: Regi
       </div>
 
       <ToneButton type="submit" loading={loading}>
-        {loading ? t('btnAddingTarget') : t('btnSubmitTarget')}
+        {t('btnSubmitTarget')}
       </ToneButton>
     </form>
   )

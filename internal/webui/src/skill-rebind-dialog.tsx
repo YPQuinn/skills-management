@@ -94,7 +94,7 @@ export function RebindDialog({
             loading={pending}
             onClick={() => onConfirm(Number(sourceId), entry)}
           >
-            {pending ? t('btnRebinding') : t('btnRebind')}
+            {t('btnRebind')}
           </ToneButton>
         </>
       }

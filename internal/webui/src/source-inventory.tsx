@@ -86,7 +86,7 @@ export function SourceInventory({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-[length:var(--tone-text-lg)] font-semibold text-[var(--tone-ink)]">
+            <h2 className="tone-tabular text-[length:var(--tone-text-lg)] font-semibold text-[var(--tone-ink)]">
               {t('inventoryHeading', { count: inventory.length })}
             </h2>
 
@@ -101,8 +101,8 @@ export function SourceInventory({
               }
             >
               <ToneButton variant="secondary" size="sm" onClick={onCheck} loading={checking}>
-                {!checking && <RefreshCw strokeWidth={1.5} aria-hidden />}
-                {checking ? t('btnCheckingSource') : t('btnCheckSource')}
+                <RefreshCw strokeWidth={1.5} aria-hidden />
+                {t('btnCheckSource')}
               </ToneButton>
             </ToneTooltip>
 

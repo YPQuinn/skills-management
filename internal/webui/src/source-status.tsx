@@ -17,7 +17,7 @@ export function SourceStatusBadge({ available, size = 'sm' }: { available: boole
   }
   return (
     <ToneTooltip content={t('statusUnavailableTip')}>
-      <span tabIndex={0} className="cursor-help">
+      <span tabIndex={0} className="tone-focus inline-flex cursor-help rounded-[var(--tone-radius-sm)]">
         <StatusLabel icon={CircleX} tone="error" size={size}>
           {t('statusUnavailable')}
         </StatusLabel>

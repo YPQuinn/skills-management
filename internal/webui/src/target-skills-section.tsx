@@ -96,7 +96,7 @@ export function TargetSkillsSection(props: TargetSkillsSectionProps) {
   return (
     <section className="space-y-4">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-        <h2 className="flex items-center gap-2 text-[length:var(--tone-text-base)] font-semibold text-[var(--tone-ink)]">
+        <h2 className="tone-tabular flex items-center gap-2 text-[length:var(--tone-text-base)] font-semibold text-[var(--tone-ink)]">
           <Layers size={16} strokeWidth={1.5} className="text-[var(--tone-ink-muted)]" aria-hidden />
           {t('directAssignmentsHeading', { count: desiredSkills.length })}
         </h2>

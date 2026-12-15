@@ -3,7 +3,6 @@ import type { translationsSetupEn } from './locale-dictionary-setup-en'
 export const translationsSetupZhCN: Record<keyof typeof translationsSetupEn, string> = {
   // Setup Page
   welcomeTitle: '欢迎使用 Skill Manager',
-  welcomeSubtitle: '初始化本地技能库以开始使用。',
   storePathLabel: '存储路径（可选）',
   storePathPlaceholder: '留空使用默认值',
   btnInitialize: '初始化',

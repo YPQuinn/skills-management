@@ -14,7 +14,7 @@ export function ResourceCreateDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
-  description: string
+  description?: string
   triggerLabel: string
   children: ReactNode
 }) {

@@ -7,9 +7,7 @@ export const translationsDistributionZhCN: Record<keyof typeof translationsDistr
   btnInspect: '巡检',
   btnInspecting: '巡检中…',
   btnDistribute: '分发',
-  btnDistributing: '分发中…',
   btnAdopt: '纳入管理',
-  btnAdopting: '正在纳入…',
   emptyDistributionItems: '此目标暂无可分发的内容。',
   colLastResult: '最近结果',
   // States and outcomes

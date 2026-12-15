@@ -2,11 +2,8 @@ import type { translationsCleanupEn } from './locale-dictionary-cleanup-en'
 
 export const translationsCleanupZhCN: Record<keyof typeof translationsCleanupEn, string> = {
   btnDelete: '删除',
-  btnDeleting: '正在删除…',
   btnDetach: '解除绑定',
-  btnDetaching: '正在解除绑定…',
   btnRebind: '重新绑定',
-  btnRebinding: '正在重新绑定…',
   deleteSourceTitle: '删除来源 {name}？',
   deleteSourceDesc: '将删除该来源登记。已绑定的技能只会解除绑定，并保留在技能库中。',
   deleteSourceBound: '将解除绑定的技能：{names}',

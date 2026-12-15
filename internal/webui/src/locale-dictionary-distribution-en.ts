@@ -6,9 +6,7 @@ export const translationsDistributionEn = {
   btnInspect: 'Inspect',
   btnInspecting: 'Inspecting…',
   btnDistribute: 'Distribute',
-  btnDistributing: 'Distributing…',
   btnAdopt: 'Adopt',
-  btnAdopting: 'Adopting…',
   emptyDistributionItems: 'Nothing to distribute at this Target yet.',
   colLastResult: 'Last result',
   // States and outcomes

@@ -59,7 +59,7 @@ export function SyncStatusBadge({
   const mark = known ? syncStatusMark[status] : unknownMark
   return (
     <StatusLabel icon={mark.icon} tone={mark.tone} size={size}>
-      {count === undefined ? label : `${count} ${label}`}
+      {count === undefined ? label : <span className="tone-tabular">{`${count} ${label}`}</span>}
     </StatusLabel>
   )
 }
@@ -79,7 +79,7 @@ export function SyncResultBadge({
   const mark = known ? syncResultMark[result] : unknownMark
   return (
     <StatusLabel icon={mark.icon} tone={mark.tone} size={size}>
-      {count === undefined ? label : `${count} ${label}`}
+      {count === undefined ? label : <span className="tone-tabular">{`${count} ${label}`}</span>}
     </StatusLabel>
   )
 }

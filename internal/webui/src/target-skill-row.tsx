@@ -130,7 +130,7 @@ export function TargetSkillRow({ row, selected, disabled, busyAction, onSelect, 
           onClick={() => onAction('adopt')}
         >
           <Check strokeWidth={1.5} aria-hidden />
-          {busyAction === 'adopt' ? t('btnAdopting') : t('btnAdopt')}
+          {t('btnAdopt')}
         </ToneButton>
       ) : (
         <IconAction

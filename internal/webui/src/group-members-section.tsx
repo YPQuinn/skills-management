@@ -58,7 +58,7 @@ export function GroupMembersSection({
   return (
     <section className="space-y-4">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-        <h2 className="flex items-center gap-2 text-[length:var(--tone-text-base)] font-semibold text-[var(--tone-ink)]">
+        <h2 className="tone-tabular flex items-center gap-2 text-[length:var(--tone-text-base)] font-semibold text-[var(--tone-ink)]">
           <Layers size={16} strokeWidth={1.5} className="text-[var(--tone-ink-muted)]" aria-hidden />
           {t('groupMembersHeading', { count: members.length })}
         </h2>
@@ -76,7 +76,7 @@ export function GroupMembersSection({
               onChange={(val) => setSelectedSkillIds(Array.isArray(val) ? val : [val])}
             />
             <ToneButton type="submit" size="sm" disabled={selectedSkillIds.length === 0} loading={submitting}>
-              {submitting ? t('btnAddingMember') : t('btnAddMember')}
+              {t('btnAddMember')}
             </ToneButton>
           </form>
         )}

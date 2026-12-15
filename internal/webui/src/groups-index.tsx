@@ -74,7 +74,6 @@ export function GroupsIndex() {
           open={createOpen}
           onOpenChange={setCreateOpen}
           title={t('createGroupTitle')}
-          description={t('createGroupSubtitle')}
           triggerLabel={t('btnCreateGroup')}
         >
           <CreateGroupForm onCreated={() => setCreateOpen(false)} />

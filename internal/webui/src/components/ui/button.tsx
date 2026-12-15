@@ -279,7 +279,7 @@ export const ToneButton = React.forwardRef<HTMLButtonElement, ToneButtonProps>(f
       <span
         className={toneCn(
           "tone-btn-label relative z-10 inline-flex w-full min-w-0 items-center [justify-content:inherit] gap-[inherit]",
-          loading && "invisible"
+          loading && "opacity-0"
         )}
       >
         {renderedChildren}

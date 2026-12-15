@@ -18,6 +18,14 @@ const components: Components = {
       {children}
     </a>
   ),
+  // Keep Skill Markdown strictly offline: remote images are blocked by CSP (img-src 'self' data:),
+  // so render their alt text instead of triggering blocked network requests.
+  img: ({ src, alt }) => {
+    if (!src || /^(?:https?:)?\/\//i.test(src)) {
+      return alt ? <span className="text-[var(--tone-ink-muted)]">{alt}</span> : null
+    }
+    return <img src={src} alt={alt ?? ''} />
+  },
 }
 
 export default function SkillMarkdown({ body }: { body: string }) {

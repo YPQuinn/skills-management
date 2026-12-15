@@ -49,7 +49,7 @@ export function ResourceDeleteDialog({
           </ToneButton>
           {!warning && (
             <ToneButton variant="destructive" size="sm" disabled={!canConfirm} loading={pending} onClick={onConfirm}>
-              {pending ? t('btnDeleting') : t('btnDelete')}
+              {t('btnDelete')}
             </ToneButton>
           )}
         </>

@@ -15,7 +15,6 @@ interface DialogDef {
   titleKey: DictionaryKey
   descKey: DictionaryKey
   confirmKey: DictionaryKey
-  pendingKey: DictionaryKey
   errorKey: DictionaryKey
   confirmVariant: 'primary' | 'destructive'
 }
@@ -26,7 +25,6 @@ const DIALOG_DEFS: DialogDef[] = [
     titleKey: 'keepStoreDialogTitle',
     descKey: 'keepStoreDialogDesc',
     confirmKey: 'btnKeepStore',
-    pendingKey: 'btnKeepingStore',
     errorKey: 'errKeepStoreFailed',
     confirmVariant: 'primary',
   },
@@ -35,7 +33,6 @@ const DIALOG_DEFS: DialogDef[] = [
     titleKey: 'acceptSourceDialogTitle',
     descKey: 'acceptSourceDialogDesc',
     confirmKey: 'btnAcceptSource',
-    pendingKey: 'btnAcceptingSource',
     errorKey: 'errAcceptSourceFailed',
     confirmVariant: 'destructive',
   },
@@ -44,7 +41,6 @@ const DIALOG_DEFS: DialogDef[] = [
     titleKey: 'rollbackDialogTitle',
     descKey: 'rollbackDialogDesc',
     confirmKey: 'btnRollback',
-    pendingKey: 'btnRollingBack',
     errorKey: 'errRollbackFailed',
     confirmVariant: 'primary',
   },
@@ -89,12 +85,12 @@ export function SyncActions({
           onClick={() => onConfirm('check')}
         >
           <RefreshCw {...ICON} />
-          {busy === 'check' ? t('btnCheckingSync') : t('btnCheckSync')}
+          {t('btnCheckSync')}
         </ToneButton>
         {actions.includes('sync') && (
           <ToneButton size="sm" disabled={disabled} loading={busy === 'sync'} onClick={() => onConfirm('sync')}>
             <ArrowLeftRight {...ICON} />
-            {busy === 'sync' ? t('btnSyncing') : t('btnSyncNow')}
+            {t('btnSyncNow')}
           </ToneButton>
         )}
         {actions.includes('keep_store') && (
@@ -146,7 +142,7 @@ export function SyncActions({
                   loading={pending}
                   onClick={() => onConfirm(def.action)}
                 >
-                  {pending ? t(def.pendingKey) : t(def.confirmKey)}
+                  {t(def.confirmKey)}
                 </ToneButton>
               </>
             }
