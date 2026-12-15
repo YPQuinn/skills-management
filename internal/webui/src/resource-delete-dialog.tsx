@@ -1,15 +1,7 @@
-import { Button } from '@appica/ui-react/button'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Spinner } from '@appica/ui-react/spinner'
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogBody,
-  AlertDialogFooter,
-} from '@appica/ui-react/alert-dialog'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneDialog } from '@/components/ui/dialog'
+import { ToneSpinner } from '@/components/ui/spinner'
 import { useLocale } from './locale-context'
 
 interface ResourceDeleteDialogProps {
@@ -42,58 +34,47 @@ export function ResourceDeleteDialog({
   const { t, getErrorMessage } = useLocale()
   const canConfirm = ready && !loading && !pending && !warning
   return (
-    <AlertDialog
+    <ToneDialog
+      role="alertdialog"
       open={open}
-      onOpenChange={(next) => {
-        // A warning result must stay visible until the user clicks Close.
-        // Hiding the confirm button can emit onOpenChange(false); ignore that.
-        if (!next && !pending && !warning) onClose()
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogBody className="space-y-3">
-          {loading && (
-            <div className="flex items-center gap-2 text-sm text-foreground-muted">
-              <Spinner className="text-xl" aria-label={t('previewLoading')} />
-              {t('previewLoading')}
-            </div>
-          )}
-          {details.length > 0 && (
-            <ul className="space-y-1 text-sm text-foreground-muted">
-              {details.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          )}
-          {warning && (
-            <Alert variant="warning">
-              <AlertTitle>{t('alertOwnershipLost')}</AlertTitle>
-              <AlertDescription>{warning}</AlertDescription>
-            </Alert>
-          )}
-          {error !== null && (
-            <Alert variant="error">
-              <AlertTitle>{t('alertCleanupFailed')}</AlertTitle>
-              <AlertDescription>{getErrorMessage(error, 'errCleanupFailed')}</AlertDescription>
-            </Alert>
-          )}
-        </AlertDialogBody>
-        <AlertDialogFooter>
-          <Button variant="soft" disabled={pending} onClick={onClose}>
+      title={title}
+      description={description}
+      // A delete in flight cannot be dismissed; a warning result stays until the reader closes it.
+      closeDisabled={pending}
+      onClose={onClose}
+      footer={
+        <>
+          <ToneButton variant="secondary" size="sm" disabled={pending} onClick={onClose}>
             {warning ? t('btnClose') : t('btnCancel')}
-          </Button>
+          </ToneButton>
           {!warning && (
-            <Button variant="destructive" disabled={!canConfirm} onClick={onConfirm} focusableWhenDisabled>
-              {pending && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
+            <ToneButton variant="destructive" size="sm" disabled={!canConfirm} loading={pending} onClick={onConfirm}>
               {pending ? t('btnDeleting') : t('btnDelete')}
-            </Button>
+            </ToneButton>
           )}
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        {loading && <ToneSpinner size="sm" label={t('previewLoading')} />}
+        {details.length > 0 && (
+          <ul className="space-y-1 text-[length:var(--tone-text-caption)] text-[var(--tone-ink-secondary)]">
+            {details.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        )}
+        {warning && (
+          <ToneCallout tone="warning" title={t('alertOwnershipLost')}>
+            {warning}
+          </ToneCallout>
+        )}
+        {error !== null && (
+          <ToneCallout tone="destructive" title={t('alertCleanupFailed')}>
+            {getErrorMessage(error, 'errCleanupFailed')}
+          </ToneCallout>
+        )}
+      </div>
+    </ToneDialog>
   )
 }

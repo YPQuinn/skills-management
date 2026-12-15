@@ -1,73 +1,51 @@
 // Theme and language choices, shared by the app header and the Setup page.
-import { Button } from '@appica/ui-react/button'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuGroupLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-} from '@appica/ui-react/dropdown-menu'
-import { Settings, DeviceDesktop, Sun, Moon, Language } from '@appica/icons-react'
+import { Languages, Monitor, Moon, Settings, Sun } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneDropdownMenu } from '@/components/ui/dropdown-menu'
 import { useLocale } from './locale-context'
 import { useTheme, type Theme } from './theme-context'
 import type { Locale } from './locale-dictionary'
+
+const ICON = { size: 14, strokeWidth: 1.5 } as const
 
 export function SettingsMenu() {
   const { setTheme, theme } = useTheme()
   const { locale, setLocale, t } = useLocale()
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-md"
-            className="rounded-xl"
-            aria-label={t('ariaSettings')}
-          >
-            <Settings />
-          </Button>
-        }
-      />
-      <DropdownMenuContent align="end" className="min-w-48">
-        <DropdownMenuRadioGroup
-          value={theme}
-          onValueChange={(val) => setTheme(val as Theme)}
-        >
-          <DropdownMenuGroupLabel>{t('ariaTheme')}</DropdownMenuGroupLabel>
-          <DropdownMenuRadioItem value="system">
-            <DeviceDesktop data-icon="start" />
-            {t('themeSystem')}
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="light">
-            <Sun data-icon="start" />
-            {t('themeLight')}
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="dark">
-            <Moon data-icon="start" />
-            {t('themeDark')}
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-
-        <DropdownMenuSeparator />
-
-        <DropdownMenuRadioGroup
-          value={locale}
-          onValueChange={(val) => setLocale(val as Locale)}
-        >
-          <DropdownMenuGroupLabel>{t('ariaLanguage')}</DropdownMenuGroupLabel>
-          <DropdownMenuRadioItem value="en">
-            <Language data-icon="start" />
-            {t('langEn')}
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="zh-CN">
-            <Language data-icon="start" />
-            {t('langZhCN')}
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ToneDropdownMenu
+      align="end"
+      mobileTitle={t('ariaSettings')}
+      trigger={
+        <ToneButton variant="ghost" size="icon-sm" aria-label={t('ariaSettings')}>
+          <Settings strokeWidth={1.5} />
+        </ToneButton>
+      }
+      items={[
+        {
+          type: 'radio-group',
+          id: 'theme',
+          label: t('ariaTheme'),
+          value: theme,
+          onValueChange: (value) => setTheme(value as Theme),
+          options: [
+            { value: 'system', label: t('themeSystem'), icon: <Monitor {...ICON} /> },
+            { value: 'light', label: t('themeLight'), icon: <Sun {...ICON} /> },
+            { value: 'dark', label: t('themeDark'), icon: <Moon {...ICON} /> },
+          ],
+        },
+        { type: 'separator', id: 'settings-separator' },
+        {
+          type: 'radio-group',
+          id: 'language',
+          label: t('ariaLanguage'),
+          value: locale,
+          onValueChange: (value) => setLocale(value as Locale),
+          options: [
+            { value: 'en', label: t('langEn'), icon: <Languages {...ICON} /> },
+            { value: 'zh-CN', label: t('langZhCN'), icon: <Languages {...ICON} /> },
+          ],
+        },
+      ]}
+    />
   )
 }

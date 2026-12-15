@@ -2,13 +2,14 @@ import type { ComponentType, ReactNode } from 'react'
 
 export type StatusTone = 'muted' | 'info' | 'warning' | 'error'
 export type StatusSize = 'sm' | 'md'
-export type StatusIcon = ComponentType<{ size?: number | string }>
+// Lucide and the transitional Appica icons both accept these props.
+export type StatusIcon = ComponentType<{ className?: string; strokeWidth?: number }>
 
 const TONE: Record<StatusTone, string> = {
-  muted: 'text-foreground-muted',
-  info: 'text-info-emphasis',
-  warning: 'text-warning-emphasis',
-  error: 'text-error-emphasis',
+  muted: 'text-[var(--tone-ink-muted)]',
+  info: 'text-[var(--tone-info-ink)]',
+  warning: 'text-[var(--tone-warning-ink)]',
+  error: 'text-[var(--tone-danger-ink)]',
 }
 
 export function StatusLabel({
@@ -28,14 +29,14 @@ export function StatusLabel({
     <span
       className={[
         'inline-flex shrink-0 items-center gap-1 whitespace-nowrap',
-        size === 'md' ? 'text-sm' : 'text-xs',
+        size === 'md' ? 'text-[length:var(--tone-text-sm)]' : 'text-[length:var(--tone-text-xs)]',
         TONE[tone],
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <Icon size={size === 'md' ? 14 : 12} />
+      <Icon className={size === 'md' ? 'size-3.5 shrink-0' : 'size-3 shrink-0'} strokeWidth={1.5} />
       {children}
     </span>
   )

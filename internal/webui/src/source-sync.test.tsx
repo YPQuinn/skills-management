@@ -3,7 +3,7 @@ import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { TooltipProvider } from '@appica/ui-react/tooltip'
-import { ToastProvider, Toaster } from '@appica/ui-react/toast'
+import { ToneToaster } from '@/components/ui/toaster'
 import { NotifySuccessBridge } from './notify-success-bridge'
 import { SourceSyncButton, SourceSyncStatus } from './source-sync'
 import { useSourceSync } from './use-source-sync'
@@ -35,12 +35,10 @@ function SyncPieces({ boundSkills, onSynced }: { boundSkills: Skill[]; onSynced?
 function SourceSyncSection(props: { boundSkills: Skill[]; onSynced?: () => void }) {
   return (
     <TooltipProvider delay={0}>
-      <ToastProvider>
-        <NotifySuccessBridge>
-          <SyncPieces {...props} />
-        </NotifySuccessBridge>
-        <Toaster />
-      </ToastProvider>
+      <NotifySuccessBridge>
+        <SyncPieces {...props} />
+      </NotifySuccessBridge>
+      <ToneToaster />
     </TooltipProvider>
   )
 }

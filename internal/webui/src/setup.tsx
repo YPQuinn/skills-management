@@ -1,12 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button } from '@appica/ui-react/button'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Input } from '@appica/ui-react/input'
-import { Field, FieldLabel } from '@appica/ui-react/field'
-import { Spinner } from '@appica/ui-react/spinner'
-import { Thumbnail } from '@appica/ui-react/thumbnail'
-import { CircleX, Database, DatabaseImport } from '@appica/icons-react'
+import { CircleX, Database, DatabaseBackup } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneField } from '@/components/ui/field'
+import { ToneInput } from '@/components/ui/input'
 import { useLocale } from './locale-context'
 import { ApiError } from './locale-dictionary'
 import { requestJSON } from './api'
@@ -27,7 +25,7 @@ function postSetup<T>(body: Record<string, unknown>): Promise<T> {
 // Every Setup view sits on one centered page with theme and language at hand.
 function SetupPage({ children }: { children: ReactNode }) {
   return (
-    <div className="relative min-h-dvh flex flex-col items-center justify-center p-4">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-[var(--tone-bg)] p-4 text-[var(--tone-ink)]">
       <div className="absolute top-3 right-4">
         <SettingsMenu />
       </div>
@@ -36,30 +34,39 @@ function SetupPage({ children }: { children: ReactNode }) {
   )
 }
 
-// One card per Setup state: what the state is, what it means, what to do.
-function SetupCard({
-  icon,
-  variant,
+const ICON_INK = {
+  primary: 'text-[var(--tone-ink)]',
+  warning: 'text-[var(--tone-warning-ink)]',
+  error: 'text-[var(--tone-danger-ink)]',
+}
+
+// One view per Setup state: what the state is, what it means, what to do.
+function SetupView({
+  icon: Icon,
+  tone,
   title,
   description,
   children,
 }: {
-  icon: ReactNode
-  variant: 'icon-primary' | 'icon-warning' | 'icon-error'
+  icon: typeof Database
+  tone: keyof typeof ICON_INK
   title: string
   description: string
   children: ReactNode
 }) {
   return (
     <SetupPage>
-      <div className="w-full max-w-md space-y-4 rounded-xl border border-border bg-background p-6 shadow-sm">
+      <div className="w-full max-w-md space-y-5">
         <div className="flex items-start gap-3">
-          <Thumbnail variant={variant} size="md" shape="rounded" aria-hidden>
-            {icon}
-          </Thumbnail>
+          <span
+            aria-hidden
+            className={`flex size-10 shrink-0 items-center justify-center rounded-[var(--tone-radius-md)] bg-[var(--tone-bg-subtle)] ${ICON_INK[tone]}`}
+          >
+            <Icon size={18} strokeWidth={1.5} />
+          </span>
           <div className="min-w-0 space-y-1">
-            <h1 className="text-xl font-semibold">{title}</h1>
-            <p className="text-sm text-foreground-muted">{description}</p>
+            <h1 className="text-[length:var(--tone-text-xl)] font-semibold">{title}</h1>
+            <p className="text-[length:var(--tone-text-caption)] text-[var(--tone-ink-muted)]">{description}</p>
           </div>
         </div>
         {children}
@@ -106,28 +113,30 @@ export function Setup({ status, onReady }: { status: StatusResponse; onReady: ()
 
   if (status.state === 'invalid') {
     return (
-      <SetupCard icon={<CircleX />} variant="icon-error" title={t('stateInvalidTitle')} description={status.message || t('defaultStateErrorMsg')}>
-        <p className="text-sm text-foreground-muted">{t('stateErrorHelpText')}</p>
-      </SetupCard>
+      <SetupView icon={CircleX} tone="error" title={t('stateInvalidTitle')} description={status.message || t('defaultStateErrorMsg')}>
+        <p className="text-[length:var(--tone-text-caption)] text-[var(--tone-ink-secondary)]">{t('stateErrorHelpText')}</p>
+      </SetupView>
     )
   }
 
   if (status.state === 'state_missing') {
     return (
-      <SetupCard icon={<DatabaseImport />} variant="icon-warning" title={t('stateMissingTitle')} description={t('recoverStoreHelp')}>
-        {status.message && <p className="font-mono text-xs text-foreground-muted break-all">{status.message}</p>}
-        <p className="text-sm text-foreground-muted">{t('recoverStoreUnrecoverable')}</p>
-        {error !== null && (
-          <Alert variant="error">
-            <AlertTitle>{t('alertSetupError')}</AlertTitle>
-            <AlertDescription>{getErrorMessage(error, 'errRecoverFailed')}</AlertDescription>
-          </Alert>
+      <SetupView icon={DatabaseBackup} tone="warning" title={t('stateMissingTitle')} description={t('recoverStoreHelp')}>
+        {status.message && (
+          <code className="block break-all rounded-[var(--tone-radius-md)] bg-[var(--tone-bg-subtle)] px-3 py-2 font-mono text-[length:var(--tone-text-sm)] text-[var(--tone-ink-secondary)]">
+            {status.message}
+          </code>
         )}
-        <Button className="w-full" disabled={loading} focusableWhenDisabled onClick={() => void handleRecover()}>
-          {loading && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
+        <p className="text-[length:var(--tone-text-caption)] text-[var(--tone-ink-secondary)]">{t('recoverStoreUnrecoverable')}</p>
+        {error !== null && (
+          <ToneCallout tone="destructive" title={t('alertSetupError')}>
+            {getErrorMessage(error, 'errRecoverFailed')}
+          </ToneCallout>
+        )}
+        <ToneButton className="w-full" loading={loading} onClick={() => void handleRecover()}>
           {loading ? t('btnRecoveringStore') : t('btnRecoverStore')}
-        </Button>
-      </SetupCard>
+        </ToneButton>
+      </SetupView>
     )
   }
 
@@ -151,17 +160,15 @@ export function Setup({ status, onReady }: { status: StatusResponse; onReady: ()
   }
 
   return (
-    <SetupCard icon={<Database />} variant="icon-primary" title={t('welcomeTitle')} description={t('welcomeSubtitle')}>
+    <SetupView icon={Database} tone="primary" title={t('welcomeTitle')} description={t('welcomeSubtitle')}>
       {error !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertSetupError')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(error, 'errSetupFailed')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertSetupError')}>
+          {getErrorMessage(error, 'errSetupFailed')}
+        </ToneCallout>
       )}
       <form onSubmit={handleSetup} className="space-y-4">
-        <Field name="storePath">
-          <FieldLabel>{t('storePathLabel')}</FieldLabel>
-          <Input
+        <ToneField name="storePath" label={t('storePathLabel')}>
+          <ToneInput
             value={storePath}
             onChange={(e) => {
               setStorePath(e.target.value)
@@ -169,13 +176,12 @@ export function Setup({ status, onReady }: { status: StatusResponse; onReady: ()
             }}
             placeholder={t('storePathPlaceholder')}
           />
-        </Field>
-        <Button type="submit" disabled={loading} focusableWhenDisabled className="w-full">
-          {loading && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
+        </ToneField>
+        <ToneButton type="submit" loading={loading} className="w-full">
           {loading ? t('btnInitializing') : t('btnInitialize')}
-        </Button>
+        </ToneButton>
       </form>
-    </SetupCard>
+    </SetupView>
   )
 }
 

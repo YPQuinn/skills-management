@@ -1,14 +1,7 @@
-import { Button } from '@appica/ui-react/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogBody,
-} from '@appica/ui-react/dialog'
-import { Plus } from '@appica/icons-react'
-import { useLocale } from './locale-context'
+import type { ReactNode } from 'react'
+import { Plus } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneDialog } from '@/components/ui/dialog'
 
 export function ResourceCreateDialog({
   open,
@@ -23,27 +16,18 @@ export function ResourceCreateDialog({
   title: string
   description: string
   triggerLabel: string
-  children: React.ReactNode
+  children: ReactNode
 }) {
-  const { t } = useLocale()
   return (
     <>
-      <Button onClick={() => onOpenChange(true)}>
-        <Plus data-icon="start" />
+      <ToneButton onClick={() => onOpenChange(true)}>
+        <Plus strokeWidth={1.5} aria-hidden />
         {triggerLabel}
-      </Button>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-2xl" closeLabel={t('btnClose')}>
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
-          </DialogHeader>
-          <DialogBody className="max-h-[min(70vh,36rem)] overflow-y-auto">
-            {/* Unmount the form when closed so the next open starts empty. */}
-            {open ? children : null}
-          </DialogBody>
-        </DialogContent>
-      </Dialog>
+      </ToneButton>
+      <ToneDialog open={open} onOpenChange={onOpenChange} title={title} description={description} maxWidth="2xl">
+        {/* Unmount the form when closed so the next open starts empty. */}
+        {open ? children : null}
+      </ToneDialog>
     </>
   )
 }

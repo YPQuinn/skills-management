@@ -1,48 +1,49 @@
 // The pieces every list and detail page shares, so the four sections look and
 // behave alike: one header, one loading shape, one empty state, one search
-// box, and one load-error alert that tells 404 from a failure.
+// box, and one load-error callout that tells 404 from a failure.
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { buttonVariants } from '@appica/ui-react/button'
-import { Input } from '@appica/ui-react/input'
-import { Skeleton } from '@appica/ui-react/skeleton'
-import { ArrowRight, Search } from '@appica/icons-react'
+import { ArrowRight, Search } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneEmptyState } from '@/components/ui/empty-state'
+import { ToneInput } from '@/components/ui/input'
+import { ToneSkeleton } from '@/components/ui/skeleton'
+import { TonePageHeader } from '@/components/tone/page-header'
 import type { DictionaryKey } from './locale-dictionary'
 import { isNotFound } from './api'
 import { useLocale } from './locale-context'
 
 export function ListPageHeader({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <h1 className="text-2xl font-bold">{title}</h1>
-      {children}
-    </div>
-  )
+  return <TonePageHeader title={title} actions={children} bordered={false} />
 }
 
 export function PageSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="space-y-2">
-      <Skeleton className="h-12 w-full" />
-      <Skeleton className="h-12 w-full" />
-      <Skeleton className="h-12 w-full" />
-      <Skeleton className="h-12 w-3/4" />
+      <ToneSkeleton className="h-12 w-full" />
+      <ToneSkeleton className="h-12 w-full" />
+      <ToneSkeleton className="h-12 w-full" />
+      <ToneSkeleton className="h-12 w-3/4" />
     </div>
   )
 }
 
 export function EmptyState({ title, action }: { title: string; action?: { to: string; label: string } }) {
   return (
-    <div role="status" className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border px-6 py-10 text-center">
-      <p className="text-sm text-foreground-muted">{title}</p>
-      {action && (
-        <Link to={action.to} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-          {action.label}
-          <ArrowRight data-icon="end" />
-        </Link>
-      )}
-    </div>
+    <ToneEmptyState
+      role="status"
+      compact
+      title={title}
+      action={
+        action && (
+          <ToneButton variant="secondary" size="sm" render={<Link to={action.to} />}>
+            {action.label}
+            <ArrowRight strokeWidth={1.5} aria-hidden />
+          </ToneButton>
+        )
+      }
+    />
   )
 }
 
@@ -58,13 +59,13 @@ export function SearchInput({
   label: string
 }) {
   return (
-    <Input
-      className="w-full max-w-xs"
+    <ToneInput
+      wrapperClassName="max-w-xs"
       value={value}
       onChange={(event) => onChange(event.target.value)}
       onClear={() => onChange('')}
       clearable
-      startSlot={<Search />}
+      leadingIcon={<Search size={14} strokeWidth={1.5} />}
       placeholder={placeholder}
       aria-label={label}
     />
@@ -90,10 +91,9 @@ export function DetailLoadError({
   return (
     <div className="space-y-4">
       {back}
-      <Alert variant="error">
-        <AlertTitle>{title}</AlertTitle>
-        {message !== title && <AlertDescription>{message}</AlertDescription>}
-      </Alert>
+      <ToneCallout tone="destructive" title={title}>
+        {message !== title ? message : null}
+      </ToneCallout>
     </div>
   )
 }

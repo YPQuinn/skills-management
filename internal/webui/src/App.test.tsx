@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BrowserRouter } from 'react-router-dom'
@@ -33,6 +33,10 @@ function mockResponse(body: unknown, ok = true): Response {
     headers: { 'Content-Type': 'application/json' }
   })
 }
+
+// Section chunks still load the Appica tree while the Tone migration is in
+// flight; warm them once so the first lazy route resolves within findBy's window.
+beforeAll(() => Promise.all([import('./skills'), import('./sources'), import('./groups'), import('./targets'), import('./setup')]), 30_000)
 
 describe('App routing and state', () => {
   beforeEach(() => {
@@ -116,6 +120,11 @@ describe('Deep links', () => {
   })
 
   it('renders skills shell for nested skill routes', async () => {
+    // Only the status check succeeds; a Skill body built from the status
+    // payload would crash the detail view after the assertion.
+    vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL) =>
+      String(url) === '/api/v1/status' ? mockResponse({ state: 'ready' }) : mockResponse({ error: { message: 'Not found' } }, false),
+    )
     window.history.pushState({}, '', '/skills/example-skill?tab=synchronization')
     renderApp()
     expect(await screen.findByRole('heading', { name: 'Skills' })).toBeTruthy()

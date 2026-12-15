@@ -3,6 +3,7 @@ import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { SourcesIndex, SourceExplorer } from './sources'
+import { LocaleProvider } from './locale-provider'
 import { setupMatchMedia, summary, detail, mockResponse } from './source-fixtures'
 
 vi.mock('@appica/ui-react/scroll-area', async (importOriginal) => {
@@ -22,10 +23,12 @@ setupMatchMedia()
 function renderIndex() {
   return render(
     <MemoryRouter initialEntries={['/sources']}>
-      <Routes>
-        <Route path="/sources" element={<SourcesIndex />} />
-        <Route path="/sources/:name" element={<SourceExplorer />} />
-      </Routes>
+      <LocaleProvider>
+        <Routes>
+          <Route path="/sources" element={<SourcesIndex />} />
+          <Route path="/sources/:name" element={<SourceExplorer />} />
+        </Routes>
+      </LocaleProvider>
     </MemoryRouter>,
   )
 }
@@ -191,7 +194,7 @@ describe('SourcesIndex', () => {
     await waitFor(() => expect(post).toHaveBeenCalled())
     const init = post.mock.calls[0][1] as RequestInit
 
-    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'Close dialog' }))
     expect(init.signal?.aborted).toBe(true)
 
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})

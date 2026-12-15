@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
+import { describe, it, expect, beforeAll, beforeEach, vi, afterEach } from 'vitest'
 import App from './App'
 import { skillAlphaContent } from './skill-fixtures'
 
@@ -21,6 +21,10 @@ if (typeof window !== 'undefined') {
       }
     }
 }
+
+// Section chunks still load the Appica tree while the Tone migration is in
+// flight; warm them once so the first lazy route resolves within findBy's window.
+beforeAll(() => Promise.all([import('./skills'), import('./sources'), import('./groups'), import('./targets'), import('./setup')]), 30_000)
 
 describe('WebUI Localization Behavior - No Extra Fetch / Delayed Status', () => {
   const originalLanguage = navigator.language

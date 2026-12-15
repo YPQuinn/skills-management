@@ -1,83 +1,59 @@
+import type { ReactNode } from 'react'
 import { useLocation, Link } from 'react-router-dom'
-import { BackgroundPattern } from '@appica/ui-react/background-pattern'
-import { Navigation, NavigationList, NavigationItem, NavigationLink } from '@appica/ui-react/navigation'
-import { Sparkles, CloudDownload, Folder, Target } from '@appica/icons-react'
+import { CloudDownload, Folder, Layers, Target } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
 import { useLocale } from './locale-context'
+import type { DictionaryKey } from './locale-dictionary'
 import { GitHubStarsButton } from './github-stars-button'
 import { SettingsMenu } from './settings-menu'
 
-export function Layout({ children }: { children: React.ReactNode }) {
-  const { t } = useLocale()
-  const location = useLocation()
+const NAV_ITEMS: { section: string; label: DictionaryKey; Icon: typeof Layers }[] = [
+  { section: 'skills', label: 'navSkills', Icon: Layers },
+  { section: 'sources', label: 'navSources', Icon: CloudDownload },
+  { section: 'groups', label: 'navGroups', Icon: Folder },
+  { section: 'targets', label: 'navTargets', Icon: Target },
+]
 
-  // Extract top-level path for navigation active state
-  const currentPath = location.pathname.split('/')[1] || 'skills'
+export function Layout({ children }: { children: ReactNode }) {
+  const { t } = useLocale()
+  const currentSection = useLocation().pathname.split('/')[1] || 'skills'
 
   return (
-    <div className="min-h-dvh flex flex-col bg-background text-foreground">
-      <div data-testid="sticky-shell" className="sticky top-0 z-20">
-        <header className="bg-background/75 backdrop-blur-lg px-6 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 font-bold text-lg text-foreground shrink-0">
-            <img src="/favicon.svg?v=2" alt="" aria-hidden width={24} height={24} className="size-6 shrink-0" />
-            <span>{t('appTitle')}</span>
-          </div>
+    <div className="flex min-h-dvh flex-col bg-[var(--tone-bg)] text-[var(--tone-ink)]">
+      <header className="tone-glass-bar sticky top-0 z-20 flex items-center justify-between gap-4 border-b px-6 py-2.5">
+        <div className="flex shrink-0 items-center gap-2 text-[length:var(--tone-text-base)] font-semibold">
+          <img src="/favicon.svg?v=2" alt="" aria-hidden width={24} height={24} className="size-6 shrink-0" />
+          <span>{t('appTitle')}</span>
+        </div>
 
-          <Navigation
-            aria-label={t('ariaMainNavigation')}
-            variant="line"
-            activeLink={currentPath}
-            className="flex-1 min-w-0 md:flex-initial md:absolute md:left-1/2 md:-translate-x-1/2"
-          >
-            <NavigationList className="max-md:overflow-x-auto max-md:overflow-y-hidden [&>li]:shrink-0 [&_a]:whitespace-nowrap">
-              <NavigationItem>
-                <NavigationLink value="skills" render={<Link to="/skills" />}>
-                  <Sparkles data-icon="start" />
-                  {t('navSkills')}
-                </NavigationLink>
-              </NavigationItem>
-              <NavigationItem>
-                <NavigationLink value="sources" render={<Link to="/sources" />}>
-                  <CloudDownload data-icon="start" />
-                  {t('navSources')}
-                </NavigationLink>
-              </NavigationItem>
-              <NavigationItem>
-                <NavigationLink value="groups" render={<Link to="/groups" />}>
-                  <Folder data-icon="start" />
-                  {t('navGroups')}
-                </NavigationLink>
-              </NavigationItem>
-              <NavigationItem>
-                <NavigationLink value="targets" render={<Link to="/targets" />}>
-                  <Target data-icon="start" />
-                  {t('navTargets')}
-                </NavigationLink>
-              </NavigationItem>
-            </NavigationList>
-          </Navigation>
+        <nav
+          aria-label={t('ariaMainNavigation')}
+          className="min-w-0 flex-1 md:absolute md:left-1/2 md:flex-initial md:-translate-x-1/2"
+        >
+          <ul className="tone-no-scrollbar flex items-center gap-1 max-md:overflow-x-auto max-md:overflow-y-hidden [&>li]:shrink-0 [&_a]:whitespace-nowrap">
+            {NAV_ITEMS.map(({ section, label, Icon }) => (
+              <li key={section}>
+                <ToneButton
+                  variant="ghost"
+                  size="sm"
+                  className="aria-[current=page]:bg-[var(--tone-bg-active)] aria-[current=page]:text-[var(--tone-ink)]"
+                  render={<Link to={`/${section}`} aria-current={currentSection === section ? 'page' : undefined} />}
+                >
+                  <Icon strokeWidth={1.5} aria-hidden />
+                  {t(label)}
+                </ToneButton>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <GitHubStarsButton repo="YPQuinn/skills-management" accessibleLabel={t('ariaGitHubStar')} />
+        <div className="flex shrink-0 items-center gap-1">
+          <GitHubStarsButton repo="YPQuinn/skills-management" accessibleLabel={t('ariaGitHubStar')} />
+          <SettingsMenu />
+        </div>
+      </header>
 
-            <SettingsMenu />
-          </div>
-        </header>
-
-        <div
-          data-testid="sticky-frame"
-          className="pointer-events-none mx-4 md:mx-6 h-12 -mb-12 rounded-t-[2rem] border-x border-t border-border"
-          aria-hidden="true"
-        />
-      </div>
-      {/* No spotlight: its dot layer sits behind page text and drags muted labels below AA contrast. */}
-      <BackgroundPattern
-        variant="dots"
-        className="mx-4 md:mx-6 flex flex-1 flex-col rounded-t-[2rem] border-x border-t border-border"
-      >
-        <main className="flex-1 p-8 max-w-6xl w-full mx-auto">
-          {children}
-        </main>
-      </BackgroundPattern>
+      <main className="mx-auto w-full max-w-6xl flex-1 p-8">{children}</main>
     </div>
   )
 }

@@ -24,7 +24,8 @@ export type ToneToastPosition =
 export interface ToneToastItem {
   id: string;
   title: string;
-  description?: string;
+  /** Rich content (links, badges) renders unclamped; plain strings clamp to two lines. */
+  description?: React.ReactNode;
   icon?: React.ReactNode;
   tone?: "neutral" | "info" | "success" | "warning" | "destructive" | "ai";
   action?: { label: string; onClick: () => void };
@@ -80,12 +81,7 @@ function toToneToastItem(t: BaseToast.Root.ToastObject<ToneToastData>): ToneToas
   const data = t.data;
   const resolvedTitle =
     typeof t.title === "string" ? t.title : typeof t.title === "number" ? String(t.title) : "";
-  const resolvedDescription =
-    typeof t.description === "string"
-      ? t.description
-      : typeof t.description === "number"
-        ? String(t.description)
-        : undefined;
+  const resolvedDescription = t.description ?? undefined;
   return {
     id: t.id,
     title: resolvedTitle,
@@ -379,7 +375,12 @@ function ToneToastRow({
                   {item.title}
                 </BaseToast.Title>
                 {item.description && (
-                  <BaseToast.Description className="mt-0.5 line-clamp-2 text-[length:var(--tone-text-sm)] leading-snug text-[var(--tone-ink-muted)]">
+                  <BaseToast.Description
+                    className={toneCn(
+                      "mt-0.5 text-[length:var(--tone-text-sm)] leading-snug text-[var(--tone-ink-muted)]",
+                      typeof item.description === "string" && "line-clamp-2"
+                    )}
+                  >
                     {item.description}
                   </BaseToast.Description>
                 )}
