@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
+import { Search } from 'lucide-react'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneInput } from '@/components/ui/input'
 import { fetchSkills, type Skill } from './skill-api'
 import { paginate } from './pagination-items'
 import { ListPagination } from './list-pagination'
@@ -9,7 +11,7 @@ import { SyncFilterChips } from './sync-filter-chips'
 import { SYNC_FILTERS, skillMatchesSyncFilter, type SyncFilter } from './sync-filter'
 import { useLocale } from './locale-context'
 import { SkillsIndexTable } from './skills-index-table'
-import { EmptyState, ListPageHeader, PageSkeleton, SearchInput } from './page-parts'
+import { EmptyState, ListPageHeader, PageSkeleton } from './page-parts'
 
 function matchesQuery(skill: Skill, needle: string): boolean {
   return [skill.name, skill.slug, skill.description, skill.binding?.source_name ?? ''].some((field) =>
@@ -36,10 +38,9 @@ export function SkillsIndex() {
       <ListPageHeader title={t('skillsTitle')} />
 
       {error !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertCouldNotLoadSkills')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(error, 'alertCouldNotLoadSkills')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertCouldNotLoadSkills')}>
+          {getErrorMessage(error, 'alertCouldNotLoadSkills')}
+        </ToneCallout>
       )}
 
       {loading && skills === null ? (
@@ -48,8 +49,18 @@ export function SkillsIndex() {
         <EmptyState title={t('emptySkillsIndexTitle')} action={{ to: '/sources', label: t('linkGoToSources') }} />
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <SearchInput value={query} onChange={setQuery} placeholder={t('phSearchSkills')} label={t('ariaSearchSkills')} />
+          {/* The search spans four fields, so it gets room for its full placeholder before the filters wrap. */}
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <ToneInput
+              wrapperClassName="w-full lg:w-96 lg:shrink-0"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onClear={() => setQuery('')}
+              clearable
+              leadingIcon={<Search size={14} strokeWidth={1.5} />}
+              placeholder={t('phSearchSkills')}
+              aria-label={t('ariaSearchSkills')}
+            />
             <SyncFilterChips
               skills={skills}
               value={syncFilter}

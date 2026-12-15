@@ -1,17 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button } from '@appica/ui-react/button'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Spinner } from '@appica/ui-react/spinner'
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogFooter,
-} from '@appica/ui-react/alert-dialog'
-import { LinkOff, Trash } from '@appica/icons-react'
+import { Link2Off, Trash2 } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneDialog } from '@/components/ui/dialog'
 import type { Skill } from './skill-api'
 import {
   detachSkill,
@@ -68,17 +60,18 @@ export function SkillCleanupActions({
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {skill.binding && (
-        <Button variant="outline" onClick={() => { setError(null); setDetachOpen(true) }}>
-          <LinkOff data-icon="start" />
+        <ToneButton variant="secondary" size="sm" onClick={() => { setError(null); setDetachOpen(true) }}>
+          <Link2Off size={14} strokeWidth={1.5} aria-hidden />
           {t('btnDetach')}
-        </Button>
+        </ToneButton>
       )}
-      <Button variant="outline" onClick={() => { setError(null); setRebindOpen(true) }}>
+      <ToneButton variant="secondary" size="sm" onClick={() => { setError(null); setRebindOpen(true) }}>
         {t('btnRebind')}
-      </Button>
-      <Button
-        variant="outline"
-        className="text-error-emphasis"
+      </ToneButton>
+      <ToneButton
+        variant="secondary"
+        size="sm"
+        className="text-[var(--tone-danger-ink)]"
         onClick={() => {
           setError(null)
           setPreview(null)
@@ -91,30 +84,26 @@ export function SkillCleanupActions({
             .finally(() => setLoading(false))
         }}
       >
-        <Trash data-icon="start" />
+        <Trash2 size={14} strokeWidth={1.5} aria-hidden />
         {t('btnDelete')}
-      </Button>
+      </ToneButton>
 
-      <AlertDialog open={detachOpen} onOpenChange={(next) => !next && !pending && closeDetach()}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('detachSkillTitle', { name: skill.name })}</AlertDialogTitle>
-            <AlertDialogDescription>{t('detachSkillDesc')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          {error !== null && (
-            <Alert variant="error">
-              <AlertTitle>{t('alertCleanupFailed')}</AlertTitle>
-              <AlertDescription>{getErrorMessage(error, 'errCleanupFailed')}</AlertDescription>
-            </Alert>
-          )}
-          <AlertDialogFooter>
-            <Button variant="soft" disabled={pending} onClick={closeDetach}>
+      <ToneDialog
+        role="alertdialog"
+        open={detachOpen}
+        title={t('detachSkillTitle', { name: skill.name })}
+        description={t('detachSkillDesc')}
+        closeDisabled={pending}
+        onClose={closeDetach}
+        footer={
+          <>
+            <ToneButton variant="secondary" size="sm" disabled={pending} onClick={closeDetach}>
               {t('btnCancel')}
-            </Button>
-            <Button
+            </ToneButton>
+            <ToneButton
               variant="destructive"
-              disabled={pending}
-              focusableWhenDisabled
+              size="sm"
+              loading={pending}
               onClick={() =>
                 run(async () => {
                   const next = await detachSkill(skill.id, binding.start())
@@ -123,12 +112,17 @@ export function SkillCleanupActions({
                 })
               }
             >
-              {pending && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
               {pending ? t('btnDetaching') : t('btnDetach')}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </ToneButton>
+          </>
+        }
+      >
+        {error !== null && (
+          <ToneCallout tone="destructive" title={t('alertCleanupFailed')}>
+            {getErrorMessage(error, 'errCleanupFailed')}
+          </ToneCallout>
+        )}
+      </ToneDialog>
 
       <RebindDialog
         skill={skill}

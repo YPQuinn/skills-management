@@ -1,13 +1,24 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Thumbnail } from '@appica/ui-react/thumbnail'
-import { Wand } from '@appica/icons-react'
+import { Layers } from 'lucide-react'
 import { distinctSlug } from './skill-label'
 import { resourcePath } from './api'
 
 export interface SkillCardSource {
   label: string
   href?: string
+}
+
+// The Skill mark: the same Layers glyph the main navigation uses for Skills.
+export function SkillGlyph() {
+  return (
+    <span
+      aria-hidden
+      className="inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--tone-radius-sm)] bg-[var(--tone-bg-subtle)] text-[var(--tone-ink-muted)]"
+    >
+      <Layers size={14} strokeWidth={1.5} />
+    </span>
+  )
 }
 
 export function SkillIdentity({
@@ -22,8 +33,10 @@ export function SkillIdentity({
   const extra = distinctSlug(name, slug)
   return (
     <span className="flex min-w-0 flex-col">
-      {nameNode ?? <span className="truncate font-medium text-foreground-strong">{name}</span>}
-      {extra ? <span className="truncate font-mono text-xs text-foreground-muted">{extra}</span> : null}
+      {nameNode ?? <span className="truncate font-medium text-[var(--tone-ink)]">{name}</span>}
+      {extra ? (
+        <span className="truncate font-mono text-[length:var(--tone-text-xs)] text-[var(--tone-ink-muted)]">{extra}</span>
+      ) : null}
     </span>
   )
 }
@@ -43,30 +56,28 @@ export function SkillCardIdentity({
 }) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2.5">
-      <Thumbnail variant="icon-soft" size="sm" shape="rounded" aria-hidden>
-        <Wand />
-      </Thumbnail>
-      <span className="flex min-w-0 flex-1 flex-wrap items-baseline">
+      <SkillGlyph />
+      <span className="flex min-w-0 flex-1 flex-wrap items-baseline text-[length:var(--tone-text-caption)]">
         <Link
           to={resourcePath('/skills', skillId, slug)}
-          className="truncate text-sm font-semibold text-foreground-strong hover:underline underline-offset-2"
+          className="truncate font-semibold text-[var(--tone-ink)] underline-offset-2 hover:underline"
         >
           {name}
         </Link>
         {sources?.map((source) => (
           <span key={`${source.href ?? ''}:${source.label}`} className="contents">
-            <span className="mx-1.5 shrink-0 text-sm text-foreground-muted" aria-hidden>
+            <span className="mx-1.5 shrink-0 text-[var(--tone-ink-faint)]" aria-hidden>
               ·
             </span>
             {source.href ? (
               <Link
                 to={source.href}
-                className="shrink-0 text-sm font-normal text-foreground-muted hover:underline underline-offset-2"
+                className="shrink-0 text-[var(--tone-ink-muted)] underline-offset-2 hover:text-[var(--tone-ink)] hover:underline"
               >
                 {source.label}
               </Link>
             ) : (
-              <span className="shrink-0 text-sm font-normal text-foreground-muted">{source.label}</span>
+              <span className="shrink-0 text-[var(--tone-ink-muted)]">{source.label}</span>
             )}
           </span>
         ))}

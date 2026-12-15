@@ -1,18 +1,18 @@
 // Sync Status and Sync Result as icon + text. Tone and icon sit here so
 // the policy file stays free of React.
 import {
-  AlertCircle,
-  AlertTriangle,
   Circle,
+  CircleAlert,
   CircleCheck,
   CircleDashed,
   CircleX,
-  FileAlert,
-  FileOff,
+  FileWarning,
+  FileX,
   GitCompare,
-  RotateClockwise,
+  RotateCcw,
+  TriangleAlert,
   Unlink,
-} from '@appica/icons-react'
+} from 'lucide-react'
 import { useLocale } from './locale-context'
 import { isSyncActionResult, isSyncStatus, syncResultKey, syncStatusKey } from './sync-status-policy'
 import { StatusLabel, type StatusIcon, type StatusSize, type StatusTone } from './status-label'
@@ -24,11 +24,11 @@ const syncStatusMark: Record<SyncStatus, { icon: StatusIcon; tone: StatusTone }>
   in_sync: { icon: CircleCheck, tone: 'muted' },
   source_changed: { icon: GitCompare, tone: 'info' },
   store_changed: { icon: GitCompare, tone: 'info' },
-  conflict: { icon: AlertTriangle, tone: 'error' },
-  source_missing: { icon: FileOff, tone: 'warning' },
-  source_invalid: { icon: FileAlert, tone: 'warning' },
-  store_missing: { icon: FileOff, tone: 'error' },
-  store_invalid: { icon: FileAlert, tone: 'error' },
+  conflict: { icon: TriangleAlert, tone: 'error' },
+  source_missing: { icon: FileX, tone: 'warning' },
+  source_invalid: { icon: FileWarning, tone: 'warning' },
+  store_missing: { icon: FileX, tone: 'error' },
+  store_invalid: { icon: FileWarning, tone: 'error' },
 }
 
 const syncResultMark: Record<SyncActionResult, { icon: StatusIcon; tone: StatusTone }> = {
@@ -36,10 +36,10 @@ const syncResultMark: Record<SyncActionResult, { icon: StatusIcon; tone: StatusT
   updated: { icon: CircleCheck, tone: 'muted' },
   kept_store: { icon: CircleCheck, tone: 'info' },
   accepted_source: { icon: CircleCheck, tone: 'muted' },
-  skipped: { icon: AlertCircle, tone: 'warning' },
-  blocked: { icon: AlertTriangle, tone: 'warning' },
+  skipped: { icon: CircleAlert, tone: 'warning' },
+  blocked: { icon: TriangleAlert, tone: 'warning' },
   failed: { icon: CircleX, tone: 'error' },
-  rolled_back: { icon: RotateClockwise, tone: 'info' },
+  rolled_back: { icon: RotateCcw, tone: 'info' },
 }
 
 const unknownMark = { icon: Circle, tone: 'muted' as const }

@@ -2,10 +2,10 @@
 // the three-way path diff. A diff can fetch the remote Source, so it loads
 // on open only when the Skill is out of sync; otherwise it waits for the
 // operator. Every action refreshes the Skill and the diff afterwards;
-// dialog actions report errors inside their Alert Dialog while check/sync
+// dialog actions report errors inside their alert dialog while check/sync
 // errors surface inline.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
+import { ToneCallout } from '@/components/ui/callout'
 import { isAbortError } from './api'
 import { fetchSkill } from './skill-api'
 import type { Skill } from './skill-api'
@@ -116,15 +116,13 @@ export function SkillSyncTab({ skill, onSkillUpdated }: SkillSyncTabProps) {
   if (!skill.binding) {
     return (
       <div className="space-y-4">
-        <Alert variant="info">
-          <AlertTitle>{t('alertSyncUnbound')}</AlertTitle>
-          <AlertDescription>{t('syncUnboundText')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="info" title={t('alertSyncUnbound')}>
+          {t('syncUnboundText')}
+        </ToneCallout>
         {actionError !== null && (
-          <Alert variant="error">
-            <AlertTitle>{t('alertSyncActionFailed')}</AlertTitle>
-            <AlertDescription>{getErrorMessage(actionError, 'errCheckingSkillSyncFailed')}</AlertDescription>
-          </Alert>
+          <ToneCallout tone="destructive" title={t('alertSyncActionFailed')}>
+            {getErrorMessage(actionError, 'errCheckingSkillSyncFailed')}
+          </ToneCallout>
         )}
         <SyncActions
           skill={skill}

@@ -1,18 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Button } from '@appica/ui-react/button'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Field, FieldLabel } from '@appica/ui-react/field'
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@appica/ui-react/select'
-import { Spinner } from '@appica/ui-react/spinner'
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogBody,
-  AlertDialogFooter,
-} from '@appica/ui-react/alert-dialog'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneDialog } from '@/components/ui/dialog'
+import { ToneField } from '@/components/ui/field'
+import { ToneSelect } from '@/components/ui/select'
 import type { Skill } from './skill-api'
 import { fetchSource, fetchSources } from './source-api'
 import type { SourceDetail, SourceSummary } from './source-api'
@@ -85,84 +76,63 @@ export function RebindDialog({
   const identical = Boolean(selected && selected.digest && selected.digest === skill.store_digest)
 
   return (
-    <AlertDialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('rebindSkillTitle', { name: skill.name })}</AlertDialogTitle>
-          <AlertDialogDescription>{t('rebindSkillDesc')}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogBody className="space-y-4">
-          <Field name="source">
-            <FieldLabel>{t('rebindSelectSource')}</FieldLabel>
-            <Select
-              value={sourceId}
-              onValueChange={(v) => setSourceId(String(v))}
-              items={Object.fromEntries(sources.map((s) => [String(s.id), s.name]))}
-            >
-              <SelectTrigger aria-label={t('rebindSelectSource')}>
-                <SelectValue placeholder={t('phSelectSource')} />
-              </SelectTrigger>
-              <SelectContent>
-                {sources.map((s) => (
-                  <SelectItem key={s.id} value={String(s.id)}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field name="entry">
-            <FieldLabel>{t('rebindSelectEntry')}</FieldLabel>
-            <Select
-              value={entry}
-              onValueChange={(v) => setEntry(String(v))}
-              disabled={!detail}
-              items={Object.fromEntries(
-                (detail?.inventory || []).map((e) => [e.relative_dir, `${e.name} (${e.relative_dir})`]),
-              )}
-            >
-              <SelectTrigger aria-label={t('rebindSelectEntry')}>
-                <SelectValue placeholder={t('phSelectEntry')} />
-              </SelectTrigger>
-              <SelectContent>
-                {(detail?.inventory || []).map((e) => (
-                  <SelectItem key={e.relative_dir} value={e.relative_dir}>
-                    {e.name} ({e.relative_dir})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          {selected && (
-            <p className="text-sm text-foreground-muted">{identical ? t('rebindIdentical') : t('rebindConflict')}</p>
-          )}
-          {loadError !== null && (
-            <Alert variant="error">
-              <AlertTitle>{t(loadError.titleKey)}</AlertTitle>
-              <AlertDescription>{getErrorMessage(loadError.error, loadError.fallbackKey)}</AlertDescription>
-            </Alert>
-          )}
-          {error !== null && (
-            <Alert variant="error">
-              <AlertTitle>{t('alertCleanupFailed')}</AlertTitle>
-              <AlertDescription>{getErrorMessage(error, 'errCleanupFailed')}</AlertDescription>
-            </Alert>
-          )}
-        </AlertDialogBody>
-        <AlertDialogFooter>
-          <Button variant="soft" disabled={pending} onClick={onClose}>
+    <ToneDialog
+      role="alertdialog"
+      open={open}
+      title={t('rebindSkillTitle', { name: skill.name })}
+      description={t('rebindSkillDesc')}
+      closeDisabled={pending}
+      onClose={onClose}
+      footer={
+        <>
+          <ToneButton variant="secondary" size="sm" disabled={pending} onClick={onClose}>
             {t('btnCancel')}
-          </Button>
-          <Button
-            disabled={pending || !sourceId || !entry}
-            focusableWhenDisabled
+          </ToneButton>
+          <ToneButton
+            size="sm"
+            disabled={!sourceId || !entry}
+            loading={pending}
             onClick={() => onConfirm(Number(sourceId), entry)}
           >
-            {pending && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
             {pending ? t('btnRebinding') : t('btnRebind')}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+          </ToneButton>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <ToneField label={t('rebindSelectSource')}>
+          <ToneSelect
+            value={sourceId}
+            onValueChange={setSourceId}
+            options={sources.map((s) => ({ value: String(s.id), label: s.name }))}
+            placeholder={t('phSelectSource')}
+          />
+        </ToneField>
+        <ToneField label={t('rebindSelectEntry')}>
+          <ToneSelect
+            value={entry}
+            onValueChange={setEntry}
+            disabled={!detail}
+            options={(detail?.inventory || []).map((e) => ({ value: e.relative_dir, label: `${e.name} (${e.relative_dir})` }))}
+            placeholder={t('phSelectEntry')}
+          />
+        </ToneField>
+        {selected && (
+          <div className="text-[length:var(--tone-text-caption)] text-[var(--tone-ink-muted)]">
+            {identical ? t('rebindIdentical') : t('rebindConflict')}
+          </div>
+        )}
+        {loadError !== null && (
+          <ToneCallout tone="destructive" title={t(loadError.titleKey)}>
+            {getErrorMessage(loadError.error, loadError.fallbackKey)}
+          </ToneCallout>
+        )}
+        {error !== null && (
+          <ToneCallout tone="destructive" title={t('alertCleanupFailed')}>
+            {getErrorMessage(error, 'errCleanupFailed')}
+          </ToneCallout>
+        )}
+      </div>
+    </ToneDialog>
   )
 }

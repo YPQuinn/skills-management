@@ -3,11 +3,11 @@
 // made elsewhere (a Synchronization action) refetches the content; the
 // digest change this tab causes itself does not.
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Spinner } from '@appica/ui-react/spinner'
-import { Switch } from '@appica/ui-react/switch'
-import { Tooltip, TooltipTrigger, TooltipContent } from '@appica/ui-react/tooltip'
-import { InfoCircle } from '@appica/icons-react'
+import { Info } from 'lucide-react'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneSpinner } from '@/components/ui/spinner'
+import { ToneSwitch } from '@/components/ui/switch'
+import { ToneTooltip } from '@/components/ui/tooltip'
 import { fetchSkill, fetchSkillContent, setSkillModelInvocationDisabled } from './skill-api'
 import type { Skill } from './skill-api'
 import { useLocale } from './locale-context'
@@ -21,6 +21,8 @@ const SkillMarkdown = lazy(() => import('./skill-markdown'))
 // toggles from a Switch, not a raw text field; it is lifted out of the
 // Attributes list and rendered as its own control.
 const DISABLE_MODEL_INVOCATION = 'disable-model-invocation'
+
+const HEADING = 'text-[length:var(--tone-text-base)] font-semibold text-[var(--tone-ink)]'
 
 export function SkillContentTab({ skill, onSkillUpdated }: { skill: Skill; onSkillUpdated: (skill: Skill) => void }) {
   const { t, getErrorMessage } = useLocale()
@@ -38,15 +40,14 @@ export function SkillContentTab({ skill, onSkillUpdated }: { skill: Skill; onSki
 
   if (error && !content) {
     return (
-      <Alert variant="error">
-        <AlertTitle>{t('alertCouldNotLoadContent')}</AlertTitle>
-        <AlertDescription>{getErrorMessage(error, 'errLoadingSkillContentFailed')}</AlertDescription>
-      </Alert>
+      <ToneCallout tone="destructive" title={t('alertCouldNotLoadContent')}>
+        {getErrorMessage(error, 'errLoadingSkillContentFailed')}
+      </ToneCallout>
     )
   }
 
   if (!content) {
-    return <Spinner className="text-3xl text-foreground-muted" aria-label={t('ariaLoadingSkillContent')} />
+    return <ToneSpinner label={t('ariaLoadingSkillContent')} />
   }
 
   const modelInvocationField = content.frontmatter.find((f) => f.key === DISABLE_MODEL_INVOCATION)
@@ -69,61 +70,56 @@ export function SkillContentTab({ skill, onSkillUpdated }: { skill: Skill; onSki
       .finally(() => setSaving(false))
   }
 
+  // Two flat sections split by a hairline: the body's own code blocks and
+  // tables keep their frames without sitting inside a second one.
   return (
-    <div className="space-y-6">
-      <div className="border border-border rounded-xl p-4 bg-background">
-        <h2 className="text-lg font-semibold">{t('titleFrontmatter')}</h2>
+    <div className="space-y-6 text-[length:var(--tone-text-caption)]">
+      <section className="space-y-4">
+        <h2 className={HEADING}>{t('titleFrontmatter')}</h2>
 
-        <div className="mt-3 flex items-center gap-2 text-sm">
-          <label className="flex items-center gap-2 select-none">
-            <Switch
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2">
+            <ToneSwitch
               checked={modelInvocationDisabled}
               onCheckedChange={onToggleModelInvocation}
               disabled={saving}
+              label={t('labelDisableModelInvocation')}
             />
-            <span>{t('labelDisableModelInvocation')}</span>
-          </label>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <span tabIndex={0} className="cursor-help text-foreground-muted">
-                  <InfoCircle className="size-4" aria-label={t('labelDisableModelInvocation')} />
-                </span>
-              }
-            />
-            <TooltipContent className="max-w-xs">{t('tipDisableModelInvocation')}</TooltipContent>
-          </Tooltip>
+            <ToneTooltip content={t('tipDisableModelInvocation')}>
+              <span tabIndex={0} className="tone-focus inline-flex cursor-help rounded-[var(--tone-radius-sm)] text-[var(--tone-ink-muted)]">
+                <Info size={14} strokeWidth={1.5} aria-label={t('labelDisableModelInvocation')} />
+              </span>
+            </ToneTooltip>
+          </div>
+          {saveError != null && (
+            <div role="alert" className="text-[length:var(--tone-text-sm)] text-[var(--tone-danger-ink)]">
+              {getErrorMessage(saveError, 'errUpdatingSkillFailed')}
+            </div>
+          )}
         </div>
-        {saveError != null && (
-          <p className="mt-2 text-sm text-error-emphasis">
-            {getErrorMessage(saveError, 'errUpdatingSkillFailed')}
-          </p>
-        )}
 
         {otherFields.length > 0 && (
-          <dl className="mt-3 space-y-2 text-sm">
+          <dl className="space-y-2">
             {otherFields.map((field) => (
-              <div key={field.key}>
-                <dt className="font-mono text-xs text-foreground-muted">{field.key}</dt>
-                <dd className="mt-0.5 whitespace-pre-wrap break-words">{field.value}</dd>
+              <div key={field.key} className="grid gap-0.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
+                <dt className="truncate font-mono text-[length:var(--tone-text-sm)] text-[var(--tone-ink-muted)]">{field.key}</dt>
+                <dd className="whitespace-pre-wrap break-words text-[var(--tone-ink)]">{field.value}</dd>
               </div>
             ))}
           </dl>
         )}
-      </div>
+      </section>
 
-      <div className="border border-border rounded-xl p-4 bg-background">
-        <h2 className="text-lg font-semibold">{t('titleSkillBody')}</h2>
+      <section className="space-y-4 border-t border-[var(--tone-border)] pt-6">
+        <h2 className={HEADING}>{t('titleSkillBody')}</h2>
         {content.body.trim() === '' ? (
-          <p className="mt-3 text-sm text-foreground-muted">{t('emptySkillBody')}</p>
+          <div className="text-[var(--tone-ink-muted)]">{t('emptySkillBody')}</div>
         ) : (
-          <div className="mt-3">
-            <Suspense fallback={<Spinner className="text-2xl text-foreground-muted" aria-label={t('ariaLoadingSkillContent')} />}>
-              <SkillMarkdown body={content.body} />
-            </Suspense>
-          </div>
+          <Suspense fallback={<ToneSpinner label={t('ariaLoadingSkillContent')} />}>
+            <SkillMarkdown body={content.body} />
+          </Suspense>
         )}
-      </div>
+      </section>
     </div>
   )
 }

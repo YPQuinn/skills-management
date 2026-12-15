@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Badge } from '@appica/ui-react/badge'
-import { ScrollArea } from '@appica/ui-react/scroll-area'
-import { Unlink } from '@appica/icons-react'
+import { Unlink } from 'lucide-react'
+import { ToneBadge } from '@/components/ui/badge'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneScrollArea } from '@/components/ui/scroll-area'
 import { StatusLabel } from './status-label'
 import type { Skill } from './skill-api'
 import { SyncStatusBadge } from './sync-status'
@@ -24,14 +24,15 @@ export function SkillListPane({ skills, error }: { skills: Skill[] | null; error
   )
 
   return (
-    <nav aria-label={t('ariaSkillList')} className="space-y-3 rounded-xl border border-border bg-background p-4">
-      <h2 className="text-sm font-semibold text-foreground-strong">{t('skillsTitle')}</h2>
+    // A flat side column divided from the detail by one hairline, so the
+    // detail's own sections never sit inside a second frame.
+    <nav aria-label={t('ariaSkillList')} className="space-y-3 border-r border-[var(--tone-border)] pr-4">
+      <h2 className="text-[length:var(--tone-text-caption)] font-semibold text-[var(--tone-ink)]">{t('skillsTitle')}</h2>
 
       {error !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertCouldNotLoadSkills')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(error)}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertCouldNotLoadSkills')}>
+          {getErrorMessage(error)}
+        </ToneCallout>
       )}
 
       {skills === null ? (
@@ -44,8 +45,8 @@ export function SkillListPane({ skills, error }: { skills: Skill[] | null; error
           {visible.length === 0 ? (
             <EmptyState title={t('emptySkillsSearch')} />
           ) : (
-            <ScrollArea className="max-h-[calc(100dvh-18rem)]" scrollbarVisibility="auto">
-              <ul className="space-y-1">
+            <ToneScrollArea viewportClassName="max-h-[calc(100dvh-18rem)]">
+              <ul className="space-y-0.5">
                 {visible.map((s) => {
                   const active = /^[+-]?\d+$/.test(slug ?? '') ? Number(slug) === s.id : s.slug === slug
                   return (
@@ -54,23 +55,23 @@ export function SkillListPane({ skills, error }: { skills: Skill[] | null; error
                         to={resourcePath('/skills', s.id, s.slug)}
                         state={state}
                         aria-current={active ? 'page' : undefined}
-                        className={`block min-w-0 rounded-lg px-3 py-2 hover:bg-foreground/5 ${
-                          active ? 'bg-foreground/10' : ''
+                        className={`tone-focus block min-w-0 rounded-[var(--tone-radius-md)] px-2.5 py-2 text-[length:var(--tone-text-caption)] transition-colors duration-[var(--tone-dur-micro)] ${
+                          active ? 'bg-[var(--tone-bg-selected)]' : 'hover:bg-[var(--tone-bg-hover)]'
                         }`}
                       >
                         <span className="flex items-center justify-between gap-2">
                           <SkillIdentity name={s.name} slug={s.slug} />
                           {s.binding ? (
-                            <Badge variant="soft" className="shrink-0 text-xs">
+                            <ToneBadge tone="neutral" size="sm" className="shrink-0">
                               {s.binding.source_name}
-                            </Badge>
+                            </ToneBadge>
                           ) : (
                             <StatusLabel icon={Unlink} tone="muted">
                               {t('badgeUnbound')}
                             </StatusLabel>
                           )}
                         </span>
-                        <span className="mt-0.5 flex justify-end">
+                        <span className="mt-1 flex justify-end">
                           <SyncStatusBadge status={s.sync_status} />
                         </span>
                       </Link>
@@ -78,7 +79,7 @@ export function SkillListPane({ skills, error }: { skills: Skill[] | null; error
                   )
                 })}
               </ul>
-            </ScrollArea>
+            </ToneScrollArea>
           )}
         </>
       )}

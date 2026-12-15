@@ -1,8 +1,10 @@
-import { Chip } from '@appica/ui-react/chip'
+import { ToneButton } from '@/components/ui/button'
 import { countSyncFilters, SYNC_FILTERS, syncFilterLabelKey, type SyncFilter } from './sync-filter'
 import type { Skill } from './skill-api'
 import { useLocale } from './locale-context'
 
+// One pressed filter at a time; the counts make each filter's reach visible
+// before it is chosen.
 export function SyncFilterChips({
   skills,
   value,
@@ -16,18 +18,22 @@ export function SyncFilterChips({
   const counts = countSyncFilters(skills)
 
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={t('ariaFilterSync')}>
-      {SYNC_FILTERS.map((filter) => (
-        <Chip
-          key={filter}
-          size="sm"
-          variant={value === filter ? 'primary' : 'outline'}
-          aria-pressed={value === filter}
-          onClick={() => onChange(filter)}
-        >
-          {t(syncFilterLabelKey[filter], { count: counts[filter] })}
-        </Chip>
-      ))}
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('ariaFilterSync')}>
+      {SYNC_FILTERS.map((filter) => {
+        const active = value === filter
+        return (
+          <ToneButton
+            key={filter}
+            size="xs"
+            variant={active ? 'primary' : 'ghost'}
+            aria-pressed={active}
+            className="tone-tabular rounded-[var(--tone-radius-pill)]"
+            onClick={() => onChange(filter)}
+          >
+            {t(syncFilterLabelKey[filter], { count: counts[filter] })}
+          </ToneButton>
+        )
+      })}
     </div>
   )
 }

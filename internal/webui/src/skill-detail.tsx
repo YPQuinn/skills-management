@@ -3,8 +3,9 @@
 // deep-linkable and follow browser back/forward.
 import { useCallback } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@appica/ui-react/tabs'
-import { Link as LinkIcon, Unlink } from '@appica/icons-react'
+import { Link2, Unlink } from 'lucide-react'
+import { ToneTabPanel, ToneTabs } from '@/components/ui/tabs'
+import { TonePageHeader } from '@/components/tone/page-header'
 import { StatusLabel } from './status-label'
 import { fetchSkill } from './skill-api'
 import type { Skill } from './skill-api'
@@ -16,6 +17,8 @@ import { useResource } from './use-resource'
 import { BackLink } from './back-link'
 import { DetailLoadError, PageSkeleton } from './page-parts'
 
+type SkillTab = 'overview' | 'synchronization'
+
 export function SkillDetailPage({ onSkillChange }: { onSkillChange?: (skill: Skill) => void }) {
   const { slug = '' } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -24,14 +27,14 @@ export function SkillDetailPage({ onSkillChange }: { onSkillChange?: (skill: Ski
   const loadSkill = useCallback((signal: AbortSignal) => fetchSkill(slug, signal), [slug])
   const { data: skill, setData, error } = useResource(loadSkill)
 
-  const tab = searchParams.get('tab') === 'synchronization' ? 'synchronization' : 'overview'
+  const tab: SkillTab = searchParams.get('tab') === 'synchronization' ? 'synchronization' : 'overview'
 
   const updateSkill = (next: Skill) => {
     setData(next)
     onSkillChange?.(next)
   }
 
-  const handleTabChange = (value: string) => {
+  const handleTabChange = (value: SkillTab) => {
     setSearchParams(value === 'overview' ? {} : { tab: value }, { replace: false, state })
   }
 
@@ -46,43 +49,38 @@ export function SkillDetailPage({ onSkillChange }: { onSkillChange?: (skill: Ski
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        {back}
-        <div className="flex items-start justify-between gap-4 mt-2">
-          <div>
-            <h1 className="text-2xl font-bold">{skill.name}</h1>
-            <p className="font-mono text-sm text-foreground-muted">{skill.slug}</p>
-          </div>
-          <div className="flex flex-col items-end gap-2">
-            {skill.binding ? (
-              <StatusLabel icon={LinkIcon} tone="muted" size="md">
-                {t('badgeBound')}
-              </StatusLabel>
-            ) : (
-              <StatusLabel icon={Unlink} tone="muted" size="md">
-                {t('badgeUnbound')}
-              </StatusLabel>
-            )}
-            <SkillCleanupActions skill={skill} onSkillUpdated={updateSkill} />
-          </div>
-        </div>
-      </div>
+    <div className="min-w-0 space-y-6">
+      <TonePageHeader
+        breadcrumb={back}
+        title={skill.name}
+        meta={
+          <>
+            <span className="font-mono">{skill.slug}</span>
+            <StatusLabel icon={skill.binding ? Link2 : Unlink} tone="muted" size="md">
+              {t(skill.binding ? 'badgeBound' : 'badgeUnbound')}
+            </StatusLabel>
+          </>
+        }
+        actions={<SkillCleanupActions skill={skill} onSkillUpdated={updateSkill} />}
+      />
 
-      <Tabs value={tab} onValueChange={handleTabChange} variant="line">
-        <TabsList>
-          <TabsTrigger value="overview">{t('tabOverview')}</TabsTrigger>
-          <TabsTrigger value="synchronization">{t('tabSynchronization')}</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="overview" className="pt-4">
+      <ToneTabs<SkillTab>
+        items={[
+          { value: 'overview', label: t('tabOverview') },
+          { value: 'synchronization', label: t('tabSynchronization') },
+        ]}
+        value={tab}
+        onChange={handleTabChange}
+        ariaLabel={skill.name}
+        rootClassName="gap-5"
+      >
+        <ToneTabPanel value="overview">
           <SkillContentTab skill={skill} onSkillUpdated={updateSkill} />
-        </TabsContent>
-
-        <TabsContent value="synchronization" className="pt-4">
+        </ToneTabPanel>
+        <ToneTabPanel value="synchronization">
           <SkillSyncTab skill={skill} onSkillUpdated={updateSkill} />
-        </TabsContent>
-      </Tabs>
+        </ToneTabPanel>
+      </ToneTabs>
     </div>
   )
 }
