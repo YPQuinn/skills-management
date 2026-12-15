@@ -8,6 +8,7 @@ import { Spinner } from '@appica/ui-react/spinner'
 import { Plus } from '@appica/icons-react'
 import { createGroup } from './group-api'
 import { useLocale } from './locale-context'
+import { isAbortError } from './api'
 
 interface CreateGroupFormProps {
   onCreated?: () => void
@@ -52,7 +53,7 @@ export function CreateGroupForm({ onCreated }: CreateGroupFormProps) {
         navigate(`/groups/${created.id}`)
       }
     } catch (err: unknown) {
-      if (typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError') return
+      if (isAbortError(err)) return
       if (inflight.current === controller) setError(err)
     } finally {
       if (inflight.current === controller) setLoading(false)

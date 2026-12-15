@@ -1,8 +1,9 @@
 // The synchronization action policy: which actions are legal for the
-// current Sync Status, per decision 07. A conflict offers Keep Store and
-// Accept Source; missing or invalid Source entries block retrieval
-// actions. Kept free of components so the action bar stays the only
-// component export of its file.
+// current Sync Status, per decision 07. The server computes the list and
+// sends it as skill.actions; the local mirror below only covers payloads
+// that predate that field. A conflict offers Keep Store and Accept Source;
+// missing or invalid Source entries block retrieval actions. Kept free of
+// components so the action bar stays the only component export of its file.
 import type { Skill } from './skill-api'
 import type { SyncStatus } from './sync-api'
 
@@ -21,6 +22,7 @@ const ACCEPT_SOURCE_STATUSES: SyncStatus[] = [
 ]
 
 export function syncActionsFor(skill: Skill): SyncActionName[] {
+  if (skill.actions) return skill.actions
   if (!skill.binding) return ['check']
   const status = skill.sync_status
   const actions: SyncActionName[] = ['check']

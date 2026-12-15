@@ -1,86 +1,42 @@
-import { useCallback, useEffect, useState, useRef } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Badge } from '@appica/ui-react/badge'
 import { Spinner } from '@appica/ui-react/spinner'
 import { ChevronLeft, Target } from '@appica/icons-react'
 import {
-  fetchTargets,
   fetchTarget,
   fetchTargetAdapters,
   createAssignment,
   deleteAssignment,
-  type TargetAdapter,
   type TargetView,
 } from './target-api'
 import { adapterLabel, scopeLabel } from './target-labels'
-import { fetchSkills, type Skill } from './skill-api'
-import { fetchGroups, type GroupSummary } from './group-api'
+import { fetchSkills } from './skill-api'
+import { fetchGroups } from './group-api'
 import { TargetSkillsSection } from './target-skills-section'
 import { TargetDeleteAction } from './target-delete-action'
 import { useLocale } from './locale-context'
+import { useResource } from './use-resource'
+
+function loadTargetPage(nameOrId: string, signal: AbortSignal) {
+  return Promise.all([
+    fetchTarget(nameOrId, signal),
+    fetchSkills(signal).catch(() => []),
+    fetchGroups(signal).catch(() => []),
+    fetchTargetAdapters(signal).catch(() => []),
+  ]).then(([target, skills, groups, adapters]) => ({ target, skills, groups, adapters }))
+}
 
 export function TargetDetailPage() {
-  const { name: rawName } = useParams()
+  const { name: rawName = '' } = useParams()
   const { t, formatTime, getErrorMessage } = useLocale()
-  const [target, setTarget] = useState<TargetView | null>(null)
-  const [adapters, setAdapters] = useState<TargetAdapter[]>([])
-  const [allSkills, setAllSkills] = useState<Skill[]>([])
-  const [allGroups, setAllGroups] = useState<GroupSummary[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<unknown | null>(null)
+  const loadPage = useCallback((signal: AbortSignal) => loadTargetPage(rawName, signal), [rawName])
+  const { data, setData, error, loading } = useResource(loadPage)
   const [actionError, setActionError] = useState<unknown | null>(null)
   const [submitting, setSubmitting] = useState(false)
-
-  const inflight = useRef<AbortController | null>(null)
-
-  const load = useCallback(() => {
-    if (!rawName) return
-    inflight.current?.abort()
-    const controller = new AbortController()
-    inflight.current = controller
-    setLoading(true)
-    setError(null)
-
-    Promise.all([
-      fetchTargets(controller.signal),
-      fetchSkills(controller.signal).catch(() => []),
-      fetchGroups(controller.signal).catch(() => []),
-      fetchTargetAdapters(controller.signal).catch(() => []),
-    ])
-      .then(async ([targets, skills, groups, adList]) => {
-        if (inflight.current !== controller) return
-        setAllSkills(skills)
-        setAllGroups(groups)
-        setAdapters(adList)
-
-        const found = targets.find((t) => t.name === rawName || String(t.id) === rawName)
-        if (!found) {
-          throw new Error('errTargetNotFound')
-        }
-
-        const tView = await fetchTarget(found.id, controller.signal)
-        if (inflight.current === controller) {
-          setTarget(tView)
-        }
-      })
-      .catch((err: unknown) => {
-        if (typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError') return
-        if (inflight.current === controller) setError(err)
-      })
-      .finally(() => {
-        if (inflight.current === controller) setLoading(false)
-      })
-  }, [rawName])
-
-  useEffect(() => {
-    load()
-    return () => {
-      const active = inflight.current
-      inflight.current = null
-      active?.abort()
-    }
-  }, [load])
+  const target = data?.target ?? null
+  const setTarget = (next: TargetView) => setData((page) => page && { ...page, target: next })
 
   const handleAddAssignment = async (kind: 'skill' | 'group', subjectIds: number[]) => {
     if (!target || subjectIds.length === 0) return []
@@ -130,7 +86,7 @@ export function TargetDetailPage() {
     )
   }
 
-  if (error !== null || target === null) {
+  if (error !== null || data === null || target === null) {
     return (
       <div className="space-y-4">
         <Link
@@ -156,8 +112,8 @@ export function TargetDetailPage() {
   const directSkillIds = new Set(directSkills.map((a) => a.skill?.id).filter((id): id is number => id !== undefined))
   const assignedGroupIds = new Set(groupAssignments.map((a) => a.group?.id).filter((id): id is number => id !== undefined))
 
-  const availableSkills = allSkills.filter((s) => !directSkillIds.has(s.id))
-  const availableGroups = allGroups.filter((g) => !assignedGroupIds.has(g.id))
+  const availableSkills = data.skills.filter((s) => !directSkillIds.has(s.id))
+  const availableGroups = data.groups.filter((g) => !assignedGroupIds.has(g.id))
 
   return (
     <div className="space-y-6">
@@ -173,7 +129,7 @@ export function TargetDetailPage() {
           <div className="flex items-center gap-3">
             <Target className="size-7 text-foreground-muted" />
             <h1 className="text-2xl font-bold">{target.name || t('targetsTitle')}</h1>
-            <Badge variant="soft">{adapterLabel(target.adapter, adapters, t)}</Badge>
+            <Badge variant="soft">{adapterLabel(target.adapter, data.adapters, t)}</Badge>
           </div>
           <TargetDeleteAction targetId={target.id} name={target.name} />
         </div>

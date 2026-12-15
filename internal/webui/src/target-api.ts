@@ -1,4 +1,4 @@
-import { ApiError, type DictionaryKey } from './locale-dictionary'
+import { requestJSON } from './api'
 import type { SkillRef } from './group-api'
 import type { DistributionStatus } from './distribution-api'
 
@@ -86,81 +86,57 @@ export interface CreateAssignmentInput {
   group_id?: number
 }
 
-interface ErrorEnvelope {
-  error?: { message?: string; code?: string }
-}
-
-async function responseError(
-  res: Response,
-  fallbackKey: DictionaryKey,
-  params?: Record<string, string | number>,
-): Promise<ApiError> {
-  let serverMessage: string | undefined
-  try {
-    const data = (await res.json()) as ErrorEnvelope
-    if (data?.error?.message) {
-      serverMessage = data.error.message
-    }
-  } catch {}
-  return new ApiError(serverMessage, fallbackKey, params || { status: res.status })
+export interface CreateAssignmentsInput {
+  kind: 'skill' | 'group'
+  skill_ids?: number[]
+  group_ids?: number[]
 }
 
 export function fetchTargetAdapters(signal?: AbortSignal): Promise<TargetAdapter[]> {
-  return fetch('/api/v1/targets/adapters', { signal })
-    .then(async (res) => {
-      if (!res.ok) throw await responseError(res, 'errServerResponded', { status: res.status })
-      return (await res.json()) as TargetAdapterListResponse
-    })
-    .then((data) => data.items || [])
+  return requestJSON<TargetAdapterListResponse>('/api/v1/targets/adapters', { signal }).then((data) => data.items || [])
 }
 
 export function fetchTargets(signal?: AbortSignal): Promise<TargetSummary[]> {
-  return fetch('/api/v1/targets', { signal })
-    .then(async (res) => {
-      if (!res.ok) throw await responseError(res, 'errServerResponded', { status: res.status })
-      return (await res.json()) as TargetListResponse
-    })
-    .then((data) => data.items || [])
+  return requestJSON<TargetListResponse>('/api/v1/targets', { signal }).then((data) => data.items || [])
 }
 
 export function registerTarget(input: CreateTargetInput, signal?: AbortSignal): Promise<TargetView> {
-  return fetch('/api/v1/targets', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-    signal,
-  }).then(async (res) => {
-    if (!res.ok) throw await responseError(res, 'errAddingTargetFailed')
-    return (await res.json()) as TargetView
-  })
+  return requestJSON('/api/v1/targets', { method: 'POST', body: input, signal }, 'errAddingTargetFailed')
 }
 
-export function fetchTarget(id: number | string, signal?: AbortSignal): Promise<TargetView> {
-  return fetch(`/api/v1/targets/${id}`, { signal }).then(async (res) => {
-    if (!res.ok) throw await responseError(res, 'errTargetNotFound')
-    return (await res.json()) as TargetView
-  })
+// The route resolves either the numeric id or the URL-encoded name.
+export function fetchTarget(nameOrId: number | string, signal?: AbortSignal): Promise<TargetView> {
+  return requestJSON(`/api/v1/targets/${encodeURIComponent(String(nameOrId))}`, { signal }, 'errTargetNotFound')
 }
 
-export function createAssignment(targetId: number | string, input: CreateAssignmentInput, signal?: AbortSignal): Promise<Assignment> {
-  return fetch(`/api/v1/targets/${targetId}/assignments`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-    signal,
-  }).then(async (res) => {
-    if (!res.ok) throw await responseError(res, 'errAddingAssignmentFailed')
-    return (await res.json()) as Assignment
-  })
+export function createAssignment(targetId: number, input: CreateAssignmentInput, signal?: AbortSignal): Promise<Assignment> {
+  return requestJSON(
+    `/api/v1/targets/${targetId}/assignments`,
+    { method: 'POST', body: input, signal },
+    'errAddingAssignmentFailed',
+  )
 }
 
-export function deleteAssignment(targetId: number | string, assignmentId: number, signal?: AbortSignal): Promise<TargetView> {
-  return fetch(`/api/v1/targets/${targetId}/assignments/${assignmentId}`, {
-    method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    signal,
-  }).then(async (res) => {
-    if (!res.ok) throw await responseError(res, 'errDeletingAssignmentFailed')
-    return (await res.json()) as TargetView
-  })
+export function createAssignments(targetId: number, input: CreateAssignmentsInput, signal?: AbortSignal): Promise<TargetView> {
+  return requestJSON(
+    `/api/v1/targets/${targetId}/assignments/batch`,
+    { method: 'POST', body: input, signal },
+    'errAddingAssignmentFailed',
+  )
+}
+
+export function deleteAssignment(targetId: number, assignmentId: number, signal?: AbortSignal): Promise<TargetView> {
+  return requestJSON(
+    `/api/v1/targets/${targetId}/assignments/${assignmentId}`,
+    { method: 'DELETE', signal },
+    'errDeletingAssignmentFailed',
+  )
+}
+
+export function deleteAssignments(targetId: number, assignmentIds: number[], signal?: AbortSignal): Promise<TargetView> {
+  return requestJSON(
+    `/api/v1/targets/${targetId}/assignments`,
+    { method: 'DELETE', body: { assignment_ids: assignmentIds }, signal },
+    'errDeletingAssignmentFailed',
+  )
 }

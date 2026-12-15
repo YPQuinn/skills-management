@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useRef } from 'react'
+import { useState } from 'react'
 import { Link, Routes, Route, useParams } from 'react-router-dom'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Badge } from '@appica/ui-react/badge'
@@ -7,13 +7,13 @@ import { ScrollArea } from '@appica/ui-react/scroll-area'
 import { Thumbnail } from '@appica/ui-react/thumbnail'
 import { ListPageSkeleton } from './list-page-skeleton'
 import { fetchSources } from './source-api'
-import type { SourceSummary } from './source-api'
 import { SourceStatusBadge } from './source-status'
 import { AddSourceForm } from './add-source-form'
 import { SourceDetailPage } from './source-detail'
 import { ResourceCreateDialog } from './resource-create-dialog'
 import { SourceLocationIcon } from './source-location'
 import { useLocale } from './locale-context'
+import { useResource } from './use-resource'
 
 export { SourceStatusBadge } from './source-status'
 export type { SourceDetail, SourceEntry, SourceIssue, SourceSummary } from './source-api'
@@ -24,39 +24,8 @@ function truncate(value: string, max = 48): string {
 
 export function SourcesIndex() {
   const { t, formatTime, getErrorMessage } = useLocale()
-  const [sources, setSources] = useState<SourceSummary[] | null>(null)
-  const [error, setError] = useState<unknown | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data: sources, error, loading } = useResource(fetchSources)
   const [createOpen, setCreateOpen] = useState(false)
-  const inflight = useRef<AbortController | null>(null)
-
-  const load = useCallback(() => {
-    inflight.current?.abort()
-    const controller = new AbortController()
-    inflight.current = controller
-    setLoading(true)
-    setError(null)
-    fetchSources(controller.signal)
-      .then((data) => {
-        if (inflight.current === controller) setSources(data)
-      })
-      .catch((err: unknown) => {
-        if (typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError') return
-        if (inflight.current === controller) setError(err)
-      })
-      .finally(() => {
-        if (inflight.current === controller) setLoading(false)
-      })
-  }, [])
-
-  useEffect(() => {
-    load()
-    return () => {
-      const active = inflight.current
-      inflight.current = null
-      active?.abort()
-    }
-  }, [load])
 
   return (
     <div className="space-y-6">

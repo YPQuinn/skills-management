@@ -36,7 +36,7 @@ describe('Source Import & Conflict Replace UI', () => {
     window.fetch = vi.fn().mockImplementation(async (url: RequestInfo | URL) => {
       const urlStr = String(url)
       if (urlStr === '/api/v1/sources') return mockResponse({ items: [summary], total: 1 })
-      if (urlStr === '/api/v1/sources/1') return mockResponse(detail)
+      if (urlStr === '/api/v1/sources/local-one') return mockResponse(detail)
       if (urlStr === '/api/v1/skills') return mockResponse({ items: [skillAlpha], total: 1 })
       return mockResponse({ error: { message: 'Unknown endpoint' } }, false, 404)
     })
@@ -60,7 +60,7 @@ describe('Source Import & Conflict Replace UI', () => {
         return mockResponse(mockImportSuccess)
       }
       if (urlStr === '/api/v1/sources') return mockResponse({ items: [summary], total: 1 })
-      if (urlStr === '/api/v1/sources/1') return mockResponse(detail)
+      if (urlStr === '/api/v1/sources/local-one') return mockResponse(detail)
       if (urlStr === '/api/v1/skills') return mockResponse({ items: [], total: 0 })
       return mockResponse({ error: { message: 'Not found' } }, false, 404)
     })
@@ -84,7 +84,7 @@ describe('Source Import & Conflict Replace UI', () => {
         return mockResponse(mockImportSuccess)
       }
       if (urlStr === '/api/v1/sources') return mockResponse({ items: [summary], total: 1 })
-      if (urlStr === '/api/v1/sources/1') return mockResponse(detail)
+      if (urlStr === '/api/v1/sources/local-one') return mockResponse(detail)
       if (urlStr === '/api/v1/skills') return mockResponse({ items: [], total: 0 })
       return mockResponse({ error: { message: 'Not found' } }, false, 404)
     })
@@ -119,7 +119,7 @@ describe('Source Import & Conflict Replace UI', () => {
         return mockResponse(mockImportSuccess)
       }
       if (urlStr === '/api/v1/sources') return mockResponse({ items: [summary], total: 1 })
-      if (urlStr === '/api/v1/sources/1') return mockResponse(detail)
+      if (urlStr === '/api/v1/sources/local-one') return mockResponse(detail)
       if (urlStr === '/api/v1/skills') return mockResponse({ items: [], total: 0 })
       return mockResponse({ error: { message: 'Not found' } }, false, 404)
     })
@@ -152,7 +152,7 @@ describe('Source Import & Conflict Replace UI', () => {
         return mockResponse({ error: { message: 'Database transaction failed' } }, false, 500)
       }
       if (urlStr === '/api/v1/sources') return mockResponse({ items: [summary], total: 1 })
-      if (urlStr === '/api/v1/sources/1') return mockResponse(detail)
+      if (urlStr === '/api/v1/sources/local-one') return mockResponse(detail)
       if (urlStr === '/api/v1/skills') return mockResponse({ items: [], total: 0 })
       return mockResponse({ error: { message: 'Not found' } }, false, 404)
     })
@@ -196,7 +196,7 @@ describe('Source Import & Conflict Replace UI', () => {
         return replacePromise
       }
       if (urlStr === '/api/v1/sources') return mockResponse({ items: [summary], total: 1 })
-      if (urlStr === '/api/v1/sources/1') return mockResponse(detail)
+      if (urlStr === '/api/v1/sources/local-one') return mockResponse(detail)
       if (urlStr === '/api/v1/sources/1/check') return mockResponse(detail)
       if (urlStr === '/api/v1/skills') return mockResponse({ items: [], total: 0 })
       return mockResponse({ error: { message: 'Not found' } }, false, 404)

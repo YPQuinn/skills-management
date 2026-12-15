@@ -75,7 +75,7 @@ describe('Source Import Multi-Conflict FIFO Queue', () => {
         return importPost(url, init)
       }
       if (urlStr === '/api/v1/sources') return mockResponse({ items: [summary], total: 1 })
-      if (urlStr === '/api/v1/sources/1') return mockResponse(detail)
+      if (urlStr === '/api/v1/sources/local-one') return mockResponse(detail)
       if (urlStr === '/api/v1/skills') return mockResponse({ items: [], total: 0 })
       return mockResponse({ error: { message: 'Not found' } }, false, 404)
     })
@@ -122,7 +122,7 @@ describe('Source Import Multi-Conflict FIFO Queue', () => {
         return importPost(url, init)
       }
       if (urlStr === '/api/v1/sources') return mockResponse({ items: [summary], total: 1 })
-      if (urlStr === '/api/v1/sources/1') return mockResponse(detail)
+      if (urlStr === '/api/v1/sources/local-one') return mockResponse(detail)
       if (urlStr === '/api/v1/skills') return mockResponse({ items: [], total: 0 })
       return mockResponse({ error: { message: 'Not found' } }, false, 404)
     })
@@ -169,7 +169,7 @@ describe('Source Import Multi-Conflict FIFO Queue', () => {
         return importPost(url, init)
       }
       if (urlStr === '/api/v1/sources') return mockResponse({ items: [summary], total: 1 })
-      if (urlStr === '/api/v1/sources/1') return mockResponse(detail)
+      if (urlStr === '/api/v1/sources/local-one') return mockResponse(detail)
       if (urlStr === '/api/v1/skills') return mockResponse({ items: [], total: 0 })
       return mockResponse({ error: { message: 'Not found' } }, false, 404)
     })
@@ -225,7 +225,7 @@ describe('Source Import Multi-Conflict FIFO Queue', () => {
         return mockResponse(conflictWithImpact)
       }
       if (urlStr === '/api/v1/sources') return mockResponse({ items: [summary], total: 1 })
-      if (urlStr === '/api/v1/sources/1') return mockResponse(detail)
+      if (urlStr === '/api/v1/sources/local-one') return mockResponse(detail)
       if (urlStr === '/api/v1/skills') return mockResponse({ items: [], total: 0 })
       return mockResponse({ error: { message: 'Not found' } }, false, 404)
     })

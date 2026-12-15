@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type MouseEvent } from 'react'
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Button } from '@appica/ui-react/button'
 import { Checkbox } from '@appica/ui-react/checkbox'
@@ -12,14 +12,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
 } from '@appica/ui-react/alert-dialog'
-import {
-  Pagination,
-  PaginationList,
-  PaginationItem,
-  PaginationLink,
-  PaginationEllipsis,
-} from '@appica/ui-react/pagination'
-import { Plus, Search, Refresh, Link as LinkIcon, Unlink, ChevronLeft, ChevronRight } from '@appica/icons-react'
+import { Plus, Search, Refresh, Link as LinkIcon, Unlink } from '@appica/icons-react'
 import {
   inspectTarget,
   linkTargetSkill,
@@ -32,16 +25,12 @@ import type { Skill } from './skill-api'
 import type { DesiredSkill } from './target-api'
 import { useLocale } from './locale-context'
 import { useNotifySuccess } from './notify-success'
-import { paginationItems } from './pagination-items'
+import { paginate } from './pagination-items'
+import { ListPagination } from './list-pagination'
+import { isAbortError } from './api'
 import { buildSkillRows, type SkillRow } from './target-skills-model'
 import { TargetSkillRow, type RowAction } from './target-skill-row'
 import { TargetSkillsAdd } from './target-skills-add'
-
-const PAGE_SIZE = 10
-
-function isAbort(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError'
-}
 
 interface TargetSkillsSectionProps {
   targetId: number
@@ -90,7 +79,7 @@ export function TargetSkillsSection({
     inspectTarget(targetId, controller.signal)
       .then(setStatus)
       .catch((err: unknown) => {
-        if (!isAbort(err)) setActionError(err)
+        if (!isAbortError(err)) setActionError(err)
       })
       .finally(() => setInspecting(false))
     return () => controller.abort()
@@ -103,9 +92,7 @@ export function TargetSkillsSection({
     return rows.filter((r) => r.name.toLowerCase().includes(needle) || r.slug.toLowerCase().includes(needle))
   }, [rows, query])
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const currentPage = Math.min(page, totalPages)
-  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const { totalPages, currentPage, visible } = paginate(filtered, page)
   const linkedVisible = visible.filter((r) => r.linked)
   const unlinkedVisible = visible.filter((r) => !r.linked)
 
@@ -114,10 +101,6 @@ export function TargetSkillsSection({
   const onQueryChange = (e: ChangeEvent<HTMLInputElement>) => {
     setQuery(e.target.value)
     setPage(1)
-  }
-  const goToPage = (target: number) => (e: MouseEvent) => {
-    e.preventDefault()
-    setPage(Math.min(Math.max(target, 1), totalPages))
   }
   const toggleSelect = (id: number, checked: boolean) =>
     setSelected((prev) => {
@@ -229,7 +212,6 @@ export function TargetSkillsSection({
 
   const allVisibleSelected = visible.length > 0 && visible.every((r) => selected.has(r.id))
   const someVisibleSelected = visible.some((r) => selected.has(r.id))
-  const pageItems = paginationItems(currentPage, totalPages)
 
   const renderRow = (row: SkillRow) => (
     <TargetSkillRow
@@ -353,43 +335,7 @@ export function TargetSkillsSection({
             </section>
           </div>
 
-          {totalPages > 1 && (
-            <div className="max-w-full overflow-x-auto">
-              <Pagination aria-label={t('ariaPagination')}>
-                <PaginationList>
-                  <PaginationItem>
-                    <PaginationLink href="#!" aria-label={t('ariaPreviousPage')} className="px-0" disabled={currentPage === 1} onClick={goToPage(currentPage - 1)}>
-                      <ChevronLeft />
-                    </PaginationLink>
-                  </PaginationItem>
-                  {pageItems.map((item, index) =>
-                    item === 'gap' ? (
-                      <PaginationItem key={`gap-${index}`}>
-                        <PaginationEllipsis />
-                      </PaginationItem>
-                    ) : item === currentPage ? (
-                      <PaginationItem key={`page-${item}`}>
-                        <PaginationLink active tabIndex={-1}>
-                          {item}
-                        </PaginationLink>
-                      </PaginationItem>
-                    ) : (
-                      <PaginationItem key={`page-${item}`}>
-                        <PaginationLink href="#!" aria-label={t('ariaGoToPage', { page: item })} onClick={goToPage(item)}>
-                          {item}
-                        </PaginationLink>
-                      </PaginationItem>
-                    ),
-                  )}
-                  <PaginationItem>
-                    <PaginationLink href="#!" aria-label={t('ariaNextPage')} className="px-0" disabled={currentPage === totalPages} onClick={goToPage(currentPage + 1)}>
-                      <ChevronRight />
-                    </PaginationLink>
-                  </PaginationItem>
-                </PaginationList>
-              </Pagination>
-            </div>
-          )}
+          <ListPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setPage} />
         </>
       )}
 

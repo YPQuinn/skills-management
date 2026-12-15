@@ -1,60 +1,32 @@
 // The Skill Overview tab: the Skill's own SKILL.md. Frontmatter fields
-// render in document order, then the Markdown body. The document refetches
-// when the Store digest changes so a Synchronization action is reflected.
-import { useCallback, useEffect, useRef, useState } from 'react'
+// render in document order, then the Markdown body. The detail page keys
+// this tab by Store digest, so a Synchronization action refetches it.
+import { lazy, Suspense, useCallback, useState } from 'react'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Spinner } from '@appica/ui-react/spinner'
 import { Switch } from '@appica/ui-react/switch'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@appica/ui-react/tooltip'
 import { InfoCircle } from '@appica/icons-react'
 import { fetchSkillContent, setSkillModelInvocationDisabled } from './skill-api'
-import type { Skill, SkillContent } from './skill-api'
-import { SkillMarkdown } from './skill-markdown'
+import type { Skill } from './skill-api'
 import { useLocale } from './locale-context'
+import { useResource } from './use-resource'
+
+// react-markdown and remark-gfm load only when a body is rendered, keeping
+// them out of the Skills entry chunk.
+const SkillMarkdown = lazy(() => import('./skill-markdown'))
 
 // The disable-model-invocation frontmatter field is a boolean the operator
 // toggles from a Switch, not a raw text field; it is lifted out of the
 // Attributes list and rendered as its own control.
 const DISABLE_MODEL_INVOCATION = 'disable-model-invocation'
 
-function isAbortError(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError'
-}
-
 export function SkillContentTab({ skill }: { skill: Skill }) {
   const { t, getErrorMessage } = useLocale()
-  const [content, setContent] = useState<SkillContent | null>(null)
-  const [error, setError] = useState<unknown | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<unknown | null>(null)
-  const inflight = useRef<AbortController | null>(null)
-
-  const load = useCallback(() => {
-    inflight.current?.abort()
-    const controller = new AbortController()
-    inflight.current = controller
-
-    setContent(null)
-    setError(null)
-
-    fetchSkillContent(skill.id, controller.signal)
-      .then((data) => {
-        if (inflight.current === controller) setContent(data)
-      })
-      .catch((err: unknown) => {
-        if (isAbortError(err)) return
-        if (inflight.current === controller) setError(err)
-      })
-  }, [skill.id])
-
-  useEffect(() => {
-    load()
-    return () => {
-      const active = inflight.current
-      inflight.current = null
-      active?.abort()
-    }
-  }, [load, skill.store_digest])
+  const loadContent = useCallback((signal: AbortSignal) => fetchSkillContent(skill.id, signal), [skill.id])
+  const { data: content, setData: setContent, error } = useResource(loadContent)
 
   if (error && !content) {
     return (
@@ -131,7 +103,9 @@ export function SkillContentTab({ skill }: { skill: Skill }) {
           <p className="mt-3 text-sm text-foreground-muted">{t('emptySkillBody')}</p>
         ) : (
           <div className="mt-3">
-            <SkillMarkdown body={content.body} />
+            <Suspense fallback={<Spinner className="text-2xl text-foreground-muted" aria-label={t('ariaLoadingSkillContent')} />}>
+              <SkillMarkdown body={content.body} />
+            </Suspense>
           </div>
         )}
       </div>

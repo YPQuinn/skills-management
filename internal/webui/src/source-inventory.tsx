@@ -1,20 +1,18 @@
-import { useMemo, useState, type ChangeEvent, type MouseEvent, type ReactNode } from 'react'
+import { useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Button } from '@appica/ui-react/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@appica/ui-react/tooltip'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Checkbox } from '@appica/ui-react/checkbox'
 import { Input } from '@appica/ui-react/input'
-import { Pagination, PaginationList, PaginationItem, PaginationLink, PaginationEllipsis } from '@appica/ui-react/pagination'
 import { Spinner } from '@appica/ui-react/spinner'
-import { ChevronLeft, ChevronRight, Refresh, Search } from '@appica/icons-react'
+import { Refresh, Search } from '@appica/icons-react'
 import { SourceInventoryTable } from './source-inventory-table'
-import { paginationItems } from './pagination-items'
+import { paginate } from './pagination-items'
+import { ListPagination } from './list-pagination'
 import { RelativeTime } from './relative-time'
 import type { SourceEntry } from './source-api'
 import type { Skill, ImportResponse } from './skill-api'
 import { useLocale } from './locale-context'
-
-const PAGE_SIZE = 10
 
 interface SourceInventoryProps {
   inventory: SourceEntry[]
@@ -68,9 +66,7 @@ export function SourceInventory({
     return inventory.filter((e) => e.name.toLowerCase().includes(needle))
   }, [inventory, trimmedQuery])
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const currentPage = Math.min(page, totalPages)
-  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const { totalPages, currentPage, visible } = paginate(filtered, page)
 
   const summary = importResult?.summary
   const alertVariant = summary?.failed ? 'error' : summary?.skipped_conflict ? 'warning' : 'success'
@@ -84,13 +80,6 @@ export function SourceInventory({
     setQuery('')
     setPage(1)
   }
-
-  const goToPage = (target: number) => (event: MouseEvent) => {
-    event.preventDefault()
-    setPage(Math.min(Math.max(target, 1), totalPages))
-  }
-
-  const pageItems = paginationItems(currentPage, totalPages)
 
   return (
     <div className="space-y-4">
@@ -231,41 +220,7 @@ export function SourceInventory({
                 available={available}
                 importing={importing}
               />
-              {totalPages > 1 && (
-                <div className="max-w-full overflow-x-auto">
-                  <Pagination aria-label={t('ariaPagination')}>
-                    <PaginationList>
-                      <PaginationItem>
-                        <PaginationLink href="#!" aria-label={t('ariaPreviousPage')} className="px-0" disabled={currentPage === 1} onClick={goToPage(currentPage - 1)}>
-                          <ChevronLeft />
-                        </PaginationLink>
-                      </PaginationItem>
-                      {pageItems.map((item, index) =>
-                        item === 'gap' ? (
-                          <PaginationItem key={`gap-${index}`}>
-                            <PaginationEllipsis />
-                          </PaginationItem>
-                        ) : item === currentPage ? (
-                          <PaginationItem key={`page-${item}`}>
-                            <PaginationLink active tabIndex={-1}>{item}</PaginationLink>
-                          </PaginationItem>
-                        ) : (
-                          <PaginationItem key={`page-${item}`}>
-                            <PaginationLink href="#!" aria-label={t('ariaGoToPage', { page: item })} onClick={goToPage(item)}>
-                              {item}
-                            </PaginationLink>
-                          </PaginationItem>
-                        ),
-                      )}
-                      <PaginationItem>
-                        <PaginationLink href="#!" aria-label={t('ariaNextPage')} className="px-0" disabled={currentPage === totalPages} onClick={goToPage(currentPage + 1)}>
-                          <ChevronRight />
-                        </PaginationLink>
-                      </PaginationItem>
-                    </PaginationList>
-                  </Pagination>
-                </div>
-              )}
+              <ListPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setPage} />
             </>
           )}
         </div>

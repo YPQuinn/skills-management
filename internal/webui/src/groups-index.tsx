@@ -1,50 +1,20 @@
-import { useCallback, useEffect, useState, useRef } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Thumbnail } from '@appica/ui-react/thumbnail'
 import { ChevronRight, Clock, Folder } from '@appica/icons-react'
 import { ListPageSkeleton } from './list-page-skeleton'
-import { fetchGroups, type GroupSummary } from './group-api'
+import { fetchGroups } from './group-api'
 import { CreateGroupForm } from './create-group-form'
 import { ResourceCreateDialog } from './resource-create-dialog'
 import { useLocale } from './locale-context'
+import { useResource } from './use-resource'
 import { RelativeTime } from './relative-time'
 
 export function GroupsIndex() {
   const { t, getErrorMessage } = useLocale()
-  const [groups, setGroups] = useState<GroupSummary[] | null>(null)
-  const [error, setError] = useState<unknown | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data: groups, error, loading, reload } = useResource(fetchGroups)
   const [createOpen, setCreateOpen] = useState(false)
-  const inflight = useRef<AbortController | null>(null)
-
-  const load = useCallback(() => {
-    inflight.current?.abort()
-    const controller = new AbortController()
-    inflight.current = controller
-    setLoading(true)
-    setError(null)
-    fetchGroups(controller.signal)
-      .then((data) => {
-        if (inflight.current === controller) setGroups(data)
-      })
-      .catch((err: unknown) => {
-        if (typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError') return
-        if (inflight.current === controller) setError(err)
-      })
-      .finally(() => {
-        if (inflight.current === controller) setLoading(false)
-      })
-  }, [])
-
-  useEffect(() => {
-    load()
-    return () => {
-      const active = inflight.current
-      inflight.current = null
-      active?.abort()
-    }
-  }, [load])
 
   return (
     <div className="space-y-6">
@@ -60,7 +30,7 @@ export function GroupsIndex() {
           description={t('createGroupSubtitle')}
           triggerLabel={t('btnCreateGroup')}
         >
-          <CreateGroupForm onCreated={() => { setCreateOpen(false); load() }} />
+          <CreateGroupForm onCreated={() => { setCreateOpen(false); reload() }} />
         </ResourceCreateDialog>
       </div>
 

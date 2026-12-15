@@ -121,7 +121,7 @@ describe('Targets UI', () => {
       if (u === '/api/v1/targets') {
         return mockResponse({ items: [mockTargetSummary], total: 1 })
       }
-      if (u === '/api/v1/targets/1') {
+      if (u === '/api/v1/targets/1' || u === '/api/v1/targets/Claude%20User%20Config') {
         return mockResponse(mockTargetView)
       }
       if (u === '/api/v1/targets/1/inspect') {
@@ -351,7 +351,7 @@ describe('Targets UI', () => {
     vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL) => {
       const u = String(url)
       if (u === '/api/v1/targets') return mockResponse({ items: [mockTargetSummary], total: 1 })
-      if (u === '/api/v1/targets/1') return mockResponse(mockTargetView)
+      if (u === '/api/v1/targets/1' || u === '/api/v1/targets/Claude%20User%20Config') return mockResponse(mockTargetView)
       if (u === '/api/v1/targets/1/inspect') {
         return mockResponse({
           ...mockStatus,
@@ -394,7 +394,7 @@ describe('Targets UI', () => {
         return postCall(url, init)
       }
       if (String(url) === '/api/v1/targets') return mockResponse({ items: [mockTargetSummary], total: 1 })
-      if (String(url) === '/api/v1/targets/1') return mockResponse(mockTargetView)
+      if (String(url) === '/api/v1/targets/1' || String(url) === '/api/v1/targets/Claude%20User%20Config') return mockResponse(mockTargetView)
       if (String(url) === '/api/v1/targets/1/inspect') return mockResponse(mockStatus)
       if (String(url) === '/api/v1/skills') {
         return mockResponse({ items: [{ id: 10, slug: 'go-lint', name: 'Go Linter' }], total: 1 })
@@ -455,7 +455,7 @@ describe('Targets UI', () => {
         return postCall(url, init)
       }
       if (String(url) === '/api/v1/targets') return mockResponse({ items: [mockTargetSummary], total: 1 })
-      if (String(url) === '/api/v1/targets/1') return mockResponse(mockTargetView)
+      if (String(url) === '/api/v1/targets/1' || String(url) === '/api/v1/targets/Claude%20User%20Config') return mockResponse(mockTargetView)
       if (String(url) === '/api/v1/targets/1/inspect') return mockResponse(mockStatus)
       if (String(url) === '/api/v1/skills') {
         return mockResponse({
@@ -512,7 +512,7 @@ describe('Targets UI', () => {
         return deleteCall(url, init)
       }
       if (String(url) === '/api/v1/targets') return mockResponse({ items: [mockTargetSummary], total: 1 })
-      if (String(url) === '/api/v1/targets/1') return mockResponse(mockTargetView)
+      if (String(url) === '/api/v1/targets/1' || String(url) === '/api/v1/targets/Claude%20User%20Config') return mockResponse(mockTargetView)
       if (String(url) === '/api/v1/targets/1/inspect') return mockResponse(mockStatus)
       if (String(url) === '/api/v1/skills') return mockResponse({ items: [], total: 0 })
       if (String(url) === '/api/v1/groups') return mockResponse({ items: [], total: 0 })
@@ -586,7 +586,7 @@ describe('Targets UI', () => {
     vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL) => {
       const u = String(url)
       if (u === '/api/v1/targets') return mockResponse({ items: [specialTargetSummary], total: 1 })
-      if (u === '/api/v1/targets/99') return mockResponse(specialTargetView)
+      if (u === '/api/v1/targets/100%25%20coverage') return mockResponse(specialTargetView)
       if (u === '/api/v1/targets/99/inspect') return mockResponse({ ...mockStatus, target_id: 99, name: '100% coverage' })
       if (u === '/api/v1/skills') return mockResponse({ items: [], total: 0 })
       if (u === '/api/v1/groups') return mockResponse({ items: [], total: 0 })

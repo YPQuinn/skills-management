@@ -1,7 +1,7 @@
 // The Skill detail page: header plus the Overview / Synchronization tabs.
 // The active tab lives in the ?tab= query parameter so views are
 // deep-linkable and follow browser back/forward.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Spinner } from '@appica/ui-react/spinner'
@@ -14,50 +14,21 @@ import { SkillContentTab } from './skill-content-tab'
 import { SkillSyncTab } from './skill-sync-tab'
 import { SkillCleanupActions } from './skill-cleanup-actions'
 import { useLocale } from './locale-context'
+import { useResource } from './use-resource'
 
-function isAbortError(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError'
-}
-
-export function SkillDetailPage() {
-  const { slug } = useParams()
+export function SkillDetailPage({ onSkillChange }: { onSkillChange?: (skill: Skill) => void }) {
+  const { slug = '' } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
   const { t, getErrorMessage } = useLocale()
-  const [skill, setSkill] = useState<Skill | null>(null)
-  const [error, setError] = useState<unknown | null>(null)
-  const inflight = useRef<AbortController | null>(null)
+  const loadSkill = useCallback((signal: AbortSignal) => fetchSkill(slug, signal), [slug])
+  const { data: skill, setData, error } = useResource(loadSkill)
 
   const tab = searchParams.get('tab') === 'synchronization' ? 'synchronization' : 'overview'
 
-  const load = useCallback(() => {
-    if (!slug) return
-    inflight.current?.abort()
-    const controller = new AbortController()
-    inflight.current = controller
-
-    setSkill(null)
-    setError(null)
-
-    fetchSkill(slug, controller.signal)
-      .then((data) => {
-        if (inflight.current === controller) setSkill(data)
-      })
-      .catch((err: unknown) => {
-        if (isAbortError(err)) return
-        if (inflight.current === controller) setError(err)
-      })
-
-    return controller
-  }, [slug])
-
-  useEffect(() => {
-    load()
-    return () => {
-      const active = inflight.current
-      inflight.current = null
-      active?.abort()
-    }
-  }, [load])
+  const updateSkill = (next: Skill) => {
+    setData(next)
+    onSkillChange?.(next)
+  }
 
   const handleTabChange = (value: string) => {
     setSearchParams(value === 'overview' ? {} : { tab: value }, { replace: false })
@@ -101,7 +72,7 @@ export function SkillDetailPage() {
                 {t('badgeUnbound')}
               </StatusLabel>
             )}
-            <SkillCleanupActions skill={skill} onSkillUpdated={setSkill} />
+            <SkillCleanupActions skill={skill} onSkillUpdated={updateSkill} />
           </div>
         </div>
       </div>
@@ -113,11 +84,11 @@ export function SkillDetailPage() {
         </TabsList>
 
         <TabsContent value="overview" className="pt-4">
-          <SkillContentTab skill={skill} />
+          <SkillContentTab key={skill.store_digest} skill={skill} />
         </TabsContent>
 
         <TabsContent value="synchronization" className="pt-4">
-          <SkillSyncTab skill={skill} onSkillUpdated={setSkill} />
+          <SkillSyncTab skill={skill} onSkillUpdated={updateSkill} />
         </TabsContent>
       </Tabs>
     </div>

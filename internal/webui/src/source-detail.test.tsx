@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { ToastProvider, Toaster } from '@appica/ui-react/toast'
 import { SourceDetailPage } from './source-detail'
-import { NotifySuccessBridge } from './notify-success'
+import { NotifySuccessBridge } from './notify-success-bridge'
 import { SourcesIndex } from './sources'
 import { setupMatchMedia, summary, detail, unavailableDetail, mockResponse } from './source-fixtures'
 import { skillAlpha } from './skill-fixtures'
@@ -71,6 +71,20 @@ describe('SourceDetailPage', () => {
     expect(screen.queryByRole('columnheader', { name: 'Directory' })).toBeNull()
     const nameCell = screen.getByText('Alpha').closest('td') as HTMLElement
     expect(within(nameCell).getByText('skills/alpha')).toBeTruthy()
+  })
+
+  it('reads the Source by name in one request and surfaces a failed Skills list', async () => {
+    vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL) => {
+      if (String(url) === '/api/v1/skills') return mockResponse({ error: { message: 'skills offline' } }, false, 500)
+      return mockResponse(detail)
+    })
+    renderDetail()
+
+    expect(await screen.findByRole('heading', { name: 'local-one' })).toBeTruthy()
+    expect(await screen.findByText('skills offline')).toBeTruthy()
+    const urls = vi.mocked(window.fetch).mock.calls.map(([u]) => String(u))
+    expect(urls).toContain('/api/v1/sources/local-one')
+    expect(urls).not.toContain('/api/v1/sources')
   })
 
   it('rescans through the API and refreshes the Inventory', async () => {

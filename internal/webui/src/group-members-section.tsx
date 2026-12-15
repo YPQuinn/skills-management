@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from '@appica/ui-react/button'
 import { Spinner } from '@appica/ui-react/spinner'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@appica/ui-react/select'
 import { Trash, UserPlus } from '@appica/icons-react'
 import type { SkillRef } from './group-api'
 import type { Skill } from './skill-api'
-import { SkillCardIdentity, skillLabel } from './skill-identity'
+import { SkillCardIdentity } from './skill-identity'
+import { skillLabel } from './skill-label'
 import { useLocale } from './locale-context'
 
 interface GroupMembersSectionProps {
@@ -25,16 +26,22 @@ export function GroupMembersSection({
 }: GroupMembersSectionProps) {
   const { t } = useLocale()
   const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>([])
-  const memberIds = new Set(members.map((member) => member.id))
-  const availableSkills = skills.filter((skill) => !memberIds.has(skill.id))
-  const sourceById = new Map(
-    skills.flatMap((skill) =>
-      skill.binding?.source_name ? [[skill.id, skill.binding.source_name] as const] : [],
-    ),
+  const availableSkills = useMemo(() => {
+    const memberIds = new Set(members.map((member) => member.id))
+    return skills.filter((skill) => !memberIds.has(skill.id))
+  }, [members, skills])
+  const sourceById = useMemo(
+    () =>
+      new Map(
+        skills.flatMap((skill) =>
+          skill.binding?.source_name ? [[skill.id, skill.binding.source_name] as const] : [],
+        ),
+      ),
+    [skills],
   )
-
-  const skillLabels = Object.fromEntries(
-    availableSkills.map((skill) => [String(skill.id), skillLabel(skill.name, skill.slug)]),
+  const skillLabels = useMemo(
+    () => Object.fromEntries(availableSkills.map((skill) => [String(skill.id), skillLabel(skill.name, skill.slug)])),
+    [availableSkills],
   )
 
   const handleAddSubmit = (e: React.FormEvent) => {
@@ -76,7 +83,7 @@ export function GroupMembersSection({
               <SelectContent>
                 {availableSkills.map((skill) => (
                   <SelectItem key={skill.id} value={String(skill.id)}>
-                    {skillLabel(skill.name, skill.slug)}
+                    {skillLabels[String(skill.id)]}
                   </SelectItem>
                 ))}
               </SelectContent>

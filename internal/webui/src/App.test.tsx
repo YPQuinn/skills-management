@@ -93,6 +93,15 @@ describe('App routing and state', () => {
     expect(await screen.findByText('Server Error')).toBeTruthy()
     expect(screen.getByText(/Failed to fetch application status/)).toBeTruthy()
   })
+
+  it('retries the status check from the error surface', async () => {
+    vi.mocked(window.fetch).mockRejectedValueOnce(new Error('Network offline'))
+
+    renderApp()
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByRole('heading', { name: 'Skills' })).toBeTruthy()
+  })
 })
 
 describe('Deep links', () => {
@@ -115,6 +124,29 @@ describe('Deep links', () => {
     window.history.pushState({}, '', '/targets/pi-user')
     renderApp()
     expect(await screen.findByRole('heading', { name: 'Targets' })).toBeTruthy()
+  })
+
+  it('renders unknown routes inside the shell with a way back to Skills', async () => {
+    window.history.pushState({}, '', '/nowhere')
+    renderApp()
+    expect(await screen.findByRole('heading', { name: 'Not Found' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'All Skills' }).getAttribute('href')).toBe('/skills')
+  })
+
+  it('keeps the shell mounted while switching sections', async () => {
+    vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL) =>
+      mockResponse(String(url) === '/api/v1/status' ? { state: 'ready' } : { items: [], total: 0 }),
+    )
+    window.history.pushState({}, '', '/skills')
+    renderApp()
+    await screen.findByRole('heading', { name: 'Skills' })
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' })
+
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Sources' }))
+
+    expect(await screen.findByRole('heading', { name: 'Sources' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBe(nav)
   })
 })
 

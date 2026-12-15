@@ -1,9 +1,11 @@
+import { useMemo, useState } from 'react'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
+import { Button } from '@appica/ui-react/button'
 import { Chip } from '@appica/ui-react/chip'
 import { CopyButton } from '@appica/ui-react/copy-button'
 import { Input } from '@appica/ui-react/input'
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@appica/ui-react/accordion'
-import { AlertCircle, AlertTriangle, Circle, CircleX, File, GitCompare, Plus, Search } from '@appica/icons-react'
+import { AlertCircle, AlertTriangle, Circle, CircleX, File, GitCompare, Plus, Refresh, Search } from '@appica/icons-react'
 import { ListPageSkeleton } from './list-page-skeleton'
 import { StatusLabel, type StatusIcon, type StatusTone } from './status-label'
 import { useLocale } from './locale-context'
@@ -156,13 +158,17 @@ interface SyncDiffProps {
   diff: DiffResult | null
   loading: boolean
   error: unknown | null
-  pathFilter: string
-  onPathFilterChange: (value: string) => void
+  onLoad: () => void
 }
 
-export function SyncDiff({ diff, loading, error, pathFilter, onPathFilterChange }: SyncDiffProps) {
+// Loading a diff can reach the remote Source, so it is requested on
+// purpose (the button) and the path filter only narrows what is loaded.
+export function SyncDiff({ diff, loading, error, onLoad }: SyncDiffProps) {
   const { t, getErrorMessage } = useLocale()
-  const rows = diff ? aggregatePathDiffs(diff.comparisons) : []
+  const [pathFilter, setPathFilter] = useState('')
+  const allRows = useMemo(() => (diff ? aggregatePathDiffs(diff.comparisons) : []), [diff])
+  const needle = pathFilter.trim().toLowerCase()
+  const rows = needle === '' ? allRows : allRows.filter((row) => row.path.toLowerCase().includes(needle))
   const empty = diff !== null && comparisonsAreEmpty(diff.comparisons)
 
   return (
@@ -172,16 +178,24 @@ export function SyncDiff({ diff, loading, error, pathFilter, onPathFilterChange 
           <GitCompare className="size-5" />
           {t('diffHeading')}
         </h2>
-        <Input
-          className="w-full max-w-56"
-          value={pathFilter}
-          onChange={(event) => onPathFilterChange(event.target.value)}
-          onClear={() => onPathFilterChange('')}
-          clearable
-          startSlot={<Search />}
-          placeholder={t('phFilterDiffPath')}
-          aria-label={t('ariaFilterDiffPath')}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          {allRows.length > 0 && (
+            <Input
+              className="w-full max-w-56"
+              value={pathFilter}
+              onChange={(event) => setPathFilter(event.target.value)}
+              onClear={() => setPathFilter('')}
+              clearable
+              startSlot={<Search />}
+              placeholder={t('phFilterDiffPath')}
+              aria-label={t('ariaFilterDiffPath')}
+            />
+          )}
+          <Button variant="outline" size="sm" onClick={onLoad} disabled={loading} focusableWhenDisabled>
+            <Refresh data-icon="start" />
+            {diff === null ? t('btnShowDiff') : t('btnRefreshDiff')}
+          </Button>
+        </div>
       </div>
 
       {error !== null && (
@@ -197,6 +211,8 @@ export function SyncDiff({ diff, loading, error, pathFilter, onPathFilterChange 
         ) : null
       ) : empty ? (
         <p className="text-sm text-foreground-muted">{t('diffEmptyAll')}</p>
+      ) : rows.length === 0 ? (
+        <p role="status" className="text-sm text-foreground-muted">{t('emptyDiffFilter')}</p>
       ) : (
         <Accordion multiple variant="flush">
           {rows.map((row) => (

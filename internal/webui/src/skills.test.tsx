@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { SkillsIndex, SkillDetailPage, SkillExplorer } from './skills'
 import { setupMatchMedia, mockResponse } from './source-fixtures'
@@ -29,10 +29,10 @@ describe('Skills Components', () => {
       if (urlStr === '/api/v1/skills') {
         return mockResponse({ items: [skillAlpha, skillBeta], total: 2 })
       }
-      if (urlStr === '/api/v1/skills/101') {
+      if (urlStr === '/api/v1/skills/alpha') {
         return mockResponse(skillAlpha)
       }
-      if (urlStr === '/api/v1/skills/102') {
+      if (urlStr === '/api/v1/skills/beta') {
         return mockResponse(skillBeta)
       }
       if (urlStr === '/api/v1/skills/101/content') {
@@ -120,7 +120,8 @@ describe('Skills Components', () => {
 
     // The Overview tab renders the Skill's own SKILL.md.
     expect(await screen.findByRole('heading', { name: 'Attributes' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Alpha', level: 2 })).toBeTruthy()
+    // The Markdown renderer is a lazy chunk, so the body arrives a tick later.
+    expect(await screen.findByRole('heading', { name: 'Alpha', level: 2 })).toBeTruthy()
     expect(screen.getByText('npm test')).toBeTruthy()
     // The description now reaches the page only through the frontmatter value.
     expect(screen.getAllByText('First test skill in local store')).toHaveLength(1)
@@ -153,6 +154,33 @@ describe('Skills Components', () => {
     expect(await screen.findByRole('heading', { name: 'Alpha Skill' })).toBeTruthy()
     expect(screen.getByRole('navigation', { name: 'Skill list' })).toBeTruthy()
     expect(screen.getAllByText('In sync').length).toBeGreaterThan(0)
+
+    // One list read shared by the pane, one detail read by slug.
+    const urls = vi.mocked(window.fetch).mock.calls.map(([u]) => String(u))
+    expect(urls.filter((u) => u === '/api/v1/skills')).toHaveLength(1)
+    expect(urls.filter((u) => u === '/api/v1/skills/alpha')).toHaveLength(1)
+  })
+
+  it('writes detail-page Skill updates back into the side pane', async () => {
+    const base = vi.mocked(window.fetch).getMockImplementation()!
+    vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url) === '/api/v1/skills/101/check' && init?.method === 'POST') {
+        return mockResponse({ ...skillAlpha, sync_status: 'source_changed' })
+      }
+      return base(url, init)
+    })
+    render(
+      <MemoryRouter initialEntries={['/skills/alpha?tab=synchronization']}>
+        <Routes>
+          <Route path="/skills/:slug" element={<SkillExplorer />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    const pane = await screen.findByRole('navigation', { name: 'Skill list' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Check' }))
+
+    await waitFor(() => expect(within(pane).getByText('Source changed')).toBeTruthy())
   })
 
   it('shows error state when fetching skill fails', async () => {

@@ -2,19 +2,11 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Thumbnail } from '@appica/ui-react/thumbnail'
 import { Wand } from '@appica/icons-react'
+import { distinctSlug } from './skill-label'
 
 export interface SkillCardSource {
   label: string
   href?: string
-}
-
-function distinctSlug(name: string, slug: string): string | undefined {
-  return slug !== name ? slug : undefined
-}
-
-export function skillLabel(name: string, slug: string): string {
-  const extra = distinctSlug(name, slug)
-  return extra ? `${name} (${extra})` : name
 }
 
 export function SkillIdentity({

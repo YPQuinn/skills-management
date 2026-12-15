@@ -81,16 +81,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </Navigation>
 
           <div className="flex items-center gap-2 shrink-0">
-            <GitHubStarsButton
-              repo="YPQuinn/skills-management"
-              accessibleLabel={t('ariaGitHubStar')}
-            />
+            <GitHubStarsButton repo="YPQuinn/skills-management" accessibleLabel={t('ariaGitHubStar')} />
 
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
                   <Button
-                    variant="primary"
+                    variant="ghost"
                     size="icon-md"
                     className="rounded-xl"
                     aria-label={t('ariaSettings')}

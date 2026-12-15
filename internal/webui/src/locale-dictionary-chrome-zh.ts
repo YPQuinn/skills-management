@@ -6,4 +6,5 @@ export const translationsChromeZhCN = {
   toastInventoryChanged: '可用技能已更新：新增 {added}，移除 {removed}，内容变化 {changed}',
   btnAddSource: '添加来源',
   btnClose: '关闭',
+  btnRetry: '重试',
 } as const

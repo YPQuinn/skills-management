@@ -8,6 +8,7 @@ import { Spinner } from '@appica/ui-react/spinner'
 import { DatabaseImport, CircleXFilled } from '@appica/icons-react'
 import { useLocale } from './locale-context'
 import { ApiError } from './locale-dictionary'
+import { requestJSON } from './api'
 
 type BootstrapState = 'uninitialized' | 'state_missing' | 'invalid' | 'ready'
 
@@ -16,20 +17,8 @@ export interface StatusResponse {
   message?: string
 }
 
-interface ErrorEnvelope {
-  error?: { message?: string }
-}
-
-async function postSetup(body: Record<string, unknown>): Promise<void> {
-  const res = await fetch('/api/v1/setup', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  const data = (await res.json().catch(() => ({}))) as ErrorEnvelope
-  if (!res.ok) {
-    throw new ApiError(data?.error?.message, 'errSetupFailed')
-  }
+function postSetup(body: Record<string, unknown>): Promise<StatusResponse> {
+  return requestJSON('/api/v1/setup', { method: 'POST', body }, 'errSetupFailed')
 }
 
 export function Setup({ status }: { status: StatusResponse }) {

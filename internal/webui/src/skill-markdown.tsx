@@ -56,7 +56,7 @@ const components: Components = {
   ),
 }
 
-export function SkillMarkdown({ body }: { body: string }) {
+export default function SkillMarkdown({ body }: { body: string }) {
   return (
     <div className="text-sm [&>:first-child]:mt-0">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>

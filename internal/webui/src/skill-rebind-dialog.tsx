@@ -14,10 +14,9 @@ import {
   AlertDialogFooter,
 } from '@appica/ui-react/alert-dialog'
 import type { Skill } from './skill-api'
-import { fetchSources } from './source-api'
+import { fetchSource, fetchSources } from './source-api'
 import type { SourceDetail, SourceSummary } from './source-api'
 import { useLocale } from './locale-context'
-import { ApiError } from './locale-dictionary'
 
 export function RebindDialog({
   skill,
@@ -45,27 +44,22 @@ export function RebindDialog({
     setSourceId('')
     setDetail(null)
     setEntry('')
-    fetchSources()
+    const controller = new AbortController()
+    fetchSources(controller.signal)
       .then(setSources)
       .catch(() => setSources([]))
+    return () => controller.abort()
   }, [open])
 
   useEffect(() => {
-    if (!sourceId) {
-      setDetail(null)
-      setEntry('')
-      return
-    }
-    fetch(`/api/v1/sources/${sourceId}`)
-      .then(async (res) => {
-        if (!res.ok) throw new ApiError(undefined, 'errSourceNotFound')
-        return (await res.json()) as SourceDetail
-      })
-      .then((data) => {
-        setDetail(data)
-        setEntry('')
-      })
+    setDetail(null)
+    setEntry('')
+    if (!sourceId) return
+    const controller = new AbortController()
+    fetchSource(Number(sourceId), controller.signal)
+      .then(setDetail)
       .catch(() => setDetail(null))
+    return () => controller.abort()
   }, [sourceId])
 
   const selected = detail?.inventory.find((e) => e.relative_dir === entry)

@@ -86,7 +86,7 @@ describe('Groups UI', () => {
       if (u === '/api/v1/groups') {
         return mockResponse({ items: [mockGroupSummary], total: 1 })
       }
-      if (u === '/api/v1/groups/1') {
+      if (u === '/api/v1/groups/backend-tools') {
         return mockResponse(mockGroupView)
       }
       if (u === '/api/v1/skills') {
@@ -169,7 +169,7 @@ describe('Groups UI', () => {
     vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL) => {
       const u = String(url)
       if (u === '/api/v1/groups') return mockResponse({ items: [mockGroupSummary], total: 1 })
-      if (u === '/api/v1/groups/1') return mockResponse({ ...mockGroupView, targets: [] })
+      if (u === '/api/v1/groups/backend-tools') return mockResponse({ ...mockGroupView, targets: [] })
       if (u === '/api/v1/skills') return mockResponse(mockSkills)
       if (u === '/api/v1/targets/adapters') return mockResponse(mockAdapters)
       return mockResponse({ error: { message: 'not found' } }, false, 404)
@@ -216,7 +216,7 @@ describe('Groups UI', () => {
         return postCall(url, init)
       }
       if (String(url) === '/api/v1/groups') return mockResponse({ items: [mockGroupSummary], total: 1 })
-      if (String(url) === '/api/v1/groups/1') return mockResponse(mockGroupView)
+      if (String(url) === '/api/v1/groups/backend-tools') return mockResponse(mockGroupView)
       if (String(url) === '/api/v1/skills') return mockResponse(mockSkills)
       return mockResponse({ error: { message: 'not found' } }, false, 404)
     })
@@ -250,7 +250,7 @@ describe('Groups UI', () => {
         return deleteCall(url, init)
       }
       if (String(url) === '/api/v1/groups') return mockResponse({ items: [mockGroupSummary], total: 1 })
-      if (String(url) === '/api/v1/groups/1') return mockResponse(mockGroupView)
+      if (String(url) === '/api/v1/groups/backend-tools') return mockResponse(mockGroupView)
       if (String(url) === '/api/v1/skills') return mockResponse(mockSkills)
       return mockResponse({ error: { message: 'not found' } }, false, 404)
     })
@@ -286,7 +286,7 @@ describe('Groups UI', () => {
     vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL) => {
       const u = String(url)
       if (u === '/api/v1/groups') return mockResponse({ items: [specialGroupSummary], total: 1 })
-      if (u === '/api/v1/groups/5') return mockResponse(specialGroupView)
+      if (u === '/api/v1/groups/ops%2520team') return mockResponse(specialGroupView)
       if (u === '/api/v1/skills') return mockResponse(mockSkills)
       return mockResponse({ error: { message: 'not found' } }, false, 404)
     })

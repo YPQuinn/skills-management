@@ -11,6 +11,7 @@ import { AgentLogo } from './agent-logo'
 import { StatusLabel } from './status-label'
 import { registerTarget, type TargetAdapter, type CreateTargetInput } from './target-api'
 import { useLocale } from './locale-context'
+import { isAbortError } from './api'
 
 interface RegisterTargetFormProps {
   adapters: TargetAdapter[]
@@ -83,7 +84,7 @@ export function RegisterTargetForm({ adapters, onRegistered }: RegisterTargetFor
         navigate(`/targets/${encodeURIComponent(created.name)}`)
       }
     } catch (err: unknown) {
-      if (typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError') return
+      if (isAbortError(err)) return
       if (inflight.current === controller) setError(err)
     } finally {
       if (inflight.current === controller) setLoading(false)

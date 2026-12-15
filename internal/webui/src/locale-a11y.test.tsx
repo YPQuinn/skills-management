@@ -137,7 +137,7 @@ describe('Localized Accessibility Labels & TableCaptions (English & Chinese)', (
     vi.spyOn(window, 'fetch').mockImplementation(async (url) => {
       const urlStr = String(url)
       if (urlStr.endsWith('/api/v1/status')) return new Response(JSON.stringify({ state: 'ready' }))
-      if (urlStr.endsWith('/api/v1/sources/1')) {
+      if (urlStr.endsWith('/api/v1/sources/source-one')) {
         return new Response(
           JSON.stringify({
             id: 1,

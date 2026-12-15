@@ -10,6 +10,7 @@ import { ChevronRight } from '@appica/icons-react'
 import { Spinner } from '@appica/ui-react/spinner'
 import { createSource } from './source-api'
 import { useLocale } from './locale-context'
+import { isAbortError } from './api'
 
 export function AddSourceForm({ onCreated }: { onCreated?: () => void }) {
   const navigate = useNavigate()
@@ -55,7 +56,7 @@ export function AddSourceForm({ onCreated }: { onCreated?: () => void }) {
       onCreated?.()
       navigate(`/sources/${encodeURIComponent(created.name)}`)
     } catch (err: unknown) {
-      if (typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError') return
+      if (isAbortError(err)) return
       if (inflight.current === controller) setError(err)
     } finally {
       if (inflight.current === controller) setLoading(false)

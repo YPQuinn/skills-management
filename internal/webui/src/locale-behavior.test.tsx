@@ -86,7 +86,7 @@ describe('WebUI Localization Behavior - No Extra Fetch / Delayed Status', () => 
       if (urlStr.endsWith('/api/v1/status')) {
         return new Response(JSON.stringify({ state: 'ready' }))
       }
-      if (urlStr.endsWith('/api/v1/sources/1')) {
+      if (urlStr.endsWith('/api/v1/sources/source-one')) {
         fetchCount++
         return new Response(
           JSON.stringify({
@@ -146,7 +146,7 @@ describe('WebUI Localization Behavior - No Extra Fetch / Delayed Status', () => 
       if (urlStr.endsWith('/api/v1/skills/101/content')) {
         return new Response(JSON.stringify(skillAlphaContent))
       }
-      if (urlStr.endsWith('/api/v1/skills/101')) {
+      if (urlStr.endsWith('/api/v1/skills/alpha')) {
         fetchCount++
         return new Response(
           JSON.stringify({

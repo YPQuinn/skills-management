@@ -1,74 +1,34 @@
-import { useCallback, useEffect, useState, useRef } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Spinner } from '@appica/ui-react/spinner'
 import { ChevronLeft, Folder } from '@appica/icons-react'
-import { fetchGroups, fetchGroup, addGroupMembers, removeGroupMember, type GroupView } from './group-api'
-import { fetchSkills, type Skill } from './skill-api'
-import { fetchTargetAdapters, type TargetAdapter } from './target-api'
+import { fetchGroup, addGroupMembers, removeGroupMember, type GroupView } from './group-api'
+import { fetchSkills } from './skill-api'
+import { fetchTargetAdapters } from './target-api'
 import { GroupMembersSection } from './group-members-section'
 import { GroupAssignedTargetsSection } from './group-assigned-targets-section'
 import { GroupDeleteAction } from './group-delete-action'
 import { useLocale } from './locale-context'
+import { useResource } from './use-resource'
+
+function loadGroupPage(nameOrId: string, signal: AbortSignal) {
+  return Promise.all([
+    fetchGroup(nameOrId, signal),
+    fetchSkills(signal).catch(() => []),
+    fetchTargetAdapters(signal).catch(() => []),
+  ]).then(([group, skills, adapters]) => ({ group, skills, adapters }))
+}
 
 export function GroupDetailPage() {
-  const { name: rawName } = useParams()
+  const { name: rawName = '' } = useParams()
   const { t, formatTime, getErrorMessage } = useLocale()
-  const [group, setGroup] = useState<GroupView | null>(null)
-  const [allSkills, setAllSkills] = useState<Skill[]>([])
-  const [adapters, setAdapters] = useState<TargetAdapter[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<unknown | null>(null)
+  const loadPage = useCallback((signal: AbortSignal) => loadGroupPage(rawName, signal), [rawName])
+  const { data, setData, error, loading } = useResource(loadPage)
   const [actionError, setActionError] = useState<unknown | null>(null)
   const [submitting, setSubmitting] = useState(false)
-
-  const inflight = useRef<AbortController | null>(null)
-
-  const load = useCallback(() => {
-    if (!rawName) return
-    inflight.current?.abort()
-    const controller = new AbortController()
-    inflight.current = controller
-    setLoading(true)
-    setError(null)
-
-    Promise.all([
-      fetchGroups(controller.signal),
-      fetchSkills(controller.signal).catch(() => []),
-      fetchTargetAdapters(controller.signal).catch(() => []),
-    ])
-      .then(async ([groups, skills, adList]) => {
-        if (inflight.current !== controller) return
-        setAllSkills(skills)
-        setAdapters(adList)
-
-        const found = groups.find((g) => g.name === rawName || String(g.id) === rawName)
-        if (!found) {
-          throw new Error('errGroupNotFound')
-        }
-
-        const gView = await fetchGroup(found.id, controller.signal)
-        if (inflight.current === controller) {
-          setGroup(gView)
-        }
-      })
-      .catch((err: unknown) => {
-        if (typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError') return
-        if (inflight.current === controller) setError(err)
-      })
-      .finally(() => {
-        if (inflight.current === controller) setLoading(false)
-      })
-  }, [rawName])
-
-  useEffect(() => {
-    load()
-    return () => {
-      const active = inflight.current
-      inflight.current = null
-      active?.abort()
-    }
-  }, [load])
+  const group = data?.group ?? null
+  const setGroup = (next: GroupView) => setData((page) => page && { ...page, group: next })
 
   const handleAddMember = async (skillIds: number[]) => {
     if (!group || skillIds.length === 0) return
@@ -106,7 +66,7 @@ export function GroupDetailPage() {
     )
   }
 
-  if (error !== null || group === null) {
+  if (error !== null || data === null || group === null) {
     return (
       <div className="space-y-4">
         <Link
@@ -157,13 +117,13 @@ export function GroupDetailPage() {
 
       <GroupMembersSection
         members={group.members}
-        skills={allSkills}
+        skills={data.skills}
         submitting={submitting}
         onAddMember={handleAddMember}
         onRemoveMember={handleRemoveMember}
       />
 
-      <GroupAssignedTargetsSection targets={group.targets} adapters={adapters} />
+      <GroupAssignedTargetsSection targets={group.targets} adapters={data.adapters} />
     </div>
   )
 }

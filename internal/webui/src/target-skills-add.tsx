@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from '@appica/ui-react/button'
 import { Spinner } from '@appica/ui-react/spinner'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@appica/ui-react/select'
@@ -6,7 +6,7 @@ import { Plus } from '@appica/icons-react'
 import type { Skill } from './skill-api'
 import type { GroupSummary } from './group-api'
 import { useLocale } from './locale-context'
-import { skillLabel } from './skill-identity'
+import { skillLabel } from './skill-label'
 
 interface TargetSkillsAddProps {
   availableSkills: Skill[]
@@ -20,10 +20,13 @@ export function TargetSkillsAdd({ availableSkills, availableGroups, submitting, 
   const [kind, setKind] = useState<'skill' | 'group'>('skill')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
-  const items =
-    kind === 'skill'
-      ? Object.fromEntries(availableSkills.map((s) => [String(s.id), skillLabel(s.name, s.slug)]))
-      : Object.fromEntries(availableGroups.map((g) => [String(g.id), g.name]))
+  const items = useMemo(
+    () =>
+      kind === 'skill'
+        ? Object.fromEntries(availableSkills.map((s) => [String(s.id), skillLabel(s.name, s.slug)]))
+        : Object.fromEntries(availableGroups.map((g) => [String(g.id), g.name])),
+    [kind, availableSkills, availableGroups],
+  )
   const empty = Object.keys(items).length === 0
   const idle = empty
     ? kind === 'skill'

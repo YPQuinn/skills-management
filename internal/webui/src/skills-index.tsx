@@ -1,60 +1,24 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type MouseEvent } from 'react'
+import { useMemo, useState, type ChangeEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Input } from '@appica/ui-react/input'
 import { ListPageSkeleton } from './list-page-skeleton'
 import { ArrowRight, Search } from '@appica/icons-react'
-import { fetchSkills, type Skill } from './skill-api'
-import { paginationItems } from './pagination-items'
+import { fetchSkills } from './skill-api'
+import { paginate } from './pagination-items'
+import { ListPagination } from './list-pagination'
+import { useResource } from './use-resource'
 import { SyncFilterChips } from './sync-filter-chips'
 import { skillMatchesSyncFilter, type SyncFilter } from './sync-filter'
 import { useLocale } from './locale-context'
 import { SkillsIndexTable } from './skills-index-table'
 
-const PAGE_SIZE = 10
-
-function isAbortError(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError'
-}
-
 export function SkillsIndex() {
   const { t, getErrorMessage } = useLocale()
-  const [skills, setSkills] = useState<Skill[] | null>(null)
-  const [error, setError] = useState<unknown | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data: skills, error, loading } = useResource(fetchSkills)
   const [query, setQuery] = useState('')
   const [syncFilter, setSyncFilter] = useState<SyncFilter>('all')
   const [page, setPage] = useState(1)
-
-  const inflight = useRef<AbortController | null>(null)
-
-  const load = useCallback(() => {
-    inflight.current?.abort()
-    const controller = new AbortController()
-    inflight.current = controller
-    setLoading(true)
-    setError(null)
-    fetchSkills(controller.signal)
-      .then((data) => {
-        if (inflight.current === controller) setSkills(data)
-      })
-      .catch((err: unknown) => {
-        if (isAbortError(err)) return
-        if (inflight.current === controller) setError(err)
-      })
-      .finally(() => {
-        if (inflight.current === controller) setLoading(false)
-      })
-  }, [])
-
-  useEffect(() => {
-    load()
-    return () => {
-      const active = inflight.current
-      inflight.current = null
-      active?.abort()
-    }
-  }, [load])
 
   const trimmedQuery = query.trim()
   const filteredSkills = useMemo(() => {
@@ -67,9 +31,7 @@ export function SkillsIndex() {
     })
   }, [skills, trimmedQuery, syncFilter])
 
-  const totalPages = Math.max(1, Math.ceil(filteredSkills.length / PAGE_SIZE))
-  const currentPage = Math.min(page, totalPages)
-  const visibleSkills = filteredSkills.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const { totalPages, currentPage, visible: visibleSkills } = paginate(filteredSkills, page)
 
   const handleQueryChange = (event: ChangeEvent<HTMLInputElement>) => {
     setQuery(event.target.value)
@@ -85,13 +47,6 @@ export function SkillsIndex() {
     setSyncFilter(next)
     setPage(1)
   }
-
-  const goToPage = (target: number) => (event: MouseEvent) => {
-    event.preventDefault()
-    setPage(Math.min(Math.max(target, 1), totalPages))
-  }
-
-  const pageItems = paginationItems(currentPage, totalPages)
 
   return (
     <div className="space-y-6">
@@ -143,13 +98,10 @@ export function SkillsIndex() {
               <p className="text-foreground-muted">{t('emptySkillsSearch')}</p>
             </div>
           ) : (
-            <SkillsIndexTable
-              skills={visibleSkills}
-              totalPages={totalPages}
-              currentPage={currentPage}
-              pageItems={pageItems}
-              onPage={goToPage}
-            />
+            <>
+              <SkillsIndexTable skills={visibleSkills} />
+              <ListPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setPage} />
+            </>
           )}
         </div>
       )}

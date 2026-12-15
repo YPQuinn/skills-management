@@ -2,7 +2,7 @@
 // (/api/v1/targets/{id}/inspect, /distribute, /adopt). The REST adapter
 // owns snake_case field names, so these types mirror the Go DTOs.
 import { type DictionaryKey } from './locale-dictionary'
-import { responseError } from './skill-api'
+import { requestJSON } from './api'
 
 export interface DistributionItemView {
   skill_id: number
@@ -85,26 +85,14 @@ function postDistribution<T>(
   body: object,
   signal?: AbortSignal,
 ): Promise<T> {
-  return fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal,
-  }).then(async (res) => {
-    if (!res.ok) throw await responseError(res, fallbackKey, { status: res.status })
-    return (await res.json()) as T
-  })
+  return requestJSON(path, { method: 'POST', body, signal }, fallbackKey)
 }
 
-export function inspectTarget(targetId: number | string, signal?: AbortSignal): Promise<DistributionStatus> {
+export function inspectTarget(targetId: number, signal?: AbortSignal): Promise<DistributionStatus> {
   return postDistribution(`/api/v1/targets/${targetId}/inspect`, 'errInspectingTargetFailed', {}, signal)
 }
 
-export function distributeTarget(
-  targetId: number | string,
-  dryRun: boolean,
-  signal?: AbortSignal,
-): Promise<DistributionResult> {
+export function distributeTarget(targetId: number, dryRun: boolean, signal?: AbortSignal): Promise<DistributionResult> {
   return postDistribution(
     `/api/v1/targets/${targetId}/distribute`,
     'errDistributingTargetFailed',
@@ -113,26 +101,22 @@ export function distributeTarget(
   )
 }
 
-export function adoptTargetLink(
-  targetId: number | string,
-  skillId: number,
-  signal?: AbortSignal,
-): Promise<AdoptResult> {
+export function adoptTargetLink(targetId: number, skillId: number, signal?: AbortSignal): Promise<AdoptResult> {
   return postDistribution(`/api/v1/targets/${targetId}/adopt`, 'errAdoptingLinkFailed', { skill_id: skillId }, signal)
 }
 
-export function linkTargetSkill(
-  targetId: number | string,
-  skillId: number,
-  signal?: AbortSignal,
-): Promise<DistributionStatus> {
+export function linkTargetSkill(targetId: number, skillId: number, signal?: AbortSignal): Promise<DistributionStatus> {
   return postDistribution(`/api/v1/targets/${targetId}/link`, 'errLinkingSkillFailed', { skill_id: skillId }, signal)
 }
 
-export function unlinkTargetSkill(
-  targetId: number | string,
-  skillId: number,
-  signal?: AbortSignal,
-): Promise<DistributionStatus> {
+export function linkTargetSkills(targetId: number, skillIds: number[], signal?: AbortSignal): Promise<DistributionStatus> {
+  return postDistribution(`/api/v1/targets/${targetId}/link`, 'errLinkingSkillFailed', { skill_ids: skillIds }, signal)
+}
+
+export function unlinkTargetSkill(targetId: number, skillId: number, signal?: AbortSignal): Promise<DistributionStatus> {
   return postDistribution(`/api/v1/targets/${targetId}/unlink`, 'errUnlinkingSkillFailed', { skill_id: skillId }, signal)
+}
+
+export function unlinkTargetSkills(targetId: number, skillIds: number[], signal?: AbortSignal): Promise<DistributionStatus> {
+  return postDistribution(`/api/v1/targets/${targetId}/unlink`, 'errUnlinkingSkillFailed', { skill_ids: skillIds }, signal)
 }

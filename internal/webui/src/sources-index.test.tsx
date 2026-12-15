@@ -62,7 +62,7 @@ describe('SourcesIndex', () => {
     const post = vi.fn().mockResolvedValue(mockResponse(created, true, 201))
     vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
       if (init?.method === 'POST') return post(url, init)
-      if (String(url) === '/api/v1/sources/7') return mockResponse(created)
+      if (String(url) === '/api/v1/sources/new-skills') return mockResponse(created)
       return mockResponse({ items: [summary, created], total: 2 })
     })
 

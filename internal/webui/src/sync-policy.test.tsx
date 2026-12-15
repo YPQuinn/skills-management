@@ -53,4 +53,8 @@ describe('Sync action policy', () => {
     // A Skill without a snapshot still offers the non-rollback actions.
     expect(syncActionsFor({ ...noSnapshot, sync_status: 'in_sync' })).toEqual(['check', 'sync'])
   })
+
+  it('uses the server-computed actions when the payload carries them', () => {
+    expect(syncActionsFor({ ...conflictSkill, actions: ['check', 'accept_source'] })).toEqual(['check', 'accept_source'])
+  })
 })

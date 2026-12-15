@@ -1,48 +1,17 @@
-import { useEffect, useState, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Badge } from '@appica/ui-react/badge'
 import { ListPageSkeleton } from './list-page-skeleton'
 import { Unlink } from '@appica/icons-react'
-import { fetchSkills } from './skill-api'
 import { StatusLabel } from './status-label'
 import type { Skill } from './skill-api'
 import { SyncStatusBadge } from './sync-status'
 import { SkillIdentity } from './skill-identity'
 import { useLocale } from './locale-context'
 
-export function SkillListPane({ refreshCounter = 0 }: { refreshCounter?: number }) {
+export function SkillListPane({ skills, error }: { skills: Skill[] | null; error: unknown | null }) {
   const { slug } = useParams()
   const { t, getErrorMessage } = useLocale()
-  const [skills, setSkills] = useState<Skill[] | null>(null)
-  const [error, setError] = useState<unknown | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  const inflight = useRef<AbortController | null>(null)
-
-  useEffect(() => {
-    inflight.current?.abort()
-    const controller = new AbortController()
-    inflight.current = controller
-    setLoading(true)
-    setError(null)
-    fetchSkills(controller.signal)
-      .then((data) => {
-        if (inflight.current === controller) setSkills(data)
-      })
-      .catch((err: unknown) => {
-        if (typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError') return
-        if (inflight.current === controller) setError(err)
-      })
-      .finally(() => {
-        if (inflight.current === controller) setLoading(false)
-      })
-    return () => {
-      const active = inflight.current
-      inflight.current = null
-      active?.abort()
-    }
-  }, [refreshCounter])
 
   return (
     <nav aria-label={t('ariaSkillList')} className="rounded-xl border border-border bg-background p-4">
@@ -55,9 +24,9 @@ export function SkillListPane({ refreshCounter = 0 }: { refreshCounter?: number 
         </Alert>
       )}
 
-      {loading && skills === null ? (
-        <ListPageSkeleton label={t('ariaLoadingSkills')} />
-      ) : skills === null ? null : skills.length === 0 ? (
+      {skills === null ? (
+        error === null && <ListPageSkeleton label={t('ariaLoadingSkills')} />
+      ) : skills.length === 0 ? (
         <div className="space-y-2">
           <p className="text-sm text-foreground-muted">{t('emptySkillsListPane')}</p>
           <Link

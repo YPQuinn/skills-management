@@ -13,16 +13,19 @@ export type DictionaryKey = keyof typeof translationsEn
 export class ApiError extends Error {
   fallbackKey?: DictionaryKey
   params?: Record<string, string | number>
+  code?: string
 
   constructor(
     message?: string,
     fallbackKey?: DictionaryKey,
     params?: Record<string, string | number>,
+    code?: string,
   ) {
     super(message || '')
     this.name = 'ApiError'
     this.fallbackKey = fallbackKey
     this.params = params
+    this.code = code
   }
 }
 
@@ -83,14 +86,24 @@ export function formatLocaleTime(locale: Locale, value?: string): string {
 
 const DAY_MS = 86_400_000
 
+const relativeFormatters = new Map<Locale, Intl.RelativeTimeFormat>()
+
+function relativeFormatter(locale: Locale): Intl.RelativeTimeFormat {
+  let rtf = relativeFormatters.get(locale)
+  if (!rtf) {
+    rtf = new Intl.RelativeTimeFormat(locale === 'zh-CN' ? 'zh-CN' : 'en', { numeric: 'auto' })
+    relativeFormatters.set(locale, rtf)
+  }
+  return rtf
+}
+
 export function formatRelativeTime(locale: Locale, value?: string, nowMs = Date.now()): string {
   if (!value) return translate(locale, 'timeNever')
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return value
   const diffMs = d.getTime() - nowMs
   if (Math.abs(diffMs) >= 30 * DAY_MS) return formatLocaleTime(locale, value)
-  const tag = locale === 'zh-CN' ? 'zh-CN' : 'en'
-  const rtf = new Intl.RelativeTimeFormat(tag, { numeric: 'auto' })
+  const rtf = relativeFormatter(locale)
   const abs = Math.abs(diffMs)
   if (abs < 60_000) return rtf.format(Math.round(diffMs / 1000), 'second')
   if (abs < 3_600_000) return rtf.format(Math.round(diffMs / 60_000), 'minute')

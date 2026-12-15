@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { ToastProvider, Toaster } from '@appica/ui-react/toast'
 import { SourceDetailPage } from './source-detail'
-import { NotifySuccessBridge } from './notify-success'
+import { NotifySuccessBridge } from './notify-success-bridge'
 import { SourcesIndex } from './sources'
 import { setupMatchMedia, summary, detail, mockResponse } from './source-fixtures'
 

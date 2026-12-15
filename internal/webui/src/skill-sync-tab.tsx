@@ -1,9 +1,12 @@
 // The Skill Synchronization tab: the state panel, the legal actions, and
-// the three-way path diff. Every content-changing action refreshes the
-// Skill and the diff afterwards; dialog actions report errors inside
-// their Alert Dialog while check/sync errors surface inline.
+// the three-way path diff. A diff can fetch the remote Source, so it loads
+// on open only when the Skill is out of sync; otherwise it waits for the
+// operator. Every action refreshes the Skill and the diff afterwards;
+// dialog actions report errors inside their Alert Dialog while check/sync
+// errors surface inline.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
+import { isAbortError } from './api'
 import { fetchSkill } from './skill-api'
 import type { Skill } from './skill-api'
 import {
@@ -28,10 +31,6 @@ interface SkillSyncTabProps {
   onSkillUpdated: (skill: Skill) => void
 }
 
-function isAbortError(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError'
-}
-
 export function SkillSyncTab({ skill, onSkillUpdated }: SkillSyncTabProps) {
   const { t, getErrorMessage } = useLocale()
   const notifySuccess = useNotifySuccess()
@@ -43,38 +42,35 @@ export function SkillSyncTab({ skill, onSkillUpdated }: SkillSyncTabProps) {
   const [diff, setDiff] = useState<DiffResult | null>(null)
   const [diffLoading, setDiffLoading] = useState(false)
   const [diffError, setDiffError] = useState<unknown | null>(null)
-  const [pathFilter, setPathFilter] = useState('')
+  const [loadDiffOnOpen] = useState(Boolean(skill.binding) && skill.sync_status !== 'in_sync')
   const diffInflight = useRef<AbortController | null>(null)
 
-  const loadDiff = useCallback(
-    (path: string) => {
-      diffInflight.current?.abort()
-      const controller = new AbortController()
-      diffInflight.current = controller
-      setDiffLoading(true)
-      setDiffError(null)
-      fetchSkillDiff(skill.id, path, controller.signal)
-        .then((data) => {
-          if (diffInflight.current === controller) setDiff(data)
-        })
-        .catch((err: unknown) => {
-          if (isAbortError(err)) return
-          if (diffInflight.current === controller) setDiffError(err)
-        })
-        .finally(() => {
-          if (diffInflight.current === controller) setDiffLoading(false)
-        })
-    },
-    [skill.id],
-  )
+  const loadDiff = useCallback(() => {
+    diffInflight.current?.abort()
+    const controller = new AbortController()
+    diffInflight.current = controller
+    setDiffLoading(true)
+    setDiffError(null)
+    fetchSkillDiff(skill.id, controller.signal)
+      .then((data) => {
+        if (diffInflight.current === controller) setDiff(data)
+      })
+      .catch((err: unknown) => {
+        if (isAbortError(err)) return
+        if (diffInflight.current === controller) setDiffError(err)
+      })
+      .finally(() => {
+        if (diffInflight.current === controller) setDiffLoading(false)
+      })
+  }, [skill.id])
 
   useEffect(() => {
-    if (skill.binding) loadDiff('')
+    if (loadDiffOnOpen) loadDiff()
     return () => {
       diffInflight.current?.abort()
       diffInflight.current = null
     }
-  }, [loadDiff, skill.binding])
+  }, [loadDiff, loadDiffOnOpen])
 
   const runAction = async (action: SyncActionName) => {
     setBusy(action)
@@ -99,7 +95,7 @@ export function SkillSyncTab({ skill, onSkillUpdated }: SkillSyncTabProps) {
           .catch(() => {})
         if (dialog === action) setDialog(null)
       }
-      loadDiff(pathFilter)
+      if (skill.binding) loadDiff()
     } catch (err: unknown) {
       if (action === 'keep_store' || action === 'accept_source' || action === 'rollback') {
         setDialogError(err)
@@ -115,11 +111,6 @@ export function SkillSyncTab({ skill, onSkillUpdated }: SkillSyncTabProps) {
     if (busy !== null) return
     setDialog(null)
     setDialogError(null)
-  }
-
-  const handlePathFilterChange = (value: string) => {
-    setPathFilter(value)
-    loadDiff(value)
   }
 
   if (!skill.binding) {
@@ -170,8 +161,7 @@ export function SkillSyncTab({ skill, onSkillUpdated }: SkillSyncTabProps) {
         diff={diff}
         loading={diffLoading}
         error={diffError}
-        pathFilter={pathFilter}
-        onPathFilterChange={handlePathFilterChange}
+        onLoad={loadDiff}
       />
     </div>
   )

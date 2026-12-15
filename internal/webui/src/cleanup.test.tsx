@@ -53,7 +53,7 @@ describe('Skill cleanup dialogs', () => {
           links: [{ target_id: 2, target_name: 'mine', skill_id: 101, slug: 'alpha', result: 'removed' }],
         })
       }
-      if (urlStr === '/api/v1/skills/101') {
+      if (urlStr === '/api/v1/skills/alpha') {
         return mockResponse(skillAlpha)
       }
       if (urlStr === '/api/v1/skills/101/content') {
@@ -165,7 +165,7 @@ describe('Skill cleanup dialogs', () => {
     window.fetch = vi.fn().mockImplementation(async (url: RequestInfo | URL) => {
       const urlStr = String(url)
       if (urlStr === '/api/v1/skills') return mockResponse({ items: [skillAlpha], total: 1 })
-      if (urlStr === '/api/v1/skills/101') return mockResponse(skillAlpha)
+      if (urlStr === '/api/v1/skills/alpha') return mockResponse(skillAlpha)
       if (urlStr === '/api/v1/skills/101/content') return mockResponse(skillAlphaContent)
       if (urlStr === '/api/v1/skills/101/deletion') {
         return mockResponse({ error: { message: 'preview exploded' } }, false, 500)
@@ -203,7 +203,7 @@ describe('Skill cleanup dialogs', () => {
           links: [{ target_id: 2, target_name: 'mine', skill_id: 101, slug: 'alpha', result: 'ownership_lost' }],
         })
       }
-      if (urlStr === '/api/v1/skills/101') return mockResponse(skillAlpha)
+      if (urlStr === '/api/v1/skills/alpha') return mockResponse(skillAlpha)
       return mockResponse({ error: { message: 'Not found' } }, false, 404)
     })
     const user = userEvent.setup()
