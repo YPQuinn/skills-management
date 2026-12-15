@@ -13,7 +13,7 @@ This repository uses a single-context domain documentation layout with its gloss
 All WebUI page styling and UI components **must use Tone UI**, vendored under `internal/webui`:
 
 - Components: `src/components/ui/*` and `src/components/tone/*`.
-- Styles and tokens: `src/styles/tone.css` and `src/styles/tone-tailwind.css`; style with `--tone-*` semantic variables.
+- Styles and tokens: `src/styles/tone.css`, `src/styles/tone-theme-override.css` (`slate` canvas + `apple-graphite` accent, generated via `tone.mjs theme`), and `src/styles/tone-tailwind.css`; style with `--tone-*` semantic variables.
 - Icons: `lucide-react` with `strokeWidth={1.5}`. Agent brand logos stay on `@lobehub/icons-static-svg`.
 
 Do not introduce Appica, Radix, or another component library. Do not use the default Tailwind palette or hardcoded colors.

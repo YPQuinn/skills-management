@@ -1,6 +1,7 @@
 @import "tailwindcss";
 /* Tone UI offline base: tone.css already contains every rule in tone-tokens.css. */
 @import "./styles/tone.css" layer(components);
+@import "./styles/tone-theme-override.css" layer(components);
 @import "./styles/tone-tailwind.css";
 
 /* Explicit native system font stack when opting out of bundled webfont binaries. */
