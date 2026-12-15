@@ -1,10 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Button } from '@appica/ui-react/button'
-import { Tooltip, TooltipTrigger, TooltipContent } from '@appica/ui-react/tooltip'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Checkbox } from '@appica/ui-react/checkbox'
-import { Spinner } from '@appica/ui-react/spinner'
-import { Refresh } from '@appica/icons-react'
+import { RefreshCw } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneCheckbox } from '@/components/ui/checkbox'
+import { ToneTooltip } from '@/components/ui/tooltip'
 import { SourceInventoryTable } from './source-inventory-table'
 import { paginate } from './pagination-items'
 import { ListPagination } from './list-pagination'
@@ -71,7 +70,7 @@ export function SourceInventory({
   const { totalPages, currentPage, visible } = paginate(filtered, page)
 
   const summary = importResult?.summary
-  const alertVariant = summary?.failed ? 'error' : summary?.skipped_conflict ? 'warning' : 'success'
+  const summaryTone = summary?.failed ? 'destructive' : summary?.skipped_conflict ? 'warning' : 'success'
 
   const handleQueryChange = (value: string) => {
     setQuery(value)
@@ -87,83 +86,60 @@ export function SourceInventory({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-lg font-semibold">{t('inventoryHeading', { count: inventory.length })}</h2>
+            <h2 className="text-[length:var(--tone-text-lg)] font-semibold text-[var(--tone-ink)]">
+              {t('inventoryHeading', { count: inventory.length })}
+            </h2>
 
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={onCheck}
-                    disabled={checking}
-                    focusableWhenDisabled
-                  >
-                    {checking ? (
-                      <Spinner data-icon="start" currentColor className="text-[1.2em]" />
-                    ) : (
-                      <Refresh data-icon="start" />
-                    )}
-                    {checking ? t('btnCheckingSource') : t('btnCheckSource')}
-                  </Button>
-                }
-              />
-              <TooltipContent className="max-w-xs">
-                {t('inventoryScopeNote')}
-                <div className="mt-1 opacity-80">
-                  {t('colLastChecked')}: <RelativeTime value={lastCheckedAt} />
-                </div>
-              </TooltipContent>
-            </Tooltip>
+            <ToneTooltip
+              content={
+                <span>
+                  {t('inventoryScopeNote')}
+                  <span className="mt-1 block text-[var(--tone-ink-muted)]">
+                    {t('colLastChecked')}: <RelativeTime value={lastCheckedAt} />
+                  </span>
+                </span>
+              }
+            >
+              <ToneButton variant="secondary" size="sm" onClick={onCheck} loading={checking}>
+                {!checking && <RefreshCw strokeWidth={1.5} aria-hidden />}
+                {checking ? t('btnCheckingSource') : t('btnCheckSource')}
+              </ToneButton>
+            </ToneTooltip>
 
             {syncAction}
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-xs select-none cursor-pointer">
-              <Checkbox
-                checked={allowLarge}
-                onCheckedChange={(checked) => setAllowLarge(!!checked)}
-                disabled={importing}
-              />
-              <span className="text-foreground-muted">{t('labelAllowLarge')}</span>
-            </label>
+            <ToneCheckbox
+              size="sm"
+              label={t('labelAllowLarge')}
+              checked={allowLarge}
+              onCheckedChange={setAllowLarge}
+              disabled={importing}
+            />
 
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={importing || selectedDirs.length === 0 || !available}
-                    onClick={() => onImport({ all: false })}
-                    focusableWhenDisabled
-                  >
-                    {importing && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
-                    {t('btnImportSelected', { count: selectedDirs.length })}
-                  </Button>
-                }
-              />
-              <TooltipContent className="max-w-xs">{t('inventoryNote')}</TooltipContent>
-            </Tooltip>
+            <ToneTooltip content={t('inventoryNote')}>
+              <ToneButton
+                variant="secondary"
+                size="sm"
+                disabled={selectedDirs.length === 0 || !available}
+                loading={importing}
+                onClick={() => onImport({ all: false })}
+              >
+                {t('btnImportSelected', { count: selectedDirs.length })}
+              </ToneButton>
+            </ToneTooltip>
 
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    disabled={importing || inventory.length === 0 || !available}
-                    onClick={() => onImport({ all: true })}
-                    focusableWhenDisabled
-                  >
-                    {importing && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
-                    {t('btnImportAll')}
-                  </Button>
-                }
-              />
-              <TooltipContent className="max-w-xs">{t('inventoryNote')}</TooltipContent>
-            </Tooltip>
+            <ToneTooltip content={t('inventoryNote')}>
+              <ToneButton
+                size="sm"
+                disabled={inventory.length === 0 || !available}
+                loading={importing}
+                onClick={() => onImport({ all: true })}
+              >
+                {t('btnImportAll')}
+              </ToneButton>
+            </ToneTooltip>
           </div>
         </div>
 
@@ -171,19 +147,16 @@ export function SourceInventory({
       </div>
 
       {summary && (
-        <Alert variant={alertVariant}>
-          <AlertTitle>{t('alertImportCompleted')}</AlertTitle>
-          <AlertDescription className="text-foreground-strong">
-            {t('summaryText', {
-              total: summary.total ?? 0,
-              imported: summary.imported ?? 0,
-              replaced: summary.replaced ?? 0,
-              already_imported: summary.already_imported ?? 0,
-              skipped_conflict: summary.skipped_conflict ?? 0,
-              failed: summary.failed ?? 0,
-            })}
-          </AlertDescription>
-        </Alert>
+        <ToneCallout tone={summaryTone} title={t('alertImportCompleted')}>
+          {t('summaryText', {
+            total: summary.total ?? 0,
+            imported: summary.imported ?? 0,
+            replaced: summary.replaced ?? 0,
+            already_imported: summary.already_imported ?? 0,
+            skipped_conflict: summary.skipped_conflict ?? 0,
+            failed: summary.failed ?? 0,
+          })}
+        </ToneCallout>
       )}
 
       {inventory.length === 0 ? (

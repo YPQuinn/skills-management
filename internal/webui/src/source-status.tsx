@@ -1,5 +1,5 @@
-import { Tooltip, TooltipTrigger, TooltipContent } from '@appica/ui-react/tooltip'
-import { CircleCheck, CircleX } from '@appica/icons-react'
+import { CircleCheck, CircleX } from 'lucide-react'
+import { ToneTooltip } from '@/components/ui/tooltip'
 import { StatusLabel, type StatusSize } from './status-label'
 import { useLocale } from './locale-context'
 
@@ -16,17 +16,12 @@ export function SourceStatusBadge({ available, size = 'sm' }: { available: boole
     )
   }
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <span tabIndex={0} className="cursor-help">
-            <StatusLabel icon={CircleX} tone="error" size={size}>
-              {t('statusUnavailable')}
-            </StatusLabel>
-          </span>
-        }
-      />
-      <TooltipContent className="max-w-xs">{t('statusUnavailableTip')}</TooltipContent>
-    </Tooltip>
+    <ToneTooltip content={t('statusUnavailableTip')}>
+      <span tabIndex={0} className="cursor-help">
+        <StatusLabel icon={CircleX} tone="error" size={size}>
+          {t('statusUnavailable')}
+        </StatusLabel>
+      </span>
+    </ToneTooltip>
   )
 }

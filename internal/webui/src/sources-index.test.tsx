@@ -6,18 +6,6 @@ import { SourcesIndex, SourceExplorer } from './sources'
 import { LocaleProvider } from './locale-provider'
 import { setupMatchMedia, summary, detail, mockResponse } from './source-fixtures'
 
-vi.mock('@appica/ui-react/scroll-area', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@appica/ui-react/scroll-area')>()
-  return {
-    ...actual,
-    ScrollArea: (props: any) => (
-      <div data-testid="mock-scroll-area" data-orientation={props.orientation}>
-        {actual.ScrollArea ? actual.ScrollArea(props) : props.children}
-      </div>
-    )
-  }
-})
-
 setupMatchMedia()
 
 function renderIndex() {
@@ -210,10 +198,11 @@ describe('SourcesIndex', () => {
     consoleError.mockRestore()
   })
 
-  it('renders a horizontal ScrollArea for the sources table', async () => {
+  it('scrolls the sources table horizontally on narrow screens', async () => {
     renderIndex()
     await screen.findByRole('link', { name: 'local-one' })
-    const scrollArea = screen.getByTestId('mock-scroll-area')
-    expect(scrollArea.getAttribute('data-orientation')).toBe('horizontal')
+    const table = screen.getByRole('table', { name: 'Registered Sources' })
+    expect(table.className).toContain('min-w-[800px]')
+    expect(table.parentElement?.className).toContain('overflow-x-auto')
   })
 })

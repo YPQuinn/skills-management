@@ -12,18 +12,6 @@ import type { SourceDetail } from './source-api'
 
 setupMatchMedia()
 
-vi.mock('@appica/ui-react/scroll-area', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@appica/ui-react/scroll-area')>()
-  return {
-    ...actual,
-    ScrollArea: (props: any) => (
-      <div data-testid="mock-scroll-area" data-orientation={props.orientation}>
-        {actual.ScrollArea ? actual.ScrollArea(props) : props.children}
-      </div>
-    )
-  }
-})
-
 function renderDetail() {
   return render(
     <MemoryRouter initialEntries={['/sources/local-one']}>
@@ -223,12 +211,12 @@ describe('SourceDetailPage', () => {
     const headerCell = screen.getByRole('checkbox', { name: 'Select all on this page (2)' }).closest('th')
     expect(headerCell?.className).toContain('sticky')
     expect(headerCell?.className).toContain('left-0')
-    expect(headerCell?.className).toContain('bg-background-muted')
+    expect(headerCell?.className).toContain('bg-[var(--tone-bg-subtle)]')
 
     const bodyCell = screen.getByRole('checkbox', { name: 'Select Alpha' }).closest('td')
     expect(bodyCell?.className).toContain('sticky')
     expect(bodyCell?.className).toContain('left-0')
-    expect(bodyCell?.className).toContain('bg-background')
+    expect(bodyCell?.className).toContain('bg-[var(--tone-bg-card)]')
   })
 
   it('shows a load error instead of an endless spinner on the detail page', async () => {
@@ -276,10 +264,11 @@ describe('SourceDetailPage', () => {
     consoleError.mockRestore()
   })
 
-  it('renders a horizontal ScrollArea for the Inventory table', async () => {
+  it('scrolls the Inventory table horizontally on narrow screens', async () => {
     renderDetail()
     await screen.findByRole('heading', { name: 'local-one' })
-    const scrollArea = screen.getByTestId('mock-scroll-area')
-    expect(scrollArea.getAttribute('data-orientation')).toBe('horizontal')
+    const table = screen.getByRole('table', { name: 'Source inventory' })
+    expect(table.className).toContain('min-w-[800px]')
+    expect(table.parentElement?.className).toContain('overflow-x-auto')
   })
 })

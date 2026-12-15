@@ -1,21 +1,11 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button } from '@appica/ui-react/button'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Input } from '@appica/ui-react/input'
-import { Field, FieldLabel } from '@appica/ui-react/field'
-import { Spinner } from '@appica/ui-react/spinner'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogBody,
-  DialogFooter,
-  DialogClose,
-} from '@appica/ui-react/dialog'
-import { Pencil } from '@appica/icons-react'
+import { Pencil } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneDialog } from '@/components/ui/dialog'
+import { ToneField } from '@/components/ui/field'
+import { ToneInput } from '@/components/ui/input'
 import { renameSource } from './source-api'
 import { useLocale } from './locale-context'
 import { useNotifySuccess } from './notify-success'
@@ -25,6 +15,7 @@ export function SourceRenameAction({ sourceId, name }: { sourceId: number; name:
   const { t, getErrorMessage } = useLocale()
   const navigate = useNavigate()
   const notifySuccess = useNotifySuccess()
+  const formId = useId()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(name)
   const [pending, setPending] = useState(false)
@@ -33,71 +24,63 @@ export function SourceRenameAction({ sourceId, name }: { sourceId: number; name:
   const trimmed = draft.trim()
   const canSubmit = trimmed !== '' && trimmed !== name && !pending
 
-  const handleOpenChange = (next: boolean) => {
-    if (pending) return
-    if (next) {
-      setDraft(name)
-      setError(null)
+  const openDialog = () => {
+    setDraft(name)
+    setError(null)
+    setOpen(true)
+  }
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!canSubmit) return
+    setPending(true)
+    setError(null)
+    try {
+      const renamed = await renameSource(sourceId, trimmed)
+      notifySuccess(t('toastRenamed'))
+      setOpen(false)
+      navigate(resourcePath('/sources', renamed.id, renamed.name))
+    } catch (err: unknown) {
+      setError(err)
+    } finally {
+      setPending(false)
     }
-    setOpen(next)
   }
 
   return (
     <>
-      <Button variant="outline" onClick={() => handleOpenChange(true)}>
-        <Pencil className="size-4" />
+      <ToneButton variant="secondary" size="sm" onClick={openDialog}>
+        <Pencil strokeWidth={1.5} aria-hidden />
         {t('btnRename')}
-      </Button>
-      <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="sm:w-110" closeLabel={t('btnClose')}>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault()
-              if (!canSubmit) return
-              setPending(true)
-              setError(null)
-              try {
-                const renamed = await renameSource(sourceId, trimmed)
-                notifySuccess(t('toastRenamed'))
-                setOpen(false)
-                navigate(resourcePath('/sources', renamed.id, renamed.name))
-              } catch (err: unknown) {
-                setError(err)
-              } finally {
-                setPending(false)
-              }
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle>{t('renameSourceTitle')}</DialogTitle>
-              <DialogDescription>{t('renameSourceDesc')}</DialogDescription>
-            </DialogHeader>
-            <DialogBody className="space-y-4">
-              {error !== null && (
-                <Alert variant="error">
-                  <AlertTitle>{t('alertRenameFailed')}</AlertTitle>
-                  <AlertDescription>{getErrorMessage(error, 'errRenamingSourceFailed')}</AlertDescription>
-                </Alert>
-              )}
-              <Field name="name">
-                <FieldLabel>{t('labelName')}</FieldLabel>
-                <Input
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  autoFocus
-                />
-              </Field>
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose render={<Button type="button" variant="soft" disabled={pending}>{t('btnCancel')}</Button>} />
-              <Button type="submit" disabled={!canSubmit} focusableWhenDisabled>
-                {pending && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
-                {pending ? t('btnRenaming') : t('btnRename')}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      </ToneButton>
+      <ToneDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={t('renameSourceTitle')}
+        description={t('renameSourceDesc')}
+        closeDisabled={pending}
+        footer={
+          <>
+            <ToneButton variant="secondary" size="sm" disabled={pending} onClick={() => setOpen(false)}>
+              {t('btnCancel')}
+            </ToneButton>
+            <ToneButton type="submit" form={formId} size="sm" disabled={!canSubmit} loading={pending}>
+              {pending ? t('btnRenaming') : t('btnRename')}
+            </ToneButton>
+          </>
+        }
+      >
+        <form id={formId} onSubmit={submit} className="space-y-4">
+          {error !== null && (
+            <ToneCallout tone="destructive" title={t('alertRenameFailed')}>
+              {getErrorMessage(error, 'errRenamingSourceFailed')}
+            </ToneCallout>
+          )}
+          <ToneField name="name" label={t('labelName')}>
+            <ToneInput value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus />
+          </ToneField>
+        </form>
+      </ToneDialog>
     </>
   )
 }

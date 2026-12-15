@@ -1,11 +1,10 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button } from '@appica/ui-react/button'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Input } from '@appica/ui-react/input'
-import { Field, FieldLabel } from '@appica/ui-react/field'
-import { Spinner } from '@appica/ui-react/spinner'
-import { Plus } from '@appica/icons-react'
+import { Plus } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneField } from '@/components/ui/field'
+import { ToneInput } from '@/components/ui/input'
 import { createGroup } from './group-api'
 import { useLocale } from './locale-context'
 import { isAbortError, resourcePath } from './api'
@@ -60,16 +59,14 @@ export function CreateGroupForm({ onCreated }: CreateGroupFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertCreateGroupFailed')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(error, 'errCreatingGroupFailed')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertCreateGroupFailed')}>
+          {getErrorMessage(error, 'errCreatingGroupFailed')}
+        </ToneCallout>
       )}
 
-      <div className="flex flex-col sm:flex-row gap-4 items-end">
-        <Field name="name" className="flex-1">
-          <FieldLabel>{t('labelGroupName')}</FieldLabel>
-          <Input
+      <div className="flex flex-col items-end gap-4 sm:flex-row">
+        <ToneField name="name" label={t('labelGroupName')} className="w-full flex-1">
+          <ToneInput
             value={name}
             onChange={(e) => {
               setName(e.target.value)
@@ -78,15 +75,11 @@ export function CreateGroupForm({ onCreated }: CreateGroupFormProps) {
             placeholder={t('phGroupName')}
             required
           />
-        </Field>
-        <Button type="submit" disabled={loading || !name.trim()} focusableWhenDisabled>
-          {loading ? (
-            <Spinner data-icon="start" currentColor className="text-[1.2em]" />
-          ) : (
-            <Plus data-icon="start" />
-          )}
+        </ToneField>
+        <ToneButton type="submit" disabled={!name.trim()} loading={loading}>
+          {!loading && <Plus strokeWidth={1.5} aria-hidden />}
           {loading ? t('btnCreatingGroup') : t('btnCreateGroup')}
-        </Button>
+        </ToneButton>
       </div>
     </form>
   )

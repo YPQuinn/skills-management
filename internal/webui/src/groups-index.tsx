@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Thumbnail } from '@appica/ui-react/thumbnail'
-import { ChevronRight, Clock, Folder } from '@appica/icons-react'
+import { ChevronRight, Clock, Folder } from 'lucide-react'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneCard } from '@/components/ui/card'
 import { fetchGroups, type GroupSummary } from './group-api'
 import { CreateGroupForm } from './create-group-form'
 import { ResourceCreateDialog } from './resource-create-dialog'
@@ -15,38 +15,46 @@ import { EmptyState, ListPageHeader, PageSkeleton, SearchInput } from './page-pa
 import { useListLinkState, useListParams } from './use-list-params'
 import { resourcePath } from './api'
 
+// One card, one row per Group: the rows share the card's edge instead of each drawing its own.
 function GroupList({ groups }: { groups: GroupSummary[] }) {
   const { t } = useLocale()
   const linkState = useListLinkState()
   return (
-    <ul aria-label={t('captionGroupsIndex')} className="space-y-3">
-      {groups.map((group) => (
-        <li key={group.id}>
-          <Link
-            to={resourcePath('/groups', group.id, group.name)}
-            state={linkState}
-            aria-label={group.name}
-            className="flex items-center gap-4 rounded-xl border border-border bg-background px-5 py-4 shadow-sm transition hover:bg-background-muted hover:shadow-md"
-          >
-            <Thumbnail variant="icon-primary" size="lg" shape="rounded" aria-hidden>
-              <Folder />
-            </Thumbnail>
-            <div className="min-w-0 flex-1">
-              <div className="truncate font-semibold text-foreground-strong">{group.name}</div>
-              <div className="mt-1 flex items-center gap-1 text-sm text-foreground-muted">
-                <Clock className="size-3.5 shrink-0" />
-                <RelativeTime value={group.updated_at} />
+    <ToneCard className="overflow-hidden">
+      <ul aria-label={t('captionGroupsIndex')} className="divide-y divide-[var(--tone-border-subtle)]">
+        {groups.map((group) => (
+          <li key={group.id}>
+            <Link
+              to={resourcePath('/groups', group.id, group.name)}
+              state={linkState}
+              aria-label={group.name}
+              className="tone-focus flex items-center gap-4 px-4 py-3 transition-colors hover:bg-[var(--tone-bg-hover)]"
+            >
+              <span
+                aria-hidden
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--tone-radius-md)] bg-[var(--tone-bg-subtle)] text-[var(--tone-ink-muted)]"
+              >
+                <Folder size={16} strokeWidth={1.5} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-medium text-[var(--tone-ink)]">{group.name}</div>
+                <div className="mt-0.5 flex items-center gap-1 text-[length:var(--tone-text-sm)] text-[var(--tone-ink-muted)]">
+                  <Clock size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
+                  <RelativeTime value={group.updated_at} />
+                </div>
               </div>
-            </div>
-            <div className="text-end">
-              <div className="text-2xl font-semibold tabular-nums text-foreground-strong">{group.member_count}</div>
-              <div className="text-xs text-foreground-muted">{t('colSkillCount')}</div>
-            </div>
-            <ChevronRight className="size-5 shrink-0 text-foreground-muted" />
-          </Link>
-        </li>
-      ))}
-    </ul>
+              <div className="text-end">
+                <div className="tone-tabular text-[length:var(--tone-text-lg)] font-semibold text-[var(--tone-ink)]">
+                  {group.member_count}
+                </div>
+                <div className="text-[length:var(--tone-text-xs)] text-[var(--tone-ink-muted)]">{t('colSkillCount')}</div>
+              </div>
+              <ChevronRight size={16} strokeWidth={1.5} className="shrink-0 text-[var(--tone-ink-muted)]" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </ToneCard>
   )
 }
 
@@ -74,10 +82,9 @@ export function GroupsIndex() {
       </ListPageHeader>
 
       {error !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertCouldNotLoadGroups')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(error, 'alertCouldNotLoadGroups')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertCouldNotLoadGroups')}>
+          {getErrorMessage(error, 'alertCouldNotLoadGroups')}
+        </ToneCallout>
       )}
 
       {loading && groups === null ? (

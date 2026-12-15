@@ -1,18 +1,8 @@
 import { useState } from 'react'
-import { Button } from '@appica/ui-react/button'
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogBody,
-  DialogFooter,
-  DialogClose,
-} from '@appica/ui-react/dialog'
-import { Field, FieldLabel } from '@appica/ui-react/field'
-import { Input } from '@appica/ui-react/input'
+import { ToneButton } from '@/components/ui/button'
+import { ToneDialog } from '@/components/ui/dialog'
+import { ToneField } from '@/components/ui/field'
+import { ToneInput } from '@/components/ui/input'
 import { useLocale } from './locale-context'
 
 interface SlugOverrideDialogProps {
@@ -28,11 +18,11 @@ export function SlugOverrideDialog({ name, relativeDir, value, disabled, onSave 
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(value)
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    // Reset the draft to the saved value whenever the dialog opens, so an
-    // edit abandoned via Cancel or Escape is never carried into the next open.
-    if (nextOpen) setDraft(value)
-    setOpen(nextOpen)
+  // Reset the draft to the saved value whenever the dialog opens, so an
+  // edit abandoned via Cancel or Escape is never carried into the next open.
+  const openDialog = () => {
+    setDraft(value)
+    setOpen(true)
   }
 
   const save = () => {
@@ -41,41 +31,44 @@ export function SlugOverrideDialog({ name, relativeDir, value, disabled, onSave 
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={disabled}
-            aria-label={t('ariaSlugOverrideFor', { name, dir: relativeDir })}
-            className="font-mono text-xs text-foreground"
-          >
-            {value || t('phSlugDefault')}
-          </Button>
+    <>
+      <ToneButton
+        variant="ghost"
+        size="sm"
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={t('ariaSlugOverrideFor', { name, dir: relativeDir })}
+        className="font-mono text-[var(--tone-ink)]"
+        onClick={openDialog}
+      >
+        {value || t('phSlugDefault')}
+      </ToneButton>
+      <ToneDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={t('slugOverrideDialogTitle')}
+        description={t('slugOverrideDialogDesc', { name, dir: relativeDir })}
+        footer={
+          <>
+            <ToneButton variant="secondary" size="sm" onClick={() => setOpen(false)}>
+              {t('btnCancel')}
+            </ToneButton>
+            <ToneButton size="sm" onClick={save}>
+              {t('btnSave')}
+            </ToneButton>
+          </>
         }
-      />
-      <DialogContent className="sm:w-110" closeLabel={t('btnClose')}>
-        <DialogHeader>
-          <DialogTitle>{t('slugOverrideDialogTitle')}</DialogTitle>
-          <DialogDescription>{t('slugOverrideDialogDesc', { name, dir: relativeDir })}</DialogDescription>
-        </DialogHeader>
-        <DialogBody>
-          <Field>
-            <FieldLabel>{t('labelSlug')}</FieldLabel>
-            <Input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder={t('phSlugDefault')}
-              className="font-mono text-xs"
-            />
-          </Field>
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose render={<Button variant="soft">{t('btnCancel')}</Button>} />
-          <Button onClick={save}>{t('btnSave')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      >
+        <ToneField label={t('labelSlug')}>
+          <ToneInput
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={t('phSlugDefault')}
+            className="font-mono"
+          />
+        </ToneField>
+      </ToneDialog>
+    </>
   )
 }

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Folder } from '@appica/icons-react'
+import { ToneCallout } from '@/components/ui/callout'
+import { TonePageHeader } from '@/components/tone/page-header'
 import { fetchGroup, addGroupMembers, removeGroupMember, type GroupView } from './group-api'
 import { fetchSkills } from './skill-api'
 import { fetchTargetAdapters } from './target-api'
@@ -63,26 +63,22 @@ export function GroupDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        {back}
-        <div className="mt-2 flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Folder className="size-7 text-foreground-muted" />
-            <h1 className="text-2xl font-bold">{group.name}</h1>
-          </div>
-          <GroupDeleteAction groupId={group.id} name={group.name} />
-        </div>
-        <div className="flex flex-wrap gap-4 text-xs text-foreground-muted mt-2">
-          <span>{t('labelCreated')}: {formatTime(group.created_at)}</span>
-          <span>{t('labelUpdated')}: {formatTime(group.updated_at)}</span>
-        </div>
-      </div>
+      <TonePageHeader
+        breadcrumb={back}
+        title={group.name}
+        meta={
+          <>
+            <span>{t('labelCreated')}: {formatTime(group.created_at)}</span>
+            <span>{t('labelUpdated')}: {formatTime(group.updated_at)}</span>
+          </>
+        }
+        actions={<GroupDeleteAction groupId={group.id} name={group.name} />}
+      />
 
       {actionError !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t(actionError.title)}</AlertTitle>
-          <AlertDescription>{getErrorMessage(actionError.error, actionError.title)}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t(actionError.title)}>
+          {getErrorMessage(actionError.error, actionError.title)}
+        </ToneCallout>
       )}
 
       <GroupMembersSection

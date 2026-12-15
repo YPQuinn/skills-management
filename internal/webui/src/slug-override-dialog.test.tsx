@@ -172,7 +172,7 @@ describe('SlugOverrideDialog (Chinese)', () => {
     const dialog = await screen.findByRole('dialog')
 
     expect(within(dialog).getByText('为 "Alpha"（skills/alpha）设置自定义标识。留空则使用默认标识。')).toBeTruthy()
-    expect(within(dialog).getByRole('button', { name: '关闭' })).toBeTruthy()
+    expect(within(dialog).getByRole('button', { name: '关闭对话框' })).toBeTruthy()
     expect(within(dialog).getByRole('button', { name: '保存' })).toBeTruthy()
     expect(within(dialog).getByRole('button', { name: '取消' })).toBeTruthy()
   })

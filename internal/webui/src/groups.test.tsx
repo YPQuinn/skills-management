@@ -199,8 +199,11 @@ describe('Groups UI', () => {
     expect(screen.queryByRole('option', { name: 'handoff (handoff)' })).toBeNull()
     await user.click(await screen.findByRole('option', { name: 'Docker Formatter (docker-fmt)' }))
 
-    expect(skillSelect.textContent).toContain('Docker Formatter')
-    expect(skillSelect.textContent).not.toMatch(/^\s*12\s*$/)
+    // A multi-select shows each picked Skill as a removable tag beside its trigger.
+    const field = skillSelect.parentElement as HTMLElement
+    expect(within(field).getByText('Docker Formatter (docker-fmt)')).toBeTruthy()
+    expect(within(field).getByRole('button', { name: 'Remove Docker Formatter (docker-fmt)' })).toBeTruthy()
+    expect(field.textContent).not.toMatch(/^\s*12\s*$/)
   })
 
   it('adds multiple selected Skills in one POST', async () => {
@@ -233,12 +236,18 @@ describe('Groups UI', () => {
     await user.click(skillSelect)
     await user.click(await screen.findByRole('option', { name: 'Docker Formatter (docker-fmt)' }))
     await user.click(await screen.findByRole('option', { name: 'K8s Apply (k8s-apply)' }))
-    expect(skillSelect.textContent).toContain('2 selected')
+    const field = skillSelect.parentElement as HTMLElement
+    expect(within(field).getAllByRole('button', { name: /^Remove / })).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: 'Add Skill' }))
 
     await waitFor(() => expect(postCall).toHaveBeenCalled())
     const [, init] = postCall.mock.calls[0]
     expect(JSON.parse(init.body)).toEqual({ skill_ids: [12, 13] })
+    // A submitted selection clears, so the next add starts empty.
+    await waitFor(() => {
+      const cleared = screen.getByRole('combobox', { name: 'Select a Skill to add' }).parentElement as HTMLElement
+      expect(within(cleared).queryAllByRole('button', { name: /^Remove / })).toHaveLength(0)
+    })
   })
 
   it('removes member when remove button is clicked and sends Content-Type application/json', async () => {

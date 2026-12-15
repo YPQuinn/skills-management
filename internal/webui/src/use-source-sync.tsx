@@ -102,12 +102,12 @@ function reportRun(
               <li key={item.skill_id} className="flex flex-wrap items-center gap-2">
                 <Link
                   to={`${resourcePath('/skills', item.skill_id, item.slug)}?tab=synchronization`}
-                  className="font-medium text-foreground underline underline-offset-2"
+                  className="font-medium text-[var(--tone-ink)] underline underline-offset-2"
                 >
                   {item.slug}
                 </Link>
                 <SyncStatusBadge status={item.status} size="sm" />
-                {item.message && <span className="text-xs">{item.message}</span>}
+                {item.message && <span className="text-[length:var(--tone-text-xs)]">{item.message}</span>}
               </li>
             ))}
           </ul>

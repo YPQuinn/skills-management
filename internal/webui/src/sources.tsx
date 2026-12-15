@@ -1,10 +1,16 @@
 import { useState } from 'react'
 import { Link, Routes, Route, useParams } from 'react-router-dom'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Badge } from '@appica/ui-react/badge'
-import { Table, TableCaption, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@appica/ui-react/table'
-import { ScrollArea } from '@appica/ui-react/scroll-area'
-import { Thumbnail } from '@appica/ui-react/thumbnail'
+import { ToneBadge } from '@/components/ui/badge'
+import { ToneCallout } from '@/components/ui/callout'
+import {
+  ToneTable,
+  ToneTableBody,
+  ToneTableCaption,
+  ToneTableCell,
+  ToneTableHead,
+  ToneTableHeader,
+  ToneTableRow,
+} from '@/components/ui/table'
 import { fetchSources, type SourceSummary } from './source-api'
 import { SourceStatusBadge } from './source-status'
 import { AddSourceForm } from './add-source-form'
@@ -35,50 +41,55 @@ function SourcesTable({ sources }: { sources: SourceSummary[] }) {
   const { t } = useLocale()
   const linkState = useListLinkState()
   return (
-    <ScrollArea className="w-full" orientation="horizontal">
-      <div className="min-w-[800px]">
-        <Table aria-label={t('captionSourcesIndex')}>
-          <TableCaption className="sr-only">{t('captionSourcesIndex')}</TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('colName')}</TableHead>
-              <TableHead>{t('colKind')}</TableHead>
-              <TableHead>{t('colLocation')}</TableHead>
-              <TableHead>{t('colStatus')}</TableHead>
-              <TableHead className="text-end">{t('colSkills')}</TableHead>
-              <TableHead>{t('colLastChecked')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sources.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell className="font-medium text-foreground-strong">
-                  <span className="flex items-center gap-2.5">
-                    <Thumbnail variant="icon-soft" size="sm" shape="rounded" aria-hidden>
-                      <SourceLocationIcon source={s} />
-                    </Thumbnail>
-                    <Link to={resourcePath('/sources', s.id, s.name)} state={linkState} className="underline decoration-border underline-offset-2 hover:decoration-foreground">
-                      {s.name}
-                    </Link>
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="soft">{s.kind}</Badge>
-                </TableCell>
-                <TableCell className="text-foreground-muted" title={s.location}>{truncate(s.location)}</TableCell>
-                <TableCell>
-                  <SourceStatusBadge available={s.available} />
-                </TableCell>
-                <TableCell className="text-end tabular-nums">{s.entry_count}</TableCell>
-                <TableCell className="text-foreground-muted text-xs">
-                  <RelativeTime value={s.last_checked_at} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </ScrollArea>
+    <ToneTable wrapperClassName="overflow-x-auto" className="min-w-[800px]" aria-label={t('captionSourcesIndex')}>
+      <ToneTableCaption className="sr-only">{t('captionSourcesIndex')}</ToneTableCaption>
+      <ToneTableHeader>
+        <ToneTableRow>
+          <ToneTableHead>{t('colName')}</ToneTableHead>
+          <ToneTableHead>{t('colKind')}</ToneTableHead>
+          <ToneTableHead>{t('colLocation')}</ToneTableHead>
+          <ToneTableHead>{t('colStatus')}</ToneTableHead>
+          <ToneTableHead className="text-end">{t('colSkills')}</ToneTableHead>
+          <ToneTableHead className="w-px">{t('colLastChecked')}</ToneTableHead>
+        </ToneTableRow>
+      </ToneTableHeader>
+      <ToneTableBody>
+        {sources.map((s) => (
+          <ToneTableRow key={s.id}>
+            <ToneTableCell className="font-medium text-[var(--tone-ink)]">
+              <span className="flex items-center gap-2.5">
+                <span
+                  aria-hidden
+                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--tone-radius-sm)] bg-[var(--tone-bg-subtle)] text-[var(--tone-ink-muted)]"
+                >
+                  <SourceLocationIcon source={s} className="size-3.5" />
+                </span>
+                <Link
+                  to={resourcePath('/sources', s.id, s.name)}
+                  state={linkState}
+                  className="underline-offset-2 hover:underline"
+                >
+                  {s.name}
+                </Link>
+              </span>
+            </ToneTableCell>
+            <ToneTableCell>
+              <ToneBadge>{s.kind}</ToneBadge>
+            </ToneTableCell>
+            <ToneTableCell className="text-[var(--tone-ink-muted)]" title={s.location}>
+              {truncate(s.location)}
+            </ToneTableCell>
+            <ToneTableCell>
+              <SourceStatusBadge available={s.available} />
+            </ToneTableCell>
+            <ToneTableCell className="tone-tabular text-end">{s.entry_count}</ToneTableCell>
+            <ToneTableCell className="whitespace-nowrap text-[length:var(--tone-text-sm)] text-[var(--tone-ink-muted)]">
+              <RelativeTime value={s.last_checked_at} />
+            </ToneTableCell>
+          </ToneTableRow>
+        ))}
+      </ToneTableBody>
+    </ToneTable>
   )
 }
 
@@ -106,10 +117,9 @@ export function SourcesIndex() {
       </ListPageHeader>
 
       {error !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertCouldNotLoadSources')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(error, 'alertCouldNotLoadSources')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertCouldNotLoadSources')}>
+          {getErrorMessage(error, 'alertCouldNotLoadSources')}
+        </ToneCallout>
       )}
 
       {loading && sources === null ? (

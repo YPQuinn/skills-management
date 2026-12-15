@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Button } from '@appica/ui-react/button'
-import { Spinner } from '@appica/ui-react/spinner'
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@appica/ui-react/select'
-import { Trash, Wand } from '@appica/icons-react'
+import { Layers, Trash2 } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCombobox } from '@/components/ui/combobox'
 import type { SkillRef } from './group-api'
 import type { Skill } from './skill-api'
 import { SkillCardIdentity } from './skill-identity'
@@ -43,8 +42,8 @@ export function GroupMembersSection({
       ),
     [skills],
   )
-  const skillLabels = useMemo(
-    () => Object.fromEntries(availableSkills.map((skill) => [String(skill.id), skillLabel(skill.name, skill.slug)])),
+  const skillOptions = useMemo(
+    () => availableSkills.map((skill) => ({ value: String(skill.id), label: skillLabel(skill.name, skill.slug) })),
     [availableSkills],
   )
 
@@ -57,45 +56,28 @@ export function GroupMembersSection({
   }
 
   return (
-    <div className="space-y-4 border border-border rounded-xl p-6 bg-background shadow-sm">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold flex items-center gap-2">
-          <Wand className="size-5 text-foreground-muted" />
+    <section className="space-y-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+        <h2 className="flex items-center gap-2 text-[length:var(--tone-text-base)] font-semibold text-[var(--tone-ink)]">
+          <Layers size={16} strokeWidth={1.5} className="text-[var(--tone-ink-muted)]" aria-hidden />
           {t('groupMembersHeading', { count: members.length })}
         </h2>
 
         {availableSkills.length > 0 && (
-          <form onSubmit={handleAddSubmit} className="flex items-center gap-2">
-            <Select
+          <form onSubmit={handleAddSubmit} className="flex items-start gap-2">
+            <ToneCombobox
               multiple
-              alignItemWithTrigger={false}
+              size="sm"
+              className="w-72"
+              label={t('selectSkillToAdd')}
+              placeholder={t('phSelectSkill')}
+              options={skillOptions}
               value={selectedSkillIds}
-              onValueChange={(val) => setSelectedSkillIds(val as string[])}
-              items={skillLabels}
-            >
-              <SelectTrigger className="w-56" aria-label={t('selectSkillToAdd')}>
-                <SelectValue placeholder={t('phSelectSkill')}>
-                  {(selected: string[]) =>
-                    selected.length === 0
-                      ? t('phSelectSkill')
-                      : selected.length === 1
-                        ? (skillLabels[selected[0]] ?? selected[0])
-                        : t('selectedCount', { count: selected.length })
-                  }
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {availableSkills.map((skill) => (
-                  <SelectItem key={skill.id} value={String(skill.id)}>
-                    {skillLabels[String(skill.id)]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button type="submit" disabled={submitting || selectedSkillIds.length === 0} size="sm">
-              {submitting && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
+              onChange={(val) => setSelectedSkillIds(Array.isArray(val) ? val : [val])}
+            />
+            <ToneButton type="submit" size="sm" disabled={selectedSkillIds.length === 0} loading={submitting}>
               {submitting ? t('btnAddingMember') : t('btnAddMember')}
-            </Button>
+            </ToneButton>
           </form>
         )}
       </div>
@@ -103,13 +85,13 @@ export function GroupMembersSection({
       {members.length === 0 ? (
         <EmptyState title={t('emptyGroupMembers')} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <ul className="grid gap-2 md:grid-cols-2">
           {members.map((member) => {
             const source = sourceById.get(member.id)
             return (
-              <div
+              <li
                 key={member.id}
-                className="flex items-center gap-2.5 rounded-lg border border-border px-3 py-2.5"
+                className="flex items-center gap-2.5 rounded-[var(--tone-radius-md)] bg-[var(--tone-bg-subtle)] px-3 py-2.5"
               >
                 <SkillCardIdentity
                   skillId={member.id}
@@ -121,21 +103,21 @@ export function GroupMembersSection({
                       : undefined
                   }
                 />
-                <Button
+                <ToneButton
                   variant="ghost"
-                  size="sm"
+                  size="icon-sm"
                   disabled={submitting}
                   aria-label={t('ariaRemoveMemberFor', { name: member.name })}
                   onClick={() => onRemoveMember(member.id)}
-                  className="text-error-emphasis hover:text-error-emphasis"
+                  className="text-[var(--tone-danger-ink)]"
                 >
-                  <Trash className="size-4" />
-                </Button>
-              </div>
+                  <Trash2 strokeWidth={1.5} aria-hidden />
+                </ToneButton>
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
-    </div>
+    </section>
   )
 }

@@ -16,18 +16,6 @@ vi.mock('@number-flow/react', () => ({
   default: ({ value }: { value: number }) => <span aria-hidden="true">{value}</span>,
 }))
 
-vi.mock('@appica/ui-react/scroll-area', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@appica/ui-react/scroll-area')>()
-  return {
-    ...actual,
-    ScrollArea: (props: any) => (
-      <div data-testid="mock-scroll-area" data-orientation={props.orientation}>
-        {actual.ScrollArea ? actual.ScrollArea(props) : props.children}
-      </div>
-    ),
-  }
-})
-
 function makeEntries(count: number, nameFor?: (index: number) => string): SourceEntry[] {
   return Array.from({ length: count }, (_, index) => ({
     relative_dir: `skills/entry-${index + 1}`,

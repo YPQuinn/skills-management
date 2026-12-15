@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
+import { ToneCallout } from '@/components/ui/callout'
 import { checkSource, fetchSource } from './source-api'
 import { fetchSkills } from './skill-api'
 import type { Skill } from './skill-api'
@@ -108,36 +108,30 @@ export function SourceDetailPage() {
       <SourceDetailHeader source={source} sourceId={sourceId} />
 
       {checkError !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertCheckSourceFailed')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(checkError, 'errCheckingSourceFailed')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertCheckSourceFailed')}>
+          {getErrorMessage(checkError, 'errCheckingSourceFailed')}
+        </ToneCallout>
       )}
 
       {skillsError !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertCouldNotLoadSkills')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(skillsError, 'alertCouldNotLoadSkills')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertCouldNotLoadSkills')}>
+          {getErrorMessage(skillsError, 'alertCouldNotLoadSkills')}
+        </ToneCallout>
       )}
 
       {importError !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertImportFailed')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(importError, 'errImportingSkillsFailed')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertImportFailed')}>
+          {getErrorMessage(importError, 'errImportingSkillsFailed')}
+        </ToneCallout>
       )}
 
       {!source.available && source.last_error && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertSourceUnavailable')}</AlertTitle>
-          <AlertDescription>
-            {t('descSourceUnavailable', {
-              error: source.last_error,
-              time: formatTime(source.last_successful_check_at),
-            })}
-          </AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertSourceUnavailable')}>
+          {t('descSourceUnavailable', {
+            error: source.last_error,
+            time: formatTime(source.last_successful_check_at),
+          })}
+        </ToneCallout>
       )}
 
       <SourceFacts source={source} />
