@@ -36,7 +36,7 @@ Vite `dist/` is generated and not committed. `package-lock.json` is committed an
 
 The repository exposes only these top-level POSIX build entry points:
 
-- `./scripts/build.sh` — install locked frontend dependencies, build the Appica SPA, and build the native development binary at `dist/skillctl`.
+- `./scripts/build.sh` — install locked frontend dependencies, build the WebUI SPA, and build the native development binary at `dist/skillctl`.
 - `./scripts/check.sh` — run all stable static, unit, and integration checks.
 - `./scripts/release.sh v0.1.1` — validate tag and worktree, run checks and end-to-end acceptance, then produce the four archives and checksum file without uploading or creating a tag.
 
@@ -113,7 +113,7 @@ If configuration exists but `state.db` is missing, ordinary commands return `sta
 
 ### WebUI end-to-end acceptance
 
-Playwright runs against the SPA embedded in the built `skillctl`, never against Vite dev server. Chromium runs the complete journey; Firefox and WebKit each run startup, navigation, resource reading, and one safe mutation smoke. The MVP supports current evergreen Chromium, Firefox, and Safari rather than legacy browser versions. Tests locate controls by accessible roles, labels, and state—not Tailwind classes or Appica internal DOM.
+Playwright runs against the SPA embedded in the built `skillctl`, never against Vite dev server. Chromium runs the complete journey; Firefox and WebKit each run startup, navigation, resource reading, and one safe mutation smoke. The MVP supports current evergreen Chromium, Firefox, and Safari rather than legacy browser versions. Tests locate controls by accessible roles, labels, and state—not Tailwind classes or component internal DOM.
 
 The Chromium journey uses only WebUI actions to:
 

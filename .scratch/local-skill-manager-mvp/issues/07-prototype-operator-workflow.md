@@ -6,11 +6,11 @@ Blocked by: 03, 04, 05, 06
 
 ## Question
 
-What CLI command language and Appica WebUI information architecture let a user import and organize Skills, configure Targets, and understand and act on synchronization and Distribution Status without ambiguity?
+What CLI command language and WebUI information architecture let a user import and organize Skills, configure Targets, and understand and act on synchronization and Distribution Status without ambiguity?
 
 ## Prototype
 
-- [Appica operator-workflow prototype](../assets/operator-workflow-prototype.md) — three in-memory variants comparing an operations inbox with task-first commands, a resource explorer with noun-first commands, and a delivery plan with plan/apply commands; preserved on `prototype/operator-workflow` at `9cbf486`.
+- Operator-workflow prototype — three in-memory variants comparing an operations inbox with task-first commands, a resource explorer with noun-first commands, and a delivery plan with plan/apply commands.
 
 ## Comments
 
@@ -22,7 +22,7 @@ What CLI command language and Appica WebUI information architecture let a user i
 
 The **Resource explorer** variant becomes the WebUI foundation and the noun-first command language becomes the CLI foundation. The Operations inbox is not a separate default page, and plan/apply is not the product-wide interaction model. The useful part of planning is retained as a local dry-run and change summary for Distribution.
 
-The validated Appica prototype is preserved as a primary-source asset on the throwaway `prototype/operator-workflow` branch at commit `9cbf486`; prototype code does not remain on `main`.
+Prototype code does not remain on `main`.
 
 ### WebUI information architecture
 
@@ -66,7 +66,7 @@ Synchronization and Distribution are never collapsed into a single health score.
 
 Source availability, observation staleness, and last-inspected time remain separate from the last observed relationship. Detail views expose the technical status, latest operation result, timestamps, and actionable error. `Needs attention` covers conflicts, invalid or missing content, Source or Store changes, broken or missing links, and stale observations while preserving their categories.
 
-Each state displays only legal actions. A Sync conflict offers **View diff**, **Keep Store**, and **Accept Source**. A Target conflict offers **Inspect** and **Adopt** only when the symlink is eligible. Appica Badge, Alert, Table, Dialog, and Alert Dialog patterns carry text semantics; color is never the sole signal.
+Each state displays only legal actions. A Sync conflict offers **View diff**, **Keep Store**, and **Accept Source**. A Target conflict offers **Inspect** and **Adopt** only when the symlink is eligible. Badge, Alert, Table, Dialog, and Alert Dialog patterns carry text semantics; color is never the sole signal.
 
 ### Source and import workflow
 
@@ -133,7 +133,7 @@ skillctl target adopt pi-user wayfinder
 
 `target distribute` prints a concise plan summary and immediately executes all safe items. `--dry-run` prints full per-item intent without mutation. Conflicts and broken links remain skipped. Removal of no-longer-desired Managed Links is normal reconciliation and appears explicitly in the summary. Adopt is always a separate explicit command and can never be implied by `--yes`.
 
-Target detail displays current state and the change summary before its single **Distribute** action; it does not add a redundant confirmation dialog. Consequential deletion, Accept Source, Replace, and similar destructive choices use Appica Alert Dialog.
+Target detail displays current state and the change summary before its single **Distribute** action; it does not add a redundant confirmation dialog. Consequential deletion, Accept Source, Replace, and similar destructive choices use an Alert Dialog.
 
 ### First-run workflow
 

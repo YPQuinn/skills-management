@@ -11,7 +11,7 @@ Ticket 12 put a run's outcomes in a compact list under the Source's Synchronizat
 ## Comments
 
 - A run's outcomes describe a moment that has already passed; the page's job is to show what the run left behind. So `useSourceSync` no longer keeps `result` in state at all — it fires a toast and lets `onSynced` refresh the Skills, which is where the durable truth already lived.
-- The Appica docs type `add`'s `title` and `description` as `string`; the shipped types say `ReactNode`. Confirmed against the installed package before designing around it, so the toast carries real `Link`s and Badges rather than a flattened sentence.
+- Toast `title` and `description` support `ReactNode`, so the toast carries real `Link`s and Badges rather than a flattened sentence.
 - The toast names only the Skills a run left for the reader — `skipped`, `blocked`, `failed`. `isSuccessfulSyncResult` was the wrong predicate to reuse: it reports `no_op` as unsuccessful, but a no-op asks nothing of anyone. `syncResultNeedsAttention` in `sync-status-policy.ts` draws the line the toast needs, next to the existing one rather than in a component.
 - `batchSyncSummary` printed every bucket, so a clean run read `0 kept, 0 accepted, 0 blocked, 0 failed, 0 rolled back` — three wrapped lines of zeros in a 360px toast. Non-zero buckets now render as counted `SyncResultBadge`s, reusing the counted-badge pattern the page's Sync Status already uses. The key was deleted; nothing else referenced it.
 - Per-row `SyncResultBadge` dropped: the tally counts the results, and the row's job is to say which Skill and why. Keeping both would restate the same fact eight pixels apart, which is what ticket 12 was about.

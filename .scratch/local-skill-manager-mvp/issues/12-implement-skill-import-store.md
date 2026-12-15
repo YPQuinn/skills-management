@@ -6,7 +6,7 @@ Blocked by: 11
 
 ## Question
 
-Implement explicit Skill import end to end: entry selection, slug validation and conflict handling, safe full-tree materialization, symlink and special-file rejection, size guards, Source Binding creation, per-Skill batch outcomes, atomic Store staging and replacement, Baseline/previous/recovery trees, and matching Skill views and import actions across CLI, REST, and Appica WebUI.
+Implement explicit Skill import end to end: entry selection, slug validation and conflict handling, safe full-tree materialization, symlink and special-file rejection, size guards, Source Binding creation, per-Skill batch outcomes, atomic Store staging and replacement, Baseline/previous/recovery trees, and matching Skill views and import actions across CLI, REST, and WebUI.
 
 ## Comments
 
@@ -15,6 +15,6 @@ Implement explicit Skill import end to end: entry selection, slug validation and
 
 ## Answer
 
-Implemented the complete Skill import vertical slice across the application core, durable Store journal, CLI, REST, and Appica WebUI. Imports support explicit Inventory selection or all entries, slug overrides, conflicts and explicit replacement, size guards, per-item batch outcomes, Source Bindings, full-tree safe materialization, atomic Store/Baseline/previous/recovery transitions, and fresh-process terminal receipt recovery. CLI and REST expose matching stable JSON results; the WebUI provides Skills master-detail views and accessible Source Inventory import, replacement confirmation, conflict queues, cancellation guards, and exact status summaries.
+Implemented the complete Skill import vertical slice across the application core, durable Store journal, CLI, REST, and WebUI. Imports support explicit Inventory selection or all entries, slug overrides, conflicts and explicit replacement, size guards, per-item batch outcomes, Source Bindings, full-tree safe materialization, atomic Store/Baseline/previous/recovery transitions, and fresh-process terminal receipt recovery. CLI and REST expose matching stable JSON results; the WebUI provides Skills master-detail views and accessible Source Inventory import, replacement confirmation, conflict queues, cancellation guards, and exact status summaries.
 
-Validation passed for full and race Go suites, vet, Linux compilation, Appica WebUI lint/tests/build, formatting, pure-LOC limits, and an empty staged index. The accepted partial recursive-drain fail-closed decision remains documented above.
+Validation passed for full and race Go suites, vet, Linux compilation, WebUI lint/tests/build, formatting, pure-LOC limits, and an empty staged index. The accepted partial recursive-drain fail-closed decision remains documented above.

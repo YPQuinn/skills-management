@@ -2,15 +2,11 @@
 
 Type: grilling
 Status: resolved
-Blocked by: 02, 03, 04, 05, 06, 07
+Blocked by: 03, 04, 05, 06, 07
 
 ## Question
 
-How should Go packages, filesystem ownership, SQLite state, synchronization and Distribution services, REST/JSON resources, chi serving, and the embedded Appica application be separated so CLI and WebUI share one reliable core—including alignment of the Vite asset base, client-router basename, chi mount and SPA fallback, REST prefix, theme policy, and any CSP?
-
-## Context
-
-- [Research Appica's embedded-WebUI constraints](02-research-appica-embedded-webui.md)
+How should Go packages, filesystem ownership, SQLite state, synchronization and Distribution services, REST/JSON resources, chi serving, and the embedded WebUI application be separated so CLI and WebUI share one reliable core—including alignment of the Vite asset base, client-router basename, chi mount and SPA fallback, REST prefix, theme policy, and any CSP?
 
 ## Answer
 
@@ -33,7 +29,7 @@ internal/distribution   desired set, inspection, plan, reconciliation, and adopt
 internal/state          SQLite persistence and migrations
 internal/cli            Cobra adapter
 internal/httpapi        REST/JSON and chi routing
-internal/webui          Appica SPA source, embedded build output, and static handler
+internal/webui          WebUI SPA source, embedded build output, and static handler
 ```
 
 `internal/domain` is deliberately small: it contains only glossary concepts shared across capabilities and has no SQL, JSON, HTTP, or filesystem dependencies. Capability-specific observations, plans, diffs, and request/result types stay with their owning package. `app` composes concrete implementations and coordinates cross-capability work but does not absorb the synchronization or Distribution rules.
@@ -83,7 +79,7 @@ Initialization has a separate narrow boundary so normal application methods neve
 
 `sync` owns three-way status evaluation, Source observation inputs, diff generation, safe-update planning, conflict actions, journal-aware replacement, and rollback semantics. `distribution` owns desired-set expansion, coherent inspection, no-overwrite plans, Managed Link proof, adoption, durable link intents, and reconciliation outcomes. `skillstore` provides the lower-level safe tree operations used by synchronization; neither adapter duplicates these rules.
 
-All operations are synchronous. CLI and REST wait for the same application call and receive its complete result. Request cancellation is honored before commit; once an operation enters its non-interruptible commit phase, it completes or leaves a deterministic recovery intent. The WebUI shows an Appica loading/progress state. The MVP has no job table, poll API, SSE, WebSocket, or background worker. Batch operations return every item outcome and a summary after completion.
+All operations are synchronous. CLI and REST wait for the same application call and receive its complete result. Request cancellation is honored before commit; once an operation enters its non-interruptible commit phase, it completes or leaves a deterministic recovery intent. The WebUI shows a loading/progress state. The MVP has no job table, poll API, SSE, WebSocket, or background worker. Batch operations return every item outcome and a summary after completion.
 
 ### REST/JSON boundary
 
@@ -115,7 +111,7 @@ JSON fields and enum values use `snake_case`; timestamps use UTC RFC3339. A sing
 
 HTTP status codes distinguish malformed input, missing resources, state conflicts, and unexpected failures. Once a batch request is valid and begins processing, it returns HTTP 200 with per-item outcomes rather than `207 Multi-Status`; top-level 4xx/5xx responses mean the request itself could not run. CLI `--json` preserves the same result fields and error codes without copying the HTTP envelope.
 
-### HTTP and embedded Appica application
+### HTTP and embedded WebUI application
 
 The production URL topology is fixed rather than runtime-configurable:
 
@@ -129,13 +125,13 @@ Vite assets:           /assets/*
 
 This preserves `/setup`, `/skills`, `/sources/...`, `/groups/...`, and `/targets/...` as readable History API routes. chi registers `/api/v1/*` before the UI handler; an unknown API route always receives a JSON 404. The UI handler first serves an exact embedded file. Remaining valid `GET`/`HEAD` client routes fall back to `index.html`. Missing `/assets/*` paths and missing paths with file extensions return 404 rather than receiving the SPA shell.
 
-The WebUI is a React 19 + Tailwind v4 Vite SPA using Appica exclusively. It imports `@appica/ui-react/styles.css`, registers the pinned Appica `dist` path with Tailwind `@source`, uses component subpath imports, composes navigation onto the chosen router, and wraps the root in Appica `ThemeProvider`. It uses Appica's default tokens and system fonts; no second UI kit or custom brand-theme layer is added.
+The WebUI is a React 19 + Tailwind v4 Vite SPA using vendored Tone UI (`TN-BRAND-111`) primitives and tokens (`src/styles/tone.css` and `src/styles/tone-tailwind.css`), composed onto the chosen router and wrapped in `ThemeProvider` and `ToneMotionRoot`. It uses semantic `--tone-*` tokens and system fonts (`data-tone-font="system"`); no second UI kit or external runtime requests are allowed.
 
 Vite source and build output live under `internal/webui/`, with production output at `internal/webui/dist`. `//go:embed all:dist` places that compiled `index.html` and hashed assets into the Go executable. Production builds run the frontend build before `go build`; running `skillctl ui` requires no Node installation. Development uses a separate Vite process that proxies `/api/v1` to chi; Go does not implement a development proxy or hot reload. Whether generated `dist` is committed and the exact release command remain part of packaging acceptance.
 
-Theme policy is `light`, `dark`, and `system`, defaulting to `system`. Appica owns persistence in browser `localStorage`; theme state does not enter SQLite or REST. Reduced-motion behavior follows the platform and Appica.
+Theme policy is `light`, `dark`, and `system`, defaulting to `system`. Theme preference persists in browser `localStorage`; theme state does not enter SQLite or REST. Reduced-motion behavior follows the platform and Tone UI.
 
-The production chi handler sends this CSP, intentionally allowing Appica's documented inline theme script and component inline styles rather than adding dynamic nonce injection:
+The production chi handler sends this CSP, intentionally allowing the inline theme script and component inline styles rather than adding dynamic nonce injection:
 
 ```text
 default-src 'self';
