@@ -30,7 +30,7 @@ export interface BoundSyncSummary {
 }
 
 // summarizeBoundSync describes the last observed relationship of the Skills
-// bound to one Source. A Source rescan does not re-evaluate these, so the
+// bound to one Source. A Source check does not re-evaluate these, so the
 // reported time is the oldest evaluation among them: the summary is only as
 // fresh as its stalest member, and one never-evaluated Skill leaves it
 // undefined rather than borrowing a sibling's timestamp.

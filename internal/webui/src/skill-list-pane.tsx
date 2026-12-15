@@ -1,105 +1,83 @@
-import { useEffect, useState, useRef } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Badge } from '@appica/ui-react/badge'
-import { ListPageSkeleton } from './list-page-skeleton'
-import { Unlink } from '@appica/icons-react'
-import { fetchSkills } from './skill-api'
-import { StatusLabel } from './status-label'
+import { useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneScrollArea } from '@/components/ui/scroll-area'
 import type { Skill } from './skill-api'
 import { SyncStatusBadge } from './sync-status'
 import { SkillIdentity } from './skill-identity'
 import { useLocale } from './locale-context'
+import { EmptyState, PageSkeleton, SearchInput } from './page-parts'
+import { resourcePath } from './api'
 
-export function SkillListPane({ refreshCounter = 0 }: { refreshCounter?: number }) {
+export function SkillListPane({ skills, error }: { skills: Skill[] | null; error: unknown | null }) {
   const { slug } = useParams()
+  // Moving between Skills keeps the way back to the filtered Skills list.
+  const { state } = useLocation()
   const { t, getErrorMessage } = useLocale()
-  const [skills, setSkills] = useState<Skill[] | null>(null)
-  const [error, setError] = useState<unknown | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  const inflight = useRef<AbortController | null>(null)
-
-  useEffect(() => {
-    inflight.current?.abort()
-    const controller = new AbortController()
-    inflight.current = controller
-    setLoading(true)
-    setError(null)
-    fetchSkills(controller.signal)
-      .then((data) => {
-        if (inflight.current === controller) setSkills(data)
-      })
-      .catch((err: unknown) => {
-        if (typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError') return
-        if (inflight.current === controller) setError(err)
-      })
-      .finally(() => {
-        if (inflight.current === controller) setLoading(false)
-      })
-    return () => {
-      const active = inflight.current
-      inflight.current = null
-      active?.abort()
-    }
-  }, [refreshCounter])
+  const [query, setQuery] = useState('')
+  const needle = query.trim().toLowerCase()
+  const visible = (skills ?? []).filter(
+    (s) => !needle || s.name.toLowerCase().includes(needle) || s.slug.toLowerCase().includes(needle),
+  )
 
   return (
-    <nav aria-label={t('ariaSkillList')} className="rounded-xl border border-border bg-background p-4">
-      <h2 className="mb-3 text-sm font-semibold text-foreground-strong">{t('skillsTitle')}</h2>
+    // A flat side column divided from the detail by one hairline, so the
+    // detail's own sections never sit inside a second frame.
+    <nav aria-label={t('ariaSkillList')} className="space-y-3 border-r border-[var(--tone-border)] pr-4">
+      <h2 className="text-[length:var(--tone-text-caption)] font-semibold text-[var(--tone-ink)]">{t('skillsTitle')}</h2>
 
       {error !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertCouldNotLoadSkills')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(error)}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertCouldNotLoadSkills')}>
+          {getErrorMessage(error)}
+        </ToneCallout>
       )}
 
-      {loading && skills === null ? (
-        <ListPageSkeleton label={t('ariaLoadingSkills')} />
-      ) : skills === null ? null : skills.length === 0 ? (
-        <div className="space-y-2">
-          <p className="text-sm text-foreground-muted">{t('emptySkillsListPane')}</p>
-          <Link
-            to="/sources"
-            className="text-sm font-medium underline decoration-border underline-offset-2 hover:decoration-foreground"
-          >
-            {t('linkImportFromSource')}
-          </Link>
-        </div>
+      {skills === null ? (
+        error === null && <PageSkeleton label={t('ariaLoadingSkills')} />
+      ) : skills.length === 0 ? (
+        <EmptyState title={t('emptySkillsIndexTitle')} action={{ to: '/sources', label: t('linkGoToSources') }} />
       ) : (
-        <ul className="space-y-1">
-          {skills.map((s) => {
-            const selected = s.slug === slug
-            return (
-              <li key={s.id} className="min-w-0">
-                <Link
-                  to={`/skills/${encodeURIComponent(s.slug)}`}
-                  aria-current={selected ? 'page' : undefined}
-                  className={`block min-w-0 rounded-lg px-3 py-2 hover:bg-foreground/5 ${
-                    selected ? 'bg-foreground/10' : ''
-                  }`}
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <SkillIdentity name={s.name} slug={s.slug} />
-                    {s.binding ? (
-                      <Badge variant="soft" className="shrink-0 text-xs">
-                        {s.binding.source_name}
-                      </Badge>
-                    ) : (
-                      <StatusLabel icon={Unlink} tone="muted">
-                        {t('badgeUnbound')}
-                      </StatusLabel>
-                    )}
-                  </span>
-                  <span className="mt-0.5 flex justify-end">
-                    <SyncStatusBadge status={s.sync_status} />
-                  </span>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
+        <>
+          <SearchInput value={query} onChange={setQuery} placeholder={t('phFilterSkillList')} label={t('ariaFilterSkillList')} />
+          {visible.length === 0 ? (
+            <EmptyState title={t('emptySkillsSearch')} />
+          ) : (
+            <ToneScrollArea viewportClassName="max-h-[calc(100dvh-18rem)]">
+              <ul className="w-full space-y-0.5 pr-2.5">
+                {visible.map((s) => {
+                  const active = /^[+-]?\d+$/.test(slug ?? '') ? Number(slug) === s.id : s.slug === slug
+                  return (
+                    <li key={s.id} className="min-w-0">
+                      <Link
+                        to={resourcePath('/skills', s.id, s.slug)}
+                        state={state}
+                        aria-current={active ? 'page' : undefined}
+                        className={`tone-focus flex w-full min-w-0 items-center justify-between gap-3 rounded-[var(--tone-radius-md)] px-2.5 py-2 text-[length:var(--tone-text-caption)] transition-colors duration-[var(--tone-dur-micro)] ${
+                          active ? 'bg-[var(--tone-bg-selected)]' : 'hover:bg-[var(--tone-bg-hover)]'
+                        }`}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <SkillIdentity name={s.name} slug={s.slug} />
+                          {s.binding && (
+                            <span
+                              title={s.binding.source_name}
+                              className="mt-0.5 block truncate text-[length:var(--tone-text-xs)] text-[var(--tone-ink-muted)]"
+                            >
+                              {s.binding.source_name}
+                            </span>
+                          )}
+                        </span>
+                        <span className="shrink-0">
+                          <SyncStatusBadge status={s.sync_status} />
+                        </span>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </ToneScrollArea>
+          )}
+        </>
       )}
     </nav>
   )

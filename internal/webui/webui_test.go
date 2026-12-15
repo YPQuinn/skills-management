@@ -165,3 +165,51 @@ func TestBodyIsShellNotFileListing(t *testing.T) {
 		t.Fatal("directory request leaked a file listing")
 	}
 }
+
+func TestCacheControlAndNotModified(t *testing.T) {
+	// Root HTML and SPA deep links get no-cache and support 304 via Last-Modified.
+	rec := request(t, "GET", "/")
+	if got := rec.Header().Get("Cache-Control"); got != "no-cache" {
+		t.Fatalf("GET / Cache-Control: got %q, want no-cache", got)
+	}
+	lm := rec.Header().Get("Last-Modified")
+	if lm == "" {
+		t.Fatal("GET / missing Last-Modified header")
+	}
+	req304 := httptest.NewRequest("GET", "/skills/alpha", nil)
+	req304.Header.Set("If-Modified-Since", lm)
+	rec304 := httptest.NewRecorder()
+	Handler(rec304, req304)
+	if rec304.Code != http.StatusNotModified {
+		t.Fatalf("SPA deep link If-Modified-Since: got %d, want 304", rec304.Code)
+	}
+	if rec304.Body.Len() != 0 {
+		t.Fatalf("304 returned body (%d bytes)", rec304.Body.Len())
+	}
+	if got := rec304.Header().Get("Cache-Control"); got != "no-cache" {
+		t.Fatalf("304 SPA Cache-Control: got %q, want no-cache", got)
+	}
+
+	// Hashed asset under assets/ gets immutable long-lived Cache-Control and 304.
+	html := rec.Body.String()
+	start := strings.Index(html, `src="`)
+	if start < 0 {
+		t.Fatal("index.html has no script src")
+	}
+	asset := html[start+len(`src="`) : strings.Index(html[start+len(`src="`):], `"`)+start+len(`src="`)]
+	assetRec := request(t, "GET", asset)
+	if got := assetRec.Header().Get("Cache-Control"); got != "public, max-age=31536000, immutable" {
+		t.Fatalf("GET %s Cache-Control: got %q", asset, got)
+	}
+	assetLM := assetRec.Header().Get("Last-Modified")
+	assetReq304 := httptest.NewRequest("GET", asset, nil)
+	assetReq304.Header.Set("If-Modified-Since", assetLM)
+	assetRec304 := httptest.NewRecorder()
+	Handler(assetRec304, assetReq304)
+	if assetRec304.Code != http.StatusNotModified {
+		t.Fatalf("GET %s If-Modified-Since: got %d, want 304", asset, assetRec304.Code)
+	}
+	if got := assetRec304.Header().Get("Cache-Control"); got != "public, max-age=31536000, immutable" {
+		t.Fatalf("304 asset Cache-Control: got %q", got)
+	}
+}

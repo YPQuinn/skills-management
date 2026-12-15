@@ -2,10 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { TooltipProvider } from '@appica/ui-react/tooltip'
-import { ToastProvider, Toaster } from '@appica/ui-react/toast'
-import { NotifySuccessBridge } from './notify-success'
-import { useSourceSync, SourceSyncButton, SourceSyncStatus } from './source-sync'
+import { ToneTooltipProvider } from '@/components/ui/tooltip'
+import { ToneToaster } from '@/components/ui/toaster'
+import { NotifySuccessBridge } from './notify-success-bridge'
+import { SourceSyncButton, SourceSyncStatus } from './source-sync'
+import { useSourceSync } from './use-source-sync'
 import { summarizeBoundSync } from './source-sync-summary'
 import { mockResponse } from './source-fixtures'
 import { skillAlpha } from './skill-fixtures'
@@ -33,14 +34,12 @@ function SyncPieces({ boundSkills, onSynced }: { boundSkills: Skill[]; onSynced?
 
 function SourceSyncSection(props: { boundSkills: Skill[]; onSynced?: () => void }) {
   return (
-    <TooltipProvider delay={0}>
-      <ToastProvider>
-        <NotifySuccessBridge>
-          <SyncPieces {...props} />
-        </NotifySuccessBridge>
-        <Toaster />
-      </ToastProvider>
-    </TooltipProvider>
+    <ToneTooltipProvider delay={0}>
+      <NotifySuccessBridge>
+        <SyncPieces {...props} />
+      </NotifySuccessBridge>
+      <ToneToaster />
+    </ToneTooltipProvider>
   )
 }
 

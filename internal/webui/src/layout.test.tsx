@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { ThemeProvider } from '@appica/ui-react/providers/theme-provider'
-import { BackgroundPattern } from '@appica/ui-react/background-pattern'
+import { ThemeProvider } from './theme-provider'
 import { Layout } from './layout'
 import { LocaleProvider } from './locale-provider'
 
@@ -20,10 +19,6 @@ window.matchMedia =
       },
     }
   }
-
-vi.mock('@appica/ui-react/background-pattern', () => ({
-  BackgroundPattern: vi.fn((props: any) => <div>{props.children}</div>),
-}))
 
 function renderLayout() {
   return render(
@@ -49,26 +44,17 @@ describe('Layout background pattern', () => {
     vi.unstubAllGlobals()
   })
 
-  it('wraps the content panel in the Appica dots pattern with top/side borders and no spotlight', () => {
-    renderLayout()
+  it('sets the page on the plain Tone canvas without a dotted pattern or framed panel', () => {
+    const { container } = renderLayout()
 
-    const props = vi.mocked(BackgroundPattern).mock.calls[0][0]
-    expect(props.variant).toBe('dots')
-    // The spotlight brightens its dot layer behind page text, which drops muted
-    // labels such as the inactive tab below the AA contrast threshold.
-    expect(props.spotlight).toBeUndefined()
-    const classes = (props.className ?? '').split(/\s+/)
-    expect(classes).toContain('mx-4')
-    expect(classes).toContain('md:mx-6')
-    expect(classes).toContain('flex-1')
-    expect(classes).toContain('flex-col')
-    expect(classes).not.toContain('overflow-hidden')
-    expect(classes).toContain('rounded-t-[2rem]')
-    expect(classes).toContain('border-x')
-    expect(classes).toContain('border-t')
-    expect(classes).toContain('border-border')
-    expect(classes).not.toContain('border-b')
-    expect(classes).not.toContain('border')
+    const shell = container.firstElementChild as HTMLElement
+    expect(shell.className.split(/\s+/)).toContain('bg-[var(--tone-bg)]')
+    expect(container.querySelector('[data-slot="background-pattern"]')).toBeNull()
+    expect(screen.queryByTestId('sticky-frame')).toBeNull()
+
+    const main = screen.getByRole('main')
+    expect(main.textContent).toBe('Skills')
+    expect(main.className).not.toMatch(/\bborder\b/)
   })
 
   it('renders the Skill Manager mark next to the product name', () => {
@@ -87,8 +73,11 @@ describe('Layout background pattern', () => {
     for (const label of ['Skills', 'Sources', 'Groups', 'Targets']) {
       const link = screen.getByRole('link', { name: label })
       expect(link).toBeTruthy()
-      expect(link.querySelector('svg[data-icon="start"]')).toBeTruthy()
+      expect(link.querySelector('svg[aria-hidden="true"]')).toBeTruthy()
     }
+    // Only the current section is marked as the current page.
+    expect(screen.getByRole('link', { name: 'Skills' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Sources' }).hasAttribute('aria-current')).toBe(false)
   })
 
   it('links to this project through the GitHub Stars button', () => {
@@ -104,7 +93,7 @@ describe('Layout background pattern', () => {
     renderLayout()
 
     const nav = screen.getByRole('navigation', { name: 'Main navigation' })
-    const list = nav.querySelector('[data-slot="navigation-list"]')
+    const list = nav.querySelector('ul')
     expect(list).toBeTruthy()
     const classes = (list?.className ?? '').split(/\s+/)
     expect(classes).toContain('max-md:overflow-x-auto')
@@ -114,33 +103,17 @@ describe('Layout background pattern', () => {
     expect(classes).not.toContain('overflow-x-auto')
   })
 
-  it('renders a sticky shell wrapping the translucent header and visual frame layer', () => {
+  it('keeps the header as the only sticky glass bar', () => {
     renderLayout()
 
-    const shell = screen.getByTestId('sticky-shell')
-    const shellClasses = shell.className.split(/\s+/)
-    expect(shellClasses).toContain('sticky')
-    expect(shellClasses).toContain('top-0')
-    expect(shellClasses).toContain('z-20')
-
     const header = screen.getByRole('banner')
-    expect(shell.contains(header)).toBe(true)
     const headerClasses = header.className.split(/\s+/)
-    expect(headerClasses).toContain('bg-background/75')
-    expect(headerClasses).toContain('backdrop-blur-lg')
-    expect(headerClasses).not.toContain('border-b')
-
-    const frame = screen.getByTestId('sticky-frame')
-    expect(shell.contains(frame)).toBe(true)
-    expect(frame.getAttribute('aria-hidden')).toBe('true')
-    const frameClasses = frame.className.split(/\s+/)
-    expect(frameClasses).toContain('pointer-events-none')
-    expect(frameClasses).toContain('h-12')
-    expect(frameClasses).toContain('-mb-12')
-    expect(frameClasses).toContain('rounded-t-[2rem]')
-    expect(frameClasses).toContain('border-x')
-    expect(frameClasses).toContain('border-t')
-    expect(frameClasses).toContain('border-border')
-    expect(frameClasses).not.toContain('border-b')
+    expect(headerClasses).toContain('sticky')
+    expect(headerClasses).toContain('top-0')
+    expect(headerClasses).toContain('z-20')
+    expect(headerClasses).toContain('tone-glass-bar')
+    expect(headerClasses).toContain('border-b')
+    expect(header.contains(screen.getByRole('navigation', { name: 'Main navigation' }))).toBe(true)
+    expect(screen.getByRole('main').closest('.tone-glass-bar')).toBeNull()
   })
 })

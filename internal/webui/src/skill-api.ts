@@ -1,7 +1,8 @@
 // Skill REST/JSON boundary: resource shapes returned by /api/v1/skills
 // and /api/v1/skills/import. The REST adapter owns snake_case field names.
-import { ApiError, type DictionaryKey } from './locale-dictionary'
+import { requestJSON } from './api'
 import type { LastSync } from './sync-api'
+import type { SyncActionName } from './sync-action-policy'
 
 export interface SkillBinding {
   source_id: number
@@ -27,6 +28,7 @@ export interface Skill {
   sync_checked_at?: string
   last_sync?: LastSync
   has_previous_snapshot: boolean
+  actions: SyncActionName[]
 }
 
 export interface SkillListResponse {
@@ -112,50 +114,17 @@ export interface ImportResponse {
   summary: ImportSummary
 }
 
-interface ErrorEnvelope {
-  error?: { message?: string; code?: string }
-}
-
-export async function responseError(
-  res: Response,
-  fallbackKey: DictionaryKey,
-  params?: Record<string, string | number>,
-): Promise<ApiError> {
-  let serverMessage: string | undefined
-  try {
-    const data = (await res.json()) as ErrorEnvelope
-    if (data?.error?.message) {
-      serverMessage = data.error.message
-    }
-  } catch {}
-  return new ApiError(serverMessage, fallbackKey, params || { status: res.status })
-}
-
 export function fetchSkills(signal?: AbortSignal): Promise<Skill[]> {
-  return fetch('/api/v1/skills', { signal })
-    .then(async (res) => {
-      if (!res.ok) throw await responseError(res, 'errServerResponded', { status: res.status })
-      return (await res.json()) as SkillListResponse
-    })
-    .then((data) => data.items || [])
+  return requestJSON<SkillListResponse>('/api/v1/skills', { signal }).then((data) => data.items || [])
 }
 
+// The route resolves either the numeric id or the URL-encoded slug.
 export function fetchSkill(idOrSlug: string | number, signal?: AbortSignal): Promise<Skill> {
-  return fetchSkills(signal).then(async (skills) => {
-    const found = skills.find((s) => s.slug === String(idOrSlug) || s.id === Number(idOrSlug))
-    if (!found) throw new ApiError(undefined, 'errSkillNotFound')
-
-    const res = await fetch(`/api/v1/skills/${found.id}`, { signal })
-    if (!res.ok) throw await responseError(res, 'errServerResponded', { status: res.status })
-    return (await res.json()) as Skill
-  })
+  return requestJSON(`/api/v1/skills/${encodeURIComponent(String(idOrSlug))}`, { signal }, 'errSkillNotFound')
 }
 
 export function fetchSkillContent(id: number, signal?: AbortSignal): Promise<SkillContent> {
-  return fetch(`/api/v1/skills/${id}/content`, { signal }).then(async (res) => {
-    if (!res.ok) throw await responseError(res, 'errLoadingSkillContentFailed')
-    return (await res.json()) as SkillContent
-  })
+  return requestJSON(`/api/v1/skills/${id}/content`, { signal }, 'errLoadingSkillContentFailed')
 }
 
 export function setSkillModelInvocationDisabled(
@@ -163,25 +132,13 @@ export function setSkillModelInvocationDisabled(
   disabled: boolean,
   signal?: AbortSignal,
 ): Promise<SkillContent> {
-  return fetch(`/api/v1/skills/${id}/model-invocation`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ disabled }),
-    signal,
-  }).then(async (res) => {
-    if (!res.ok) throw await responseError(res, 'errUpdatingSkillFailed')
-    return (await res.json()) as SkillContent
-  })
+  return requestJSON(
+    `/api/v1/skills/${id}/model-invocation`,
+    { method: 'PUT', body: { disabled }, signal },
+    'errUpdatingSkillFailed',
+  )
 }
 
 export function importSkills(body: ImportRequest, signal?: AbortSignal): Promise<ImportResponse> {
-  return fetch('/api/v1/skills/import', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal,
-  }).then(async (res) => {
-    if (!res.ok) throw await responseError(res, 'errImportingSkillsFailed')
-    return (await res.json()) as ImportResponse
-  })
+  return requestJSON('/api/v1/skills/import', { method: 'POST', body, signal }, 'errImportingSkillsFailed')
 }

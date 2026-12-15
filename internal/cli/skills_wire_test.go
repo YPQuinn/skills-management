@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -94,9 +95,10 @@ func TestSkillImportJSONWireContract(t *testing.T) {
 	if out, err := runCmd(t, NewSourceAddCmd(bm), rival, "--name", "rival"); err != nil {
 		t.Fatalf("source add rival: %v\n%s", err, out)
 	}
-	out, err = runCmd(t, NewSkillImportCmd(bm), "--source", "rival", "--path", "skills/alpha", "--json")
-	if err != nil {
-		t.Fatalf("conflict import --json: %v\n%s", err, out)
+	out, err = runCmd(t, silentCmd(NewSkillImportCmd(bm)), "--source", "rival", "--path", "skills/alpha", "--json")
+	var pf partialFailure
+	if err == nil || !errors.As(err, &pf) || ExitCode(err) != 1 {
+		t.Fatalf("conflict import --json must exit 1 partially: %v\n%s", err, out)
 	}
 	citem := rawCLIJSON(t, out)["items"].([]any)[0].(map[string]any)
 	requireWireKeys(t, citem, "status", "relative_dir", "requested_slug", "slug", "skill_id", "replaces")
@@ -117,9 +119,9 @@ func TestSkillImportJSONWireContract(t *testing.T) {
 	if out, err := runCmd(t, NewSourceAddCmd(bm), weird, "--name", "weird-src"); err != nil {
 		t.Fatalf("source add weird: %v\n%s", err, out)
 	}
-	out, err = runCmd(t, NewSkillImportCmd(bm), "--source", "weird-src", "--path", "skills/weird", "--json")
-	if err != nil {
-		t.Fatalf("failed import --json: %v\n%s", err, out)
+	out, err = runCmd(t, silentCmd(NewSkillImportCmd(bm)), "--source", "weird-src", "--path", "skills/weird", "--json")
+	if err == nil || !errors.As(err, &pf) || ExitCode(err) != 1 {
+		t.Fatalf("failed import --json must exit 1 partially: %v\n%s", err, out)
 	}
 	fitem := rawCLIJSON(t, out)["items"].([]any)[0].(map[string]any)
 	requireWireKeys(t, fitem, "status", "relative_dir", "code", "message")

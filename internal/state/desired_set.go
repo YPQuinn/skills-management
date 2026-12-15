@@ -69,63 +69,41 @@ func ExpandDesiredSet(db *sql.DB, targetID int64) ([]DesiredSkill, error) {
 	}
 	rows.Close()
 
-	groupRows, err := db.Query(`SELECT a.id, g.id, g.name
-		FROM assignments a JOIN groups g ON g.id = a.group_id
-		WHERE a.target_id = ? AND a.kind = 'group'`, targetID)
+	memberRows, err := db.Query(`SELECT a.id, g.id, g.name, s.id, s.slug, s.name, s.description, s.store_digest, s.baseline_digest, s.created_at, s.updated_at
+		FROM assignments a
+		JOIN groups g ON g.id = a.group_id
+		JOIN group_members gm ON gm.group_id = g.id
+		JOIN skills s ON s.id = gm.skill_id
+		WHERE a.target_id = ? AND a.kind = 'group'
+		ORDER BY a.id, s.id`, targetID)
 	if err != nil {
 		return nil, err
 	}
-	type groupAssignment struct {
-		assignmentID int64
-		groupID      int64
-		groupName    string
-	}
-	var groupAssignments []groupAssignment
-	for groupRows.Next() {
-		var ga groupAssignment
-		if err := groupRows.Scan(&ga.assignmentID, &ga.groupID, &ga.groupName); err != nil {
-			groupRows.Close()
-			return nil, err
-		}
-		groupAssignments = append(groupAssignments, ga)
-	}
-	if err := groupRows.Err(); err != nil {
-		groupRows.Close()
-		return nil, err
-	}
-	groupRows.Close()
-
-	for _, ga := range groupAssignments {
-		memberRows, err := db.Query(`SELECT s.id, s.slug, s.name, s.description, s.store_digest, s.baseline_digest, s.created_at, s.updated_at
-			FROM group_members gm JOIN skills s ON s.id = gm.skill_id
-			WHERE gm.group_id = ?`, ga.groupID)
-		if err != nil {
-			return nil, err
-		}
-		for memberRows.Next() {
-			var s Skill
-			var createdAt, updatedAt string
-			if err := memberRows.Scan(&s.ID, &s.Slug, &s.Name, &s.Description, &s.StoreDigest, &s.BaselineDigest,
-				&createdAt, &updatedAt); err != nil {
-				memberRows.Close()
-				return nil, err
-			}
-			if s.CreatedAt, err = time.Parse(time.RFC3339Nano, createdAt); err != nil {
-				memberRows.Close()
-				return nil, err
-			}
-			if s.UpdatedAt, err = time.Parse(time.RFC3339Nano, updatedAt); err != nil {
-				memberRows.Close()
-				return nil, err
-			}
-			add(s, DesireReason{AssignmentID: ga.assignmentID, Kind: "group", GroupID: ga.groupID, GroupName: ga.groupName})
-		}
-		if err := memberRows.Err(); err != nil {
+	for memberRows.Next() {
+		var assignmentID, groupID int64
+		var groupName string
+		var s Skill
+		var createdAt, updatedAt string
+		if err := memberRows.Scan(&assignmentID, &groupID, &groupName, &s.ID, &s.Slug, &s.Name, &s.Description, &s.StoreDigest, &s.BaselineDigest,
+			&createdAt, &updatedAt); err != nil {
 			memberRows.Close()
 			return nil, err
 		}
-		memberRows.Close()
+		if s.CreatedAt, err = time.Parse(time.RFC3339Nano, createdAt); err != nil {
+			memberRows.Close()
+			return nil, err
+		}
+		if s.UpdatedAt, err = time.Parse(time.RFC3339Nano, updatedAt); err != nil {
+			memberRows.Close()
+			return nil, err
+		}
+		add(s, DesireReason{AssignmentID: assignmentID, Kind: "group", GroupID: groupID, GroupName: groupName})
 	}
+	if err := memberRows.Err(); err != nil {
+		memberRows.Close()
+		return nil, err
+	}
+	memberRows.Close()
 
 	out := make([]DesiredSkill, 0, len(set))
 	for _, d := range set {

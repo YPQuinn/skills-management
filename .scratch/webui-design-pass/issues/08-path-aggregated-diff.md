@@ -12,7 +12,7 @@ Aggregate the three comparisons into one row per path with Upstream / Store chip
 
 - Current UI repeats the same file under Baseline→Source, Baseline→Store, and Source→Store. `Source→Store` + `added` on the other side reads as “deleted” for an upstream-only file.
 - One list keyed by path. Chips: upstream added/removed/changed/unchanged and store added/removed/changed/unchanged, derived from the three comparisons.
-- Expand a path (Appica Accordion) to show the relevant unified diffs, labeled in result language, not “Baseline → Source”.
+- Expand a path (Accordion) to show the relevant unified diffs, labeled in result language, not “Baseline → Source”.
 - If every comparison is empty, one line: no differences. Drop the three identical empty cards.
 - Update `skill-sync-diff.test.tsx`.
 

@@ -119,10 +119,10 @@ type Source struct {
 
 	Available             bool       `json:"available"`
 	LastError             string     `json:"last_error,omitempty"`
-	LastCheckStartedAt    *time.Time `json:"last_check_started_at"`
-	LastCheckedAt         *time.Time `json:"last_checked_at"`
+	LastCheckStartedAt    *time.Time `json:"last_check_started_at,omitempty"`
+	LastCheckedAt         *time.Time `json:"last_checked_at,omitempty"`
 	LastCheckResult       string     `json:"last_check_result,omitempty"`
-	LastSuccessfulCheckAt *time.Time `json:"last_successful_check_at"`
+	LastSuccessfulCheckAt *time.Time `json:"last_successful_check_at,omitempty"`
 	LastCommit            string     `json:"last_commit,omitempty"`
 	LastInventoryDigest   string     `json:"last_inventory_digest,omitempty"`
 	Entries               []Entry    `json:"inventory"`
@@ -137,10 +137,10 @@ type Summary struct {
 	Available             bool       `json:"available"`
 	Stale                 bool       `json:"stale"`
 	LastError             string     `json:"last_error,omitempty"`
-	LastCheckStartedAt    *time.Time `json:"last_check_started_at"`
-	LastCheckedAt         *time.Time `json:"last_checked_at"`
+	LastCheckStartedAt    *time.Time `json:"last_check_started_at,omitempty"`
+	LastCheckedAt         *time.Time `json:"last_checked_at,omitempty"`
 	LastCheckResult       string     `json:"last_check_result,omitempty"`
-	LastSuccessfulCheckAt *time.Time `json:"last_successful_check_at"`
+	LastSuccessfulCheckAt *time.Time `json:"last_successful_check_at,omitempty"`
 	LastCommit            string     `json:"last_commit,omitempty"`
 	LastInventoryDigest   string     `json:"last_inventory_digest,omitempty"`
 	EntryCount            int        `json:"entry_count"`

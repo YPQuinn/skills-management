@@ -37,6 +37,7 @@ export const conflictSkill: Skill = {
   sync_stale: false,
   sync_checked_at: '2026-08-11T11:00:00Z',
   has_previous_snapshot: true,
+  actions: ['check', 'keep_store', 'accept_source', 'rollback'],
   binding: {
     source_id: 7,
     source_name: 'upstream',
@@ -138,15 +139,9 @@ const conflictSkillContent: SkillContent = {
 export function defaultHandler(url: string, init?: RequestInit): Response {
   const urlStr = String(url)
   if (urlStr === '/api/v1/skills') return mockResponse({ items: [conflictSkill], total: 1 })
-  if (urlStr === '/api/v1/skills/103') return mockResponse(conflictSkill)
+  if (urlStr === '/api/v1/skills/103' || urlStr === '/api/v1/skills/conflict-skill') return mockResponse(conflictSkill)
   if (urlStr === '/api/v1/skills/103/content') return mockResponse(conflictSkillContent)
   if (urlStr === '/api/v1/skills/103/diff') return mockResponse(diffResult)
-  if (urlStr === '/api/v1/skills/103/diff?path=SKILL.md') {
-    return mockResponse({
-      ...diffResult,
-      comparisons: diffResult.comparisons.map((c) => ({ ...c, entries: [] })),
-    })
-  }
   if (init?.method === 'POST' && urlStr === '/api/v1/skills/103/check') {
     return mockResponse({ ...conflictSkill, sync_checked_at: '2026-08-11T12:00:00Z' })
   }

@@ -104,6 +104,51 @@ func GetAssignmentByID(db *sql.DB, id int64) (*AssignmentDetail, error) {
 	return &d, nil
 }
 
+// InsertAssignmentsBatch persists multiple Assignments for one Target
+// idempotently in a single transaction.
+func InsertAssignmentsBatch(db *sql.DB, targetID int64, kind string, subjectIDs []int64, now time.Time) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	ts := timeToSQL(&now)
+	for _, subjectID := range subjectIDs {
+		var skillID, groupID int64
+		if kind == "group" {
+			groupID = subjectID
+		} else {
+			skillID = subjectID
+		}
+		if _, err := tx.Exec(`INSERT OR IGNORE INTO assignments (target_id, kind, skill_id, group_id, created_at)
+			VALUES (?, ?, ?, ?, ?)`, targetID, kind, nullableID(skillID), nullableID(groupID), ts); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// DeleteAssignmentsByIDs removes multiple Assignments belonging to one Target
+// in a single transaction. Every given id must exist on targetID or the whole
+// batch rolls back with sql.ErrNoRows.
+func DeleteAssignmentsByIDs(db *sql.DB, targetID int64, ids []int64) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, id := range ids {
+		res, err := tx.Exec(`DELETE FROM assignments WHERE id = ? AND target_id = ?`, id, targetID)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return sql.ErrNoRows
+		}
+	}
+	return tx.Commit()
+}
+
 // DeleteAssignment removes one Assignment by id; deleting a row that does
 // not exist reports sql.ErrNoRows.
 func DeleteAssignment(db *sql.DB, id int64) error {

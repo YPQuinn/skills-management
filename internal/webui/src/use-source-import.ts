@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { importSkills } from './skill-api'
+import { isAbortError } from './api'
 import type { SourceDetail } from './source-api'
 import type { ImportResponse, ImportItemResult, ImportSummary, ImportSelector } from './skill-api'
 
-function isAbortError(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError'
-}
 
 function recomputeSummary(items: ImportItemResult[]): ImportSummary {
   const summary: ImportSummary = {

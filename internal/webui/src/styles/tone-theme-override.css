@@ -1,0 +1,195 @@
+/* Tone UI · OKLCH Theme Override (accent=#1d1d1f, canvas=slate, font=system, family=apple) */
+@layer tone.tokens {
+@media screen {
+  :root {
+    --tone-bg: #fbfcfe;
+    --tone-canvas-base: #fbfcfe;
+    --tone-bg-stage: #eff3f8;
+    --tone-bg-recessed: #eff3f8;
+    --tone-bg-sidebar: #f5f8fc;
+    --tone-bg-subtle: #f5f8fc;
+    --tone-bg-surface: #ffffff;
+    --tone-bg-card: #ffffff;
+    --tone-bg-elevated: #ffffff;
+    --tone-bg-popover: #ffffff;
+    --tone-bg-input: #ffffff;
+    --tone-primary: #0f172a;
+    --tone-primary-hover: #1e293b;
+    --tone-ink-on-primary: #fbfcfe;
+    --tone-accent: #1d1d1f;
+    --tone-accent-solid: #1d1d1f;
+    --tone-accent-solid-hover: #333336;
+    --tone-accent-active: #111110;
+    --tone-ink-on-accent: #ffffff;
+    --tone-accent-hover: #333336;
+    --tone-accent-soft: #f3f3f2;
+    --tone-accent-border: #d8d8d3;
+    --tone-control-accent: #1d1d1f;
+    --tone-switch-thumb-checked: #ffffff;
+    --tone-switch-thumb-checked-shadow: 0 1px 3px rgba(26, 26, 23, 0.24), 0 0.5px 1px rgba(26, 26, 23, 0.14), 0 0 0 0.5px rgba(26, 26, 23, 0.08), inset 0 0.5px 0 rgba(255, 255, 255, 0.92);
+    --tone-bg-selected: rgba(29, 29, 31, 0.09);
+    --tone-selection-bg: rgba(29, 29, 31, 0.16);
+    --tone-success: #009e3b;
+    --tone-success-solid: #34c759;
+    --tone-success-solid-hover: #16b749;
+    --tone-success-soft: #e9f9ea;
+    --tone-success-border: #bbe2be;
+    --tone-ink-on-success: #1a1a17;
+    --tone-warning: #cb7600;
+    --tone-warning-solid: #ff9500;
+    --tone-warning-solid-hover: #e98800;
+    --tone-warning-soft: #fff1e5;
+    --tone-warning-border: #f5cdab;
+    --tone-ink-on-warning: #1a1a17;
+    --tone-danger: #ff3b30;
+    --tone-danger-solid: #e10a0d;
+    --tone-danger-solid-hover: #c80006;
+    --tone-danger-soft: #fff0ed;
+    --tone-danger-border: #fdc7be;
+    --tone-ink-on-danger: #ffffff;
+    --tone-info: #007aff;
+    --tone-info-solid: #006fe9;
+    --tone-info-solid-hover: #0061ce;
+    --tone-info-soft: #edf4ff;
+    --tone-info-border: #bdd8ff;
+    --tone-ink-on-info: #ffffff;
+    --tone-ai: #af52de;
+    --tone-ai-solid: #a245d0;
+    --tone-ai-solid-hover: #9233bf;
+    --tone-ai-soft: #f9f0ff;
+    --tone-ai-border: #e4caf5;
+    --tone-ink-on-ai: #ffffff;
+    --tone-chart-4: #1d1d1f;
+    --tone-radius-sm: 6px;
+    --tone-radius-md: 10px;
+    --tone-radius-lg: 16px;
+    --tone-radius-xl: 22px;
+    --tone-radius-pill: 9999px;
+    --tone-corner-shape: superellipse(1.75);
+    --tone-corner-smoothing: 0.65;
+  }
+
+  :root:not([data-tone-glass-clarity]) {
+    --tone-glass-bar-bg: rgba(251, 252, 254, 0.86);
+  }
+
+  .dark, [data-theme="dark"], [data-tn-mode="dark"], [data-tone-mode="dark"] {
+    --tone-bg: #0d1117;
+    --tone-canvas-base: #0d1117;
+    --tone-bg-stage: #1e2636;
+    --tone-bg-recessed: #10151e;
+    --tone-bg-sidebar: #111620;
+    --tone-bg-subtle: #111620;
+    --tone-bg-surface: #161c28;
+    --tone-bg-card: #161c28;
+    --tone-bg-elevated: #1e2636;
+    --tone-bg-popover: #1b2230;
+    --tone-bg-input: #111620;
+    --tone-primary: #f1f5f9;
+    --tone-primary-hover: #e2e8f0;
+    --tone-ink-on-primary: #0d1117;
+    --tone-accent: #f5f5f7;
+    --tone-accent-solid: #f5f5f7;
+    --tone-accent-solid-hover: #ddddd8;
+    --tone-accent-active: #ccccc6;
+    --tone-ink-on-accent: #111110;
+    --tone-accent-hover: #ddddd8;
+    --tone-accent-soft: rgba(245, 245, 247, 0.16);
+    --tone-accent-border: rgba(245, 245, 247, 0.36);
+    --tone-control-accent: #f5f5f7;
+    --tone-switch-thumb-checked: #111110;
+    --tone-switch-thumb-checked-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.28), 0 0.5px 1px rgba(0, 0, 0, 0.16), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+    --tone-bg-selected: rgba(245, 245, 247, 0.16);
+    --tone-selection-bg: rgba(245, 245, 247, 0.24);
+    --tone-success: #30d158;
+    --tone-success-solid: #30d158;
+    --tone-success-solid-hover: #51e16d;
+    --tone-success-soft: rgba(48, 209, 88, 0.16);
+    --tone-success-border: rgba(48, 209, 88, 0.34);
+    --tone-ink-on-success: #111110;
+    --tone-warning: #ff9f0a;
+    --tone-warning-solid: #ff9f0a;
+    --tone-warning-solid-hover: #ffb768;
+    --tone-warning-soft: rgba(255, 159, 10, 0.16);
+    --tone-warning-border: rgba(255, 159, 10, 0.34);
+    --tone-ink-on-warning: #111110;
+    --tone-danger: #ff453a;
+    --tone-danger-solid: #e1201d;
+    --tone-danger-solid-hover: #f03f35;
+    --tone-danger-soft: rgba(255, 69, 58, 0.16);
+    --tone-danger-border: rgba(255, 69, 58, 0.34);
+    --tone-ink-on-danger: #ffffff;
+    --tone-info: #0a84ff;
+    --tone-info-solid: #0072e1;
+    --tone-info-solid-hover: #2783ee;
+    --tone-info-soft: rgba(10, 132, 255, 0.16);
+    --tone-info-border: rgba(10, 132, 255, 0.34);
+    --tone-ink-on-info: #ffffff;
+    --tone-ai: #bf5af2;
+    --tone-ai-solid: #a53ed7;
+    --tone-ai-solid-hover: #b353e4;
+    --tone-ai-soft: rgba(191, 90, 242, 0.16);
+    --tone-ai-border: rgba(191, 90, 242, 0.34);
+    --tone-ink-on-ai: #ffffff;
+    --tone-chart-4: #f5f5f7;
+  }
+
+  :is(.dark, [data-theme="dark"], [data-tn-mode="dark"], [data-tone-mode="dark"]):not([data-tone-glass-clarity]) {
+    --tone-glass-bar-bg: rgba(13, 17, 23, 0.82);
+  }
+}
+
+@media screen and (prefers-contrast: no-preference), screen and (prefers-contrast: less) {
+  :root {
+    --tone-border: #e8edf4;
+    --tone-border-control: #8693a6;
+    --tone-border-strong: #c5d1e0;
+    --tone-border-hover: #66758b;
+    --tone-ink: #0f172a;
+    --tone-ink-secondary: #2e3c50;
+    --tone-ink-muted: #465468;
+    --tone-ink-faint: #5c6a7e;
+    --tone-accent-ink: #1d1d1f;
+    --tone-ring: rgba(29, 29, 31, 0.28);
+    --tone-success-ink: #007228;
+    --tone-warning-ink: #884d00;
+    --tone-danger-ink: #a52b22;
+    --tone-info-ink: #125ab5;
+    --tone-ai-ink: #7c3b9d;
+  }
+
+  .dark, [data-theme="dark"], [data-tn-mode="dark"], [data-tone-mode="dark"] {
+    --tone-border: #212b3b;
+    --tone-border-control: #606f85;
+    --tone-border-strong: #3b4961;
+    --tone-border-hover: #7a8ba3;
+    --tone-ink: #f1f5f9;
+    --tone-ink-secondary: #cfd8e3;
+    --tone-ink-muted: #aab7c9;
+    --tone-ink-faint: #8a99ad;
+    --tone-accent-ink: #f5f5f7;
+    --tone-ring: rgba(245, 245, 247, 0.38);
+    --tone-success-ink: #6fc97b;
+    --tone-warning-ink: #f3a54a;
+    --tone-danger-ink: #fd8c7e;
+    --tone-info-ink: #7ab4ff;
+    --tone-ai-ink: #cf96f1;
+  }
+}
+}
+
+@layer tone.base {
+@media screen {
+  :root,
+  :root:lang(zh),
+  [lang^="zh"] {
+    --tone-font-sans: "Tone Sans", "InterVariable", "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
+    --tone-font-display: "Tone Display", "Instrument Sans Variable", "Instrument Sans", "Tone Sans", "InterVariable", "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
+  }
+
+  [lang^="en"] {
+    --tone-font-sans: "Tone Sans", "InterVariable", "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
+    --tone-font-display: "Tone Display", "Instrument Sans Variable", "Instrument Sans", "Tone Sans", "InterVariable", "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
+  }
+}
+}

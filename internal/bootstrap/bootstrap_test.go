@@ -6,7 +6,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"skillctl/internal/app"
 	"skillctl/internal/lock"
@@ -378,4 +380,58 @@ func TestConfigRoundTrip(t *testing.T) {
 			t.Fatalf("temp config file left behind: %s", e.Name())
 		}
 	}
+}
+
+func TestAppFastPathAndConfigReload(t *testing.T) {
+	path := cfgPath(t)
+	m := New(path)
+	if err := m.Initialize(""); err != nil {
+		t.Fatal(err)
+	}
+	first, err := m.App()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Concurrent reads hit the RLock fast path and return the same cached App.
+	var wg sync.WaitGroup
+	errs := make([]error, 8)
+	apps := make([]*app.App, 8)
+	for i := range 8 {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			apps[idx], errs[idx] = m.App()
+		}(i)
+	}
+	wg.Wait()
+	for i := range 8 {
+		if errs[i] != nil || apps[i] != first {
+			t.Fatalf("concurrent App[%d]: %v, same=%v", i, errs[i], apps[i] == first)
+		}
+	}
+
+	// Rewriting config.toml to a different store/db detaches the old App and opens a new one.
+	altBase := t.TempDir()
+	altStore := filepath.Join(altBase, "store")
+	altDB := filepath.Join(altBase, "state.db")
+	if err := os.MkdirAll(altStore, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	db, err := state.Open(altDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+	time.Sleep(5 * time.Millisecond)
+	installConfig(t, path, altStore, altDB)
+
+	reloaded, err := m.App()
+	if err != nil {
+		t.Fatalf("reloaded App: %v", err)
+	}
+	if reloaded == first || reloaded.StateDBPath != altDB {
+		t.Fatalf("expected new App for updated config, got %+v", reloaded)
+	}
+	_ = reloaded.Close()
 }

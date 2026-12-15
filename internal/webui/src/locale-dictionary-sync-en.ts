@@ -13,7 +13,7 @@ export const translationsSyncEn = {
   statusSyncSourceInvalid: 'Source entry invalid',
   statusSyncStoreMissing: 'Store content missing',
   statusSyncStoreInvalid: 'Store content invalid',
-  statusSyncStale: 'stale',
+  statusSyncStale: 'Stale',
   staleNotice: 'The Source observation is stale: the relationship shown is the last known one.',
   colSyncStatus: 'Sync',
   ariaFilterSync: 'Filter Skills by Sync Status',
@@ -67,15 +67,10 @@ export const translationsSyncEn = {
   alertSyncUnbound: 'Unbound Skill',
   // Sync actions
   btnCheckSync: 'Check',
-  btnCheckingSync: 'Checking…',
   btnSyncNow: 'Sync',
-  btnSyncing: 'Syncing…',
   btnKeepStore: 'Keep Store',
-  btnKeepingStore: 'Keeping…',
   btnAcceptSource: 'Accept Source',
-  btnAcceptingSource: 'Accepting…',
   btnRollback: 'Rollback',
-  btnRollingBack: 'Rolling back…',
   keepStoreDialogTitle: 'Keep Store content?',
   keepStoreDialogDesc:
     'The Store content of "{name}" stays untouched. The currently observed Source content becomes the new Synchronization Baseline, so a later Source change enters a new conflict.',
@@ -100,6 +95,9 @@ export const translationsSyncEn = {
   alertDiffFailed: 'Could not load the diff',
   phFilterDiffPath: 'Filter by path, e.g. SKILL.md',
   ariaFilterDiffPath: 'Filter diff by path',
+  btnShowDiff: 'Show diff',
+  btnRefreshDiff: 'Refresh diff',
+  emptyDiffFilter: 'No changed paths match this filter.',
   ariaLoadingDiff: 'Loading diff',
   changeAdd: 'added',
   changeDelete: 'deleted',
@@ -119,8 +117,7 @@ export const translationsSyncEn = {
   diffExecutable: 'executable',
   diffSizeBytes: '{size} bytes',
   // Source batch sync
-  sourceSyncDesc:
-    'Pulls upstream changes into the Skills bound to this Source. A rescan runs first; Skills you changed locally are skipped, never overwritten.',
+  sourceSyncDesc: 'Pulls upstream changes into the Skills bound to this Source. A Source check runs first; Skills you changed locally are skipped, never overwritten.',
   sourceSyncNoneBound:
     'No Skills are bound to this Source yet. Import from this Inventory to synchronize upstream changes here.',
   sourceSyncAllInSync: 'All {count} bound Skills match their Source.',
@@ -128,12 +125,11 @@ export const translationsSyncEn = {
   sourceSyncConflictDesc:
     "Synchronization will skip {count} of them until you Keep Store or Accept Source on the Skill's Synchronization tab.",
   btnSyncBoundSkills: 'Synchronize now',
-  btnSyncingBoundSkills: 'Synchronizing…',
   alertSyncSourceFailed: 'Source synchronization failed',
   batchNoBoundSkills: 'No Skills are bound to this Source.',
   batchSyncMoreItems: '…and {count} more needing attention. See the Skills index.',
   // Sync API fallback errors
-  errCheckingSkillSyncFailed: 'Checking the Skill failed',
+  errCheckingSkillSyncFailed: 'Checking Skill sync failed',
   errSyncingSkillFailed: 'Synchronizing the Skill failed',
   errKeepStoreFailed: 'Keep Store failed',
   errAcceptSourceFailed: 'Accept Source failed',

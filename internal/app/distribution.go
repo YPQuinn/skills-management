@@ -28,13 +28,13 @@ type DistributionStatus struct {
 	Path            string                 `json:"path"`
 	State           string                 `json:"state"`
 	StateError      string                 `json:"state_error,omitempty"`
-	InspectedAt     *time.Time             `json:"inspected_at"`
+	InspectedAt     *time.Time             `json:"inspected_at,omitempty"`
 	Stale           bool                   `json:"stale"`
 	InspectionError string                 `json:"inspection_error,omitempty"`
 	Items           []DistributionItemView `json:"items"`
 	LastResult      string                 `json:"last_result"`
-	LastStartedAt   *time.Time             `json:"last_started_at"`
-	LastCompletedAt *time.Time             `json:"last_completed_at"`
+	LastStartedAt   *time.Time             `json:"last_started_at,omitempty"`
+	LastCompletedAt *time.Time             `json:"last_completed_at,omitempty"`
 	LastError       string                 `json:"last_error,omitempty"`
 }
 

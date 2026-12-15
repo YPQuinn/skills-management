@@ -11,20 +11,20 @@ import (
 	"skillctl/internal/app"
 )
 
-// jsonRequested records whether the command being executed requested --json
-// output. It is bound by every command that supports the flag and reset at
-// the start of each Execute, so stale state never leaks between runs.
-var jsonRequested bool
-
 // partialFailure marks a command that already printed its complete result
-// on stdout (human or --json) and only needs the exit code 1: a
-// synchronization batch with skipped, blocked, or failed items, or a
-// single-skill action whose use case was blocked. It is never printed,
-// because a second report would corrupt the single-JSON-value stdout
-// contract (decision 09).
-type partialFailure struct{ msg string }
+// on stdout (human or --json) and only needs its exit code: a
+// synchronization batch with skipped, blocked, or failed items, a
+// single-skill action whose use case was blocked, or a --json status report
+// for an invalid configuration. It is never printed, because a second report
+// would corrupt the single-JSON-value stdout contract (decision 09).
+type partialFailure struct {
+	msg   string
+	cause error
+}
 
 func (p partialFailure) Error() string { return p.msg }
+
+func (p partialFailure) Unwrap() error { return p.cause }
 
 // exitPartial returns a partial-failure sentinel for one use case that was
 // blocked, partial, or failed but already reported its complete result.
@@ -75,7 +75,10 @@ func ExitCode(err error) int {
 // noArgs rejects positional arguments as argument-validation errors.
 func noArgs(cmd *cobra.Command, args []string) error {
 	if len(args) > 0 {
-		return app.Errorf(app.CodeInvalidArgument, "unknown command %q for %q", args[0], cmd.Root().Name())
+		if cmd == cmd.Root() {
+			return app.Errorf(app.CodeInvalidArgument, "unknown command %q for %q", args[0], cmd.Name())
+		}
+		return app.Errorf(app.CodeInvalidArgument, "accepts 0 arg(s), received %d", len(args))
 	}
 	return nil
 }

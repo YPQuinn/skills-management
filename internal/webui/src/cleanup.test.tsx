@@ -53,14 +53,14 @@ describe('Skill cleanup dialogs', () => {
           links: [{ target_id: 2, target_name: 'mine', skill_id: 101, slug: 'alpha', result: 'removed' }],
         })
       }
-      if (urlStr === '/api/v1/skills/101') {
+      if (urlStr === '/api/v1/skills/alpha') {
         return mockResponse(skillAlpha)
       }
       if (urlStr === '/api/v1/skills/101/content') {
         return mockResponse(skillAlphaContent)
       }
       if (urlStr === '/api/v1/skills/101/detach' && init?.method === 'POST') {
-        return mockResponse({ ...skillAlpha, binding: undefined, sync_status: 'unbound' })
+        return mockResponse({ ...skillAlpha, binding: undefined, sync_status: 'unbound', actions: ['check'] })
       }
       if (urlStr === '/api/v1/sources') {
         return mockResponse({ items: [{ id: 1, name: 'local-one', kind: 'local', location: '/tmp' }], total: 1 })
@@ -161,11 +161,39 @@ describe('Skill cleanup dialogs', () => {
     expect(sourceSelect.textContent).not.toMatch(/^\s*1\s*$/)
   })
 
+  it('shows an error alert in the rebind dialog when loading sources fails', async () => {
+    window.fetch = vi.fn().mockImplementation(async (url: RequestInfo | URL) => {
+      const urlStr = String(url)
+      if (urlStr === '/api/v1/skills') return mockResponse({ items: [skillAlpha], total: 1 })
+      if (urlStr === '/api/v1/skills/alpha') return mockResponse(skillAlpha)
+      if (urlStr === '/api/v1/skills/101/content') return mockResponse(skillAlphaContent)
+      if (urlStr === '/api/v1/sources') {
+        return mockResponse({ error: { message: 'sources unavailable' } }, false, 500)
+      }
+      return mockResponse({ error: { message: 'Not found' } }, false, 404)
+    })
+    const user = userEvent.setup()
+    render(
+      <LocaleProvider>
+        <MemoryRouter initialEntries={['/skills/alpha']}>
+          <Routes>
+            <Route path="/skills/:slug" element={<SkillDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </LocaleProvider>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Alpha Skill' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Rebind' }))
+    expect(await screen.findByText('Could not load Sources')).toBeTruthy()
+    expect(screen.getByText('sources unavailable')).toBeTruthy()
+  })
+
   it('does not allow confirm when the preview fails to load', async () => {
     window.fetch = vi.fn().mockImplementation(async (url: RequestInfo | URL) => {
       const urlStr = String(url)
       if (urlStr === '/api/v1/skills') return mockResponse({ items: [skillAlpha], total: 1 })
-      if (urlStr === '/api/v1/skills/101') return mockResponse(skillAlpha)
+      if (urlStr === '/api/v1/skills/alpha') return mockResponse(skillAlpha)
       if (urlStr === '/api/v1/skills/101/content') return mockResponse(skillAlphaContent)
       if (urlStr === '/api/v1/skills/101/deletion') {
         return mockResponse({ error: { message: 'preview exploded' } }, false, 500)
@@ -203,7 +231,7 @@ describe('Skill cleanup dialogs', () => {
           links: [{ target_id: 2, target_name: 'mine', skill_id: 101, slug: 'alpha', result: 'ownership_lost' }],
         })
       }
-      if (urlStr === '/api/v1/skills/101') return mockResponse(skillAlpha)
+      if (urlStr === '/api/v1/skills/alpha') return mockResponse(skillAlpha)
       return mockResponse({ error: { message: 'Not found' } }, false, 404)
     })
     const user = userEvent.setup()

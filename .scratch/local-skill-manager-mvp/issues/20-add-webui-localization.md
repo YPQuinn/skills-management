@@ -6,14 +6,14 @@ Blocked by: 12
 
 ## Goal
 
-Add a small, maintainable localization seam to the existing Appica WebUI without starting Ticket 13. Operators can switch between English and Simplified Chinese, and the choice persists locally.
+Add a small, maintainable localization seam to the existing WebUI without starting Ticket 13. Operators can switch between English and Simplified Chinese, and the choice persists locally.
 
 ## Scope
 
 - Localize all existing WebUI-owned visible copy, accessible names, placeholders, statuses, empty states, dialogs, validation messages, and client-side fallback errors.
 - Support `en` and `zh-CN`.
 - Default from a persisted choice, then the browser language (`zh*` selects `zh-CN`; otherwise English).
-- Add an Appica language Select beside the existing theme Select.
+- Add a language Select beside the existing theme Select.
 - Persist the choice in local storage and synchronize `document.documentElement.lang` and the document title.
 - Format WebUI-owned timestamps with the selected locale.
 - Keep English behavior byte-compatible where current tests depend on exact copy.
@@ -26,7 +26,7 @@ Add a small, maintainable localization seam to the existing Appica WebUI without
 - CLI help/output and REST/core error messages remain English in this task; JSON contracts are unchanged.
 - Server-provided free-text messages (`error.message`, Source issue reasons, and stored last errors) are displayed verbatim rather than guessed or translated client-side.
 - Do not add an i18n dependency for two locales; use a typed local dictionary, React context, and platform `Intl`/storage APIs.
-- Continue using Appica components and exact documented APIs.
+- Continue using the repository's WebUI components and exact documented APIs.
 
 ## Acceptance
 
@@ -41,6 +41,6 @@ Add a small, maintainable localization seam to the existing Appica WebUI without
 
 ## Answer
 
-Implemented a dependency-free, typed WebUI localization layer for English and Simplified Chinese. The Appica header now exposes a persisted language Select; browser-language initialization, immediate switching, `<html lang>`, document title, timestamps, visible copy, accessible names, placeholders, statuses, dialogs, and client-owned fallback errors all follow the active locale. Server-provided messages and domain values remain verbatim, and locale changes do not refetch or blank current resources.
+Implemented a dependency-free, typed WebUI localization layer for English and Simplified Chinese. The header now exposes a persisted language Select; browser-language initialization, immediate switching, `<html lang>`, document title, timestamps, visible copy, accessible names, placeholders, statuses, dialogs, and client-owned fallback errors all follow the active locale. Server-provided messages and domain values remain verbatim, and locale changes do not refetch or blank current resources.
 
 Added focused behavior, accessibility, error-boundary, persistence, interpolation, and no-refetch tests. Final validation passed with 56 WebUI tests, lint, production build, full Go tests, vet, diff checks, pure-LOC limits, an empty staged index, and independent xhigh acceptance review.

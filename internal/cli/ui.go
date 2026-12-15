@@ -3,8 +3,8 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net"
-	"os"
 	"os/exec"
 	"runtime"
 	"syscall"
@@ -35,9 +35,9 @@ func NewUICmd(bm *bootstrap.Manager) *cobra.Command {
 			}
 			actualPort := listener.Addr().(*net.TCPAddr).Port
 			url := fmt.Sprintf("http://127.0.0.1:%d", actualPort)
-			fmt.Printf("UI available at %s\n", url)
+			fmt.Fprintf(cmd.OutOrStdout(), "UI available at %s\n", url)
 			if !noOpen {
-				go openBrowser(url)
+				go openBrowser(url, cmd.ErrOrStderr())
 			}
 			return httpapi.New(bm, actualPort).Serve(cmd.Context(), listener)
 		},
@@ -87,7 +87,7 @@ func loopbackReachable(port int) bool {
 
 // openBrowser opens url in the system browser. A failure is only reported:
 // the URL has already been printed, so the user can open it manually.
-func openBrowser(url string) {
+func openBrowser(url string, errOut io.Writer) {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "darwin":
@@ -98,6 +98,6 @@ func openBrowser(url string) {
 		return
 	}
 	if err := cmd.Run(); err != nil {
-		fmt.Fprintf(os.Stderr, "could not open a browser; visit %s (%v)\n", url, err)
+		fmt.Fprintf(errOut, "could not open a browser; visit %s (%v)\n", url, err)
 	}
 }

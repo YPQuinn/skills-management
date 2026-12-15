@@ -1,160 +1,59 @@
+import type { ReactNode } from 'react'
 import { useLocation, Link } from 'react-router-dom'
-import { BackgroundPattern } from '@appica/ui-react/background-pattern'
-import { Navigation, NavigationList, NavigationItem, NavigationLink } from '@appica/ui-react/navigation'
-import { Button } from '@appica/ui-react/button'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuGroupLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-} from '@appica/ui-react/dropdown-menu'
-import { useTheme } from '@appica/ui-react/hooks/use-theme'
-import {
-  Sparkles,
-  CloudDownload,
-  Folder,
-  Target,
-  Settings,
-  DeviceDesktop,
-  Sun,
-  Moon,
-  Language,
-} from '@appica/icons-react'
+import { CloudDownload, Folder, Layers, Target } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
 import { useLocale } from './locale-context'
-import type { Locale } from './locale-dictionary'
+import type { DictionaryKey } from './locale-dictionary'
 import { GitHubStarsButton } from './github-stars-button'
+import { SettingsMenu } from './settings-menu'
 
-type ThemeChoice = 'system' | 'light' | 'dark'
+const NAV_ITEMS: { section: string; label: DictionaryKey; Icon: typeof Layers }[] = [
+  { section: 'skills', label: 'navSkills', Icon: Layers },
+  { section: 'sources', label: 'navSources', Icon: CloudDownload },
+  { section: 'groups', label: 'navGroups', Icon: Folder },
+  { section: 'targets', label: 'navTargets', Icon: Target },
+]
 
-export function Layout({ children }: { children: React.ReactNode }) {
-  const { setTheme, theme, mounted } = useTheme()
-  const { locale, setLocale, t } = useLocale()
-  const location = useLocation()
-
-  // Extract top-level path for navigation active state
-  const currentPath = location.pathname.split('/')[1] || 'skills'
+export function Layout({ children }: { children: ReactNode }) {
+  const { t } = useLocale()
+  const currentSection = useLocation().pathname.split('/')[1] || 'skills'
 
   return (
-    <div className="min-h-dvh flex flex-col bg-background text-foreground">
-      <div data-testid="sticky-shell" className="sticky top-0 z-20">
-        <header className="bg-background/75 backdrop-blur-lg px-6 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 font-bold text-lg text-foreground shrink-0">
-            <img src="/favicon.svg?v=2" alt="" aria-hidden width={24} height={24} className="size-6 shrink-0" />
-            <span>{t('appTitle')}</span>
-          </div>
+    <div className="flex min-h-dvh flex-col bg-[var(--tone-bg)] text-[var(--tone-ink)]">
+      <header className="tone-glass-bar sticky top-0 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2.5 md:flex-nowrap md:px-6">
+        <div className="flex shrink-0 items-center gap-2 text-[length:var(--tone-text-base)] font-semibold">
+          <img src="/favicon.svg?v=2" alt="" aria-hidden width={24} height={24} className="size-6 shrink-0" />
+          <span>{t('appTitle')}</span>
+        </div>
 
-          <Navigation
-            aria-label={t('ariaMainNavigation')}
-            variant="line"
-            activeLink={currentPath}
-            className="flex-1 min-w-0 md:flex-initial md:absolute md:left-1/2 md:-translate-x-1/2"
-          >
-            <NavigationList className="max-md:overflow-x-auto max-md:overflow-y-hidden [&>li]:shrink-0 [&_a]:whitespace-nowrap">
-              <NavigationItem>
-                <NavigationLink value="skills" render={<Link to="/skills" />}>
-                  <Sparkles data-icon="start" />
-                  {t('navSkills')}
-                </NavigationLink>
-              </NavigationItem>
-              <NavigationItem>
-                <NavigationLink value="sources" render={<Link to="/sources" />}>
-                  <CloudDownload data-icon="start" />
-                  {t('navSources')}
-                </NavigationLink>
-              </NavigationItem>
-              <NavigationItem>
-                <NavigationLink value="groups" render={<Link to="/groups" />}>
-                  <Folder data-icon="start" />
-                  {t('navGroups')}
-                </NavigationLink>
-              </NavigationItem>
-              <NavigationItem>
-                <NavigationLink value="targets" render={<Link to="/targets" />}>
-                  <Target data-icon="start" />
-                  {t('navTargets')}
-                </NavigationLink>
-              </NavigationItem>
-            </NavigationList>
-          </Navigation>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <GitHubStarsButton
-              repo="YPQuinn/skills-management"
-              accessibleLabel={t('ariaGitHubStar')}
-            />
-
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="primary"
-                    size="icon-md"
-                    className="rounded-xl"
-                    aria-label={t('ariaSettings')}
-                  >
-                    <Settings />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="end" className="min-w-48">
-                <DropdownMenuRadioGroup
-                  value={mounted ? (theme ?? 'system') : 'system'}
-                  onValueChange={(val) => setTheme(val as ThemeChoice)}
+        <nav
+          aria-label={t('ariaMainNavigation')}
+          className="order-3 basis-full min-w-0 border-t border-[var(--tone-border-subtle)] pt-2 md:order-none md:absolute md:left-1/2 md:basis-auto md:-translate-x-1/2 md:border-0 md:pt-0"
+        >
+          <ul className="tone-no-scrollbar flex items-center gap-1 max-md:overflow-x-auto max-md:overflow-y-hidden [&>li]:shrink-0 [&_a]:whitespace-nowrap">
+            {NAV_ITEMS.map(({ section, label, Icon }) => (
+              <li key={section}>
+                <ToneButton
+                  variant="ghost"
+                  size="sm"
+                  className="aria-[current=page]:bg-[var(--tone-bg-active)] aria-[current=page]:text-[var(--tone-ink)]"
+                  render={<Link to={`/${section}`} aria-current={currentSection === section ? 'page' : undefined} />}
                 >
-                  <DropdownMenuGroupLabel>{t('ariaTheme')}</DropdownMenuGroupLabel>
-                  <DropdownMenuRadioItem value="system">
-                    <DeviceDesktop data-icon="start" />
-                    {t('themeSystem')}
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="light">
-                    <Sun data-icon="start" />
-                    {t('themeLight')}
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="dark">
-                    <Moon data-icon="start" />
-                    {t('themeDark')}
-                  </DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
+                  <Icon strokeWidth={1.5} aria-hidden />
+                  {t(label)}
+                </ToneButton>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-                <DropdownMenuSeparator />
+        <div className="flex shrink-0 items-center gap-1">
+          <GitHubStarsButton repo="YPQuinn/skills-management" accessibleLabel={t('ariaGitHubStar')} />
+          <SettingsMenu />
+        </div>
+      </header>
 
-                <DropdownMenuRadioGroup
-                  value={locale}
-                  onValueChange={(val) => setLocale(val as Locale)}
-                >
-                  <DropdownMenuGroupLabel>{t('ariaLanguage')}</DropdownMenuGroupLabel>
-                  <DropdownMenuRadioItem value="en">
-                    <Language data-icon="start" />
-                    {t('langEn')}
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="zh-CN">
-                    <Language data-icon="start" />
-                    {t('langZhCN')}
-                  </DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </header>
-
-        <div
-          data-testid="sticky-frame"
-          className="pointer-events-none mx-4 md:mx-6 h-12 -mb-12 rounded-t-[2rem] border-x border-t border-border"
-          aria-hidden="true"
-        />
-      </div>
-      {/* No spotlight: its dot layer sits behind page text and drags muted labels below AA contrast. */}
-      <BackgroundPattern
-        variant="dots"
-        className="mx-4 md:mx-6 flex flex-1 flex-col rounded-t-[2rem] border-x border-t border-border"
-      >
-        <main className="flex-1 p-8 max-w-6xl w-full mx-auto">
-          {children}
-        </main>
-      </BackgroundPattern>
+      <main className="mx-auto w-full max-w-6xl flex-1 p-8">{children}</main>
     </div>
   )
 }

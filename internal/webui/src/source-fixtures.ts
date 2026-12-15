@@ -1,7 +1,7 @@
 import type { SourceDetail, SourceSummary } from './source-api'
 
-// Shared fixtures for the Source test files. Appica's theme and select
-// primitives query matchMedia in jsdom; one stub keeps every test
+// Shared fixtures for the Source test files. The theme provider and Tone's
+// mobile/motion checks query matchMedia in jsdom; one stub keeps every test
 // deterministic.
 export function setupMatchMedia(): void {
   window.matchMedia = window.matchMedia || function() {

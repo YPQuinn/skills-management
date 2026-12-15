@@ -87,7 +87,7 @@ describe('Skill Synchronization Tab', () => {
   it('presents the latest action error when the outcome failed', async () => {
     installFetch((url, init) => {
       if (String(url) === '/api/v1/skills') return mockResponse({ items: [failedOutcomeSkill], total: 1 })
-      if (String(url) === '/api/v1/skills/103') return mockResponse(failedOutcomeSkill)
+      if (String(url) === '/api/v1/skills/conflict-skill') return mockResponse(failedOutcomeSkill)
       return defaultHandler(url, init)
     })
     renderDetail('/skills/conflict-skill?tab=synchronization')
@@ -102,13 +102,13 @@ describe('Skill Synchronization Tab', () => {
     const staleSkill: Skill = { ...conflictSkill, sync_stale: true }
     installFetch((url, init) => {
       if (String(url) === '/api/v1/skills') return mockResponse({ items: [staleSkill], total: 1 })
-      if (String(url) === '/api/v1/skills/103') return mockResponse(staleSkill)
+      if (String(url) === '/api/v1/skills/conflict-skill') return mockResponse(staleSkill)
       return defaultHandler(url, init)
     })
     renderDetail('/skills/conflict-skill?tab=synchronization')
 
     await screen.findByText('Three-Way Diff')
-    expect(screen.getAllByText('stale').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Stale').length).toBeGreaterThan(0)
     expect(screen.getByText(/observation is stale/)).toBeTruthy()
   })
 
@@ -232,10 +232,11 @@ describe('Skill Synchronization Locale', () => {
       description: '',
       sync_status: 'unbound',
       binding: undefined,
+      actions: ['check'],
     }
     installFetch((url, init) => {
       if (String(url) === '/api/v1/skills') return mockResponse({ items: [skillAlpha, betaSkill], total: 2 })
-      if (String(url) === '/api/v1/skills/104') return mockResponse(betaSkill)
+      if (String(url) === '/api/v1/skills/beta-skill') return mockResponse(betaSkill)
       return defaultHandler(url, init)
     })
     render(

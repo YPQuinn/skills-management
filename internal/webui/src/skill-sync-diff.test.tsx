@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { screen, cleanup, waitFor } from '@testing-library/react'
+import { screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockResponse } from './source-fixtures'
 import {
+  conflictSkill,
   defaultHandler,
   diffResult,
   installFetch,
@@ -55,17 +56,38 @@ describe('Skill Synchronization Diff', () => {
     expect(screen.getByText('deleted')).toBeTruthy()
   })
 
-  it('requests the diff again with a path filter', async () => {
+  it('filters the loaded diff by path without another request', async () => {
     const fetchMock = installFetch(defaultHandler)
     const user = userEvent.setup()
     renderDetail('/skills/conflict-skill?tab=synchronization')
 
     const filter = await screen.findByLabelText('Filter diff by path')
-    await user.type(filter, 'SKILL.md')
+    await user.type(filter, 'NOTES')
 
-    await waitFor(() => {
-      expect(fetchMock.mock.calls.some(([u]) => String(u) === '/api/v1/skills/103/diff?path=SKILL.md')).toBe(true)
+    expect(screen.getByText('notes.md')).toBeTruthy()
+    expect(screen.queryByText('logo.png')).toBeNull()
+    const diffCalls = fetchMock.mock.calls.filter(([u]) => String(u).includes('/diff'))
+    expect(diffCalls).toHaveLength(1)
+
+    await user.clear(filter)
+    await user.type(filter, 'missing')
+    expect(screen.getByText('No changed paths match this filter.')).toBeTruthy()
+  })
+
+  it('waits for an explicit request before loading the diff of an in-sync Skill', async () => {
+    const inSync = { ...conflictSkill, sync_status: 'in_sync' }
+    const fetchMock = installFetch((url, init) => {
+      if (String(url) === '/api/v1/skills/conflict-skill') return mockResponse(inSync)
+      return defaultHandler(url, init)
     })
+    const user = userEvent.setup()
+    renderDetail('/skills/conflict-skill?tab=synchronization')
+
+    await user.click(await screen.findByRole('button', { name: 'Show diff' }))
+
+    expect(await screen.findByText('notes.md')).toBeTruthy()
+    expect(fetchMock.mock.calls.filter(([u]) => String(u).includes('/diff'))).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Refresh diff' })).toBeTruthy()
   })
 
   it('shows a single empty state when every comparison has no differences', async () => {

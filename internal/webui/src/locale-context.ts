@@ -23,7 +23,7 @@ export const defaultContext: LocaleContextType = {
   t: (key, params) => translate('en', key, params),
   formatTime: (value) => formatLocaleTime('en', value),
   formatRelativeTime: (value) => formatRelativeTime('en', value),
-  getErrorMessage: (err, fallbackKey) => getErrMsg(err, (k, p) => translate('en', k, p), fallbackKey),
+  getErrorMessage: (err, fallbackKey) => getErrMsg(err, 'en', fallbackKey),
 }
 
 export const LocaleContext = createContext<LocaleContextType>(defaultContext)

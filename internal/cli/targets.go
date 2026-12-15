@@ -3,11 +3,13 @@ package cli
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
 	"skillctl/internal/app"
 	"skillctl/internal/bootstrap"
+	"skillctl/internal/target"
 )
 
 // NewTargetCmd builds the noun-first `skillctl target` command group.
@@ -24,13 +26,71 @@ func NewTargetCmd(bm *bootstrap.Manager) *cobra.Command {
 		NewTargetAddCmd(bm),
 		NewTargetListCmd(bm),
 		NewTargetShowCmd(bm),
+		NewTargetAdaptersCmd(),
 		NewTargetStatusCmd(bm),
 		NewTargetDistributeCmd(bm),
+		NewTargetLinkCmd(bm),
+		NewTargetUnlinkCmd(bm),
 		NewTargetAdoptCmd(bm),
 		NewTargetAssignCmd(bm),
 		NewTargetUnassignCmd(bm),
 		NewTargetDeleteCmd(bm),
 	)
+	return cmd
+}
+
+type adapterDetectionJSON struct {
+	Status     string   `json:"status"`
+	Evidence   []string `json:"evidence"`
+	DetectedAt string   `json:"detected_at"`
+}
+
+type adapterJSONView struct {
+	Key       string               `json:"key"`
+	Name      string               `json:"name"`
+	Detection adapterDetectionJSON `json:"detection"`
+}
+
+func NewTargetAdaptersCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "adapters",
+		Short: "List built-in Target Adapters and their advisory detection status",
+		Args:  noArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			detections := target.DetectAll(target.DefaultDetectionOptions())
+			if isJSON(cmd) {
+				items := make([]adapterJSONView, 0, len(detections))
+				for _, d := range detections {
+					a, _ := target.ByKey(d.Adapter)
+					ev := d.Evidence
+					if ev == nil {
+						ev = []string{}
+					}
+					items = append(items, adapterJSONView{
+						Key:  a.Key,
+						Name: a.Name,
+						Detection: adapterDetectionJSON{
+							Status:     string(d.Status),
+							Evidence:   ev,
+							DetectedAt: d.DetectedAt.UTC().Format(time.RFC3339Nano),
+						},
+					})
+				}
+				return printJSON(cmd, map[string]any{"items": items, "total": len(items)})
+			}
+			rows := make([][]string, 0, len(detections))
+			for _, d := range detections {
+				a, _ := target.ByKey(d.Adapter)
+				rows = append(rows, []string{a.Key, a.Name, string(d.Status)})
+			}
+			if err := printTable(cmd.OutOrStdout(), []string{"KEY", "NAME", "STATUS"}, rows); err != nil {
+				return err
+			}
+			fmt.Fprintf(cmd.OutOrStdout(), "%d Target Adapter(s)\n", len(detections))
+			return nil
+		},
+	}
+	bindJSONFlag(cmd)
 	return cmd
 }
 
@@ -43,7 +103,9 @@ func NewTargetAddCmd(bm *bootstrap.Manager) *cobra.Command {
 --adapter <adapter> --scope user
 --adapter <adapter> --scope project --project <root>
 and a custom container form is --path <dir>. Registration is read-only and
-returns the existing Target when the resolved path is already registered.`,
+returns the existing Target when the resolved path is already registered.
+
+Run "skillctl target adapters" to list available Target Adapter keys.`,
 		Args: noArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// The flag contract is validated before the installation is
@@ -76,7 +138,7 @@ returns the existing Target when the resolved path is already registered.`,
 			if err != nil {
 				return err
 			}
-			if jsonRequested {
+			if isJSON(cmd) {
 				return printJSON(cmd, view)
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "Registered Target %d %q -> %s\n", view.ID, view.Name, view.Path)
@@ -89,7 +151,7 @@ returns the existing Target when the resolved path is already registered.`,
 	cmd.Flags().StringVar(&project, "project", "", "project root directory (project scope)")
 	cmd.Flags().StringVar(&path, "path", "", "custom Skills container path (absolute or ~/...)")
 	cmd.Flags().StringVar(&name, "name", "", "operator-facing Target name")
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }
 
@@ -107,21 +169,34 @@ func NewTargetListCmd(bm *bootstrap.Manager) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if jsonRequested {
+			if isJSON(cmd) {
 				return printJSON(cmd, map[string]any{"items": items, "total": len(items)})
 			}
 			if len(items) == 0 {
 				fmt.Fprintln(cmd.OutOrStdout(), "No Targets.")
 				return nil
 			}
+			rows := make([][]string, 0, len(items))
 			for _, t := range items {
-				fmt.Fprintf(cmd.OutOrStdout(), "%d\t%s\t%s\t%s\t%s\n", t.ID, t.Name, t.Adapter, t.Scope, t.Path)
+				lastRes := t.LastResult
+				if lastRes == "" {
+					lastRes = "never"
+				}
+				if t.Stale {
+					lastRes += " (stale)"
+				}
+				rows = append(rows, []string{
+					fmt.Sprint(t.ID), t.Name, t.Adapter, t.Scope, lastRes, t.Path,
+				})
+			}
+			if err := printTable(cmd.OutOrStdout(), []string{"ID", "NAME", "ADAPTER", "SCOPE", "LAST RESULT", "PATH"}, rows); err != nil {
+				return err
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "%d Target(s)\n", len(items))
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }
 
@@ -143,7 +218,7 @@ func NewTargetShowCmd(bm *bootstrap.Manager) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if jsonRequested {
+			if isJSON(cmd) {
 				return printJSON(cmd, t)
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "Target %d: %s\n", t.ID, t.Name)
@@ -165,6 +240,6 @@ func NewTargetShowCmd(bm *bootstrap.Manager) *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }

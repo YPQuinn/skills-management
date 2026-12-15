@@ -89,16 +89,13 @@ func (a *App) snapshotStoreTree(ctx context.Context, slug string) (sync.Tree, st
 	if err != nil {
 		return nil, "", Errorf(CodeInternal, "resolving the Store path: %v", err)
 	}
-	digest, missing, invalid := a.storeTreeState(ctx, slug)
+	digest, _, _ := a.storeTreeState(ctx, slug)
 	t, err := sync.SnapshotTree(ctx, dir)
 	if errors.Is(err, os.ErrNotExist) {
 		return sync.Tree{}, "", nil
 	}
 	if err != nil {
 		return nil, "", Errorf(CodeInternal, "reading the Store content: %v", err)
-	}
-	if missing || invalid {
-		return t, digest, nil
 	}
 	return t, digest, nil
 }

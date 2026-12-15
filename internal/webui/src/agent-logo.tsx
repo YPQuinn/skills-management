@@ -1,4 +1,4 @@
-import { WorldCode } from '@appica/icons-react'
+import { Globe } from 'lucide-react'
 import claudeCodeLogo from '@lobehub/icons-static-svg/icons/claudecode-color.svg'
 import codexLogo from '@lobehub/icons-static-svg/icons/codex-color.svg'
 import cursorLogo from '@lobehub/icons-static-svg/icons/cursor.svg'
@@ -25,11 +25,11 @@ interface AgentLogoProps {
 export function AgentLogo({ adapterKey, className = 'size-4.5' }: AgentLogoProps) {
   if (adapterKey === 'universal') {
     return (
-      <WorldCode
+      <Globe
         aria-hidden
+        strokeWidth={1.5}
         data-agent-logo={adapterKey}
-        data-icon="start"
-        className={`${className} shrink-0`}
+        className={`${className} shrink-0 text-[var(--tone-ink-muted)]`}
       />
     )
   }
@@ -43,7 +43,6 @@ export function AgentLogo({ adapterKey, className = 'size-4.5' }: AgentLogoProps
       alt=""
       aria-hidden
       data-agent-logo={adapterKey}
-      data-icon="start"
       className={`${className} shrink-0 object-contain${logo.monochrome ? ' dark:invert' : ''}`}
     />
   )

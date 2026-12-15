@@ -2,10 +2,7 @@ package httpapi
 
 import (
 	"net/http"
-	"strconv"
 	"time"
-
-	"github.com/go-chi/chi/v5"
 
 	"skillctl/internal/app"
 )
@@ -92,8 +89,8 @@ func (s *Server) handleCreateGroup(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req *createGroupRequest
-	if err := decodeJSON(r, &req); err != nil || req == nil {
+	var req createGroupRequest
+	if err := decodeObject(r, &req); err != nil {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
@@ -114,7 +111,7 @@ func (s *Server) handleShowGroup(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := groupID(w, r)
+	id, ok := groupID(w, r, a)
 	if !ok {
 		return
 	}
@@ -131,12 +128,12 @@ func (s *Server) handleAddGroupMembers(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := groupID(w, r)
+	id, ok := groupID(w, r, a)
 	if !ok {
 		return
 	}
-	var req *addGroupMembersRequest
-	if err := decodeJSON(r, &req); err != nil || req == nil || len(req.SkillIDs) == 0 {
+	var req addGroupMembersRequest
+	if err := decodeObject(r, &req); err != nil || len(req.SkillIDs) == 0 {
 		emitError(w, codeBadRequest, "invalid JSON body: skill_ids must not be empty", http.StatusBadRequest)
 		return
 	}
@@ -153,16 +150,16 @@ func (s *Server) handleRemoveGroupMember(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	id, ok := groupID(w, r)
+	id, ok := groupID(w, r, a)
 	if !ok {
 		return
 	}
-	skillID, err := strconv.ParseInt(chi.URLParam(r, "skillID"), 10, 64)
+	memberID, err := a.ResolveSkillArg(urlParamUnescaped(r, "skillID"))
 	if err != nil {
-		emitError(w, app.CodeNotFound, "Group member not found", http.StatusNotFound)
+		writeAppError(w, err)
 		return
 	}
-	g, err := a.RemoveGroupSkills(id, []int64{skillID})
+	g, err := a.RemoveGroupSkills(id, []int64{memberID})
 	if err != nil {
 		writeAppError(w, err)
 		return
@@ -170,11 +167,11 @@ func (s *Server) handleRemoveGroupMember(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusOK, newGroupViewJSON(g))
 }
 
-// groupID parses the {id} route parameter; a non-numeric id cannot exist.
-func groupID(w http.ResponseWriter, r *http.Request) (int64, bool) {
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+// groupID resolves the {id} route parameter as either a numeric id or a Group name.
+func groupID(w http.ResponseWriter, r *http.Request, a *app.App) (int64, bool) {
+	id, err := a.ResolveGroupArg(urlParamUnescaped(r, "id"))
 	if err != nil {
-		emitError(w, app.CodeNotFound, "Group not found", http.StatusNotFound)
+		writeAppError(w, err)
 		return 0, false
 	}
 	return id, true

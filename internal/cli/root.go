@@ -40,8 +40,7 @@ func Execute(ctx context.Context) error {
 // error value on stdout. A partial-failure sentinel is never printed: the
 // command already emitted its complete result and only needs the exit code.
 func executeWith(ctx context.Context, root *cobra.Command) error {
-	jsonRequested = false
-	err := root.ExecuteContext(ctx)
+	cmd, err := root.ExecuteContextC(ctx)
 	if err == nil {
 		return nil
 	}
@@ -49,7 +48,10 @@ func executeWith(ctx context.Context, root *cobra.Command) error {
 	if errors.As(err, &pf) {
 		return err
 	}
-	if jsonRequested {
+	if cmd == nil {
+		cmd = root
+	}
+	if isJSON(cmd) {
 		if jerr := printJSONError(root.OutOrStdout(), err); jerr != nil {
 			// stdout could not take the JSON value; the human message on
 			// stderr is the only remaining report.
@@ -59,6 +61,11 @@ func executeWith(ctx context.Context, root *cobra.Command) error {
 	}
 	fmt.Fprintln(root.ErrOrStderr(), err)
 	return err
+}
+
+type versionJSON struct {
+	Version string `json:"version"`
+	Commit  string `json:"commit"`
 }
 
 func newRootCmd(bm *bootstrap.Manager) *cobra.Command {
@@ -71,6 +78,9 @@ func newRootCmd(bm *bootstrap.Manager) *cobra.Command {
 		SilenceUsage:  true,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if showVersion {
+				if isJSON(cmd) {
+					return printJSON(cmd, versionJSON{Version: version, Commit: gitCommit})
+				}
 				fmt.Fprintf(cmd.OutOrStdout(), "skillctl %s (%s)\n", version, gitCommit)
 				return nil
 			}
@@ -80,6 +90,7 @@ func newRootCmd(bm *bootstrap.Manager) *cobra.Command {
 			return cmd.Help()
 		},
 	}
+	root.PersistentFlags().Bool("json", false, "print one JSON value on stdout")
 	root.Flags().BoolVar(&showVersion, "version", false, "print the version and exit")
 	// Unknown flags and unknown commands are argument-validation errors.
 	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error {

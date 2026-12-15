@@ -1,5 +1,5 @@
 import type { DictionaryKey } from './locale-dictionary'
-import { AlertTriangle, CircleCheck, CircleX } from '@appica/icons-react'
+import { CircleCheck, CircleX, TriangleAlert } from 'lucide-react'
 import type { StatusIcon, StatusTone } from './status-label'
 
 export function outcomeKey(outcome: string | undefined): DictionaryKey {
@@ -18,5 +18,5 @@ export function outcomeKey(outcome: string | undefined): DictionaryKey {
 export function outcomeMark(outcome: string): { icon: StatusIcon; tone: StatusTone } {
   if (outcome === 'succeeded') return { icon: CircleCheck, tone: 'muted' }
   if (outcome === 'failed') return { icon: CircleX, tone: 'error' }
-  return { icon: AlertTriangle, tone: 'warning' }
+  return { icon: TriangleAlert, tone: 'warning' }
 }

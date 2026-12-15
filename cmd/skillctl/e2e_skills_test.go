@@ -130,8 +130,8 @@ func TestCLISkillsLocalLifecycle(t *testing.T) {
 		t.Fatalf("source add rival: exit %d\n%s", code, out)
 	}
 	out, code = run(t, home, "skill", "import", "--source", "e2e-rival", "--path", "skills/alpha")
-	if code != 0 || !strings.Contains(out, "Skipped conflict") {
-		t.Fatalf("conflict import: exit %d\n%s", code, out)
+	if code != 1 || !strings.Contains(out, "Skipped conflict") {
+		t.Fatalf("conflict import: exit %d, want 1\n%s", code, out)
 	}
 	out, code = run(t, home, "skill", "import", "--source", "e2e-rival", "--path", "skills/alpha", "--replace")
 	if code != 0 || !strings.Contains(out, "Replaced Skill") {

@@ -1,25 +1,28 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button } from '@appica/ui-react/button'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Input } from '@appica/ui-react/input'
-import { Field, FieldLabel } from '@appica/ui-react/field'
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@appica/ui-react/select'
-import { Spinner } from '@appica/ui-react/spinner'
-import { CircleCheck, Plus } from '@appica/icons-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneField } from '@/components/ui/field'
+import { ToneInput } from '@/components/ui/input'
+import { ToneSelect } from '@/components/ui/select'
 import { AgentLogo } from './agent-logo'
-import { StatusLabel } from './status-label'
 import { registerTarget, type TargetAdapter, type CreateTargetInput } from './target-api'
 import { useLocale } from './locale-context'
+import { useNotifySuccess } from './notify-success'
+import { isAbortError, resourcePath } from './api'
 
 interface RegisterTargetFormProps {
   adapters: TargetAdapter[]
+  // Registering an already-registered location returns that Target, so the
+  // caller passes the known IDs to tell the two outcomes apart.
+  existingIds: ReadonlySet<number>
   onRegistered?: () => void
 }
 
-export function RegisterTargetForm({ adapters, onRegistered }: RegisterTargetFormProps) {
+export function RegisterTargetForm({ adapters, existingIds, onRegistered }: RegisterTargetFormProps) {
   const navigate = useNavigate()
   const { t, getErrorMessage } = useLocale()
+  const notify = useNotifySuccess()
 
   const [mode, setMode] = useState<'builtin' | 'custom'>('builtin')
   const [name, setName] = useState('')
@@ -30,7 +33,13 @@ export function RegisterTargetForm({ adapters, onRegistered }: RegisterTargetFor
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<unknown | null>(null)
 
-  const selectedAdapter = adapters.find((item) => item.key === adapter)
+  // Detection only marks an option; its evidence stays out of the form.
+  const adapterOptions = adapters.map((a) => ({
+    value: a.key,
+    label: a.name,
+    icon: <AgentLogo adapterKey={a.key} />,
+    description: a.detection.status === 'detected' ? t('statusDetected') : undefined,
+  }))
   const inflight = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -76,14 +85,15 @@ export function RegisterTargetForm({ adapters, onRegistered }: RegisterTargetFor
       setName('')
       setProjectRoot('')
       setCustomPath('')
-
-      if (onRegistered) {
-        onRegistered()
-      } else {
-        navigate(`/targets/${encodeURIComponent(created.name)}`)
+      // An already-registered location returns that Target: say so, then
+      // open it like a new one.
+      if (existingIds.has(created.id)) {
+        notify(t('toastTargetExists'), { description: t('toastTargetExistsDesc', { name: created.name }) })
       }
+      onRegistered?.()
+      navigate(resourcePath('/targets', created.id, created.name))
     } catch (err: unknown) {
-      if (typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError') return
+      if (isAbortError(err)) return
       if (inflight.current === controller) setError(err)
     } finally {
       if (inflight.current === controller) setLoading(false)
@@ -93,123 +103,83 @@ export function RegisterTargetForm({ adapters, onRegistered }: RegisterTargetFor
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertAddTargetFailed')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(error, 'errAddingTargetFailed')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertAddTargetFailed')}>
+          {getErrorMessage(error, 'errAddingTargetFailed')}
+        </ToneCallout>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field name="mode">
-          <FieldLabel>{t('labelTargetKind')}</FieldLabel>
-          <Select
+        <ToneField name="mode" label={t('labelTargetKind')}>
+          <ToneSelect
             value={mode}
             onValueChange={(v) => setMode(v as 'builtin' | 'custom')}
-            items={{ builtin: t('optBuiltinAdapter'), custom: t('optCustomTarget') }}
-          >
-            <SelectTrigger aria-label={t('labelTargetKind')}>
-              <SelectValue placeholder={t('optBuiltinAdapter')} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="builtin">{t('optBuiltinAdapter')}</SelectItem>
-              <SelectItem value="custom">{t('optCustomTarget')}</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
+            options={[
+              { value: 'builtin', label: t('optBuiltinAdapter') },
+              { value: 'custom', label: t('optCustomTarget') },
+            ]}
+          />
+        </ToneField>
 
-        <Field name="name">
-          <FieldLabel>{t('labelTargetName')}</FieldLabel>
-          <Input
+        <ToneField name="name" label={t('labelTargetName')}>
+          <ToneInput
             value={name}
             onChange={(e) => {
               setName(e.target.value)
               setError(null)
             }}
             placeholder={t('phTargetName')}
-            required
           />
-        </Field>
+        </ToneField>
 
         {mode === 'builtin' ? (
           <>
-            <Field name="adapter">
-              <FieldLabel>{t('labelSelectAdapter')}</FieldLabel>
-              <Select
+            <ToneField name="adapter" label={t('labelSelectAdapter')}>
+              <ToneSelect
                 value={adapter}
-                onValueChange={(val) => setAdapter(val as string)}
-                items={Object.fromEntries(adapters.map((a) => [a.key, a.name]))}
-                alignItemWithTrigger={false}
-              >
-                <SelectTrigger
-                  aria-label={t('labelSelectAdapter')}
-                  startSlot={selectedAdapter ? <AgentLogo adapterKey={selectedAdapter.key} /> : null}
-                >
-                  <SelectValue placeholder={t('labelSelectAdapter')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {adapters.map((a) => (
-                    // The item's text slot only sizes to its content, so grow it to let the badge sit flush right.
-                    <SelectItem key={a.key} value={a.key} className="[&>*:first-child]:grow">
-                      <AgentLogo adapterKey={a.key} />
-                      <span className="grow">{a.name}</span>
-                      {a.detection.status === 'detected' && (
-                        <StatusLabel icon={CircleCheck} tone="muted">
-                          {t('statusInstalled')}
-                        </StatusLabel>
-                      )}
-                    </SelectItem>
-                  ))}
-                  {adapters.length === 0 && <SelectItem value="">—</SelectItem>}
-                </SelectContent>
-              </Select>
-            </Field>
+                onValueChange={setAdapter}
+                placeholder={t('labelSelectAdapter')}
+                disabled={adapters.length === 0}
+                options={adapterOptions}
+              />
+            </ToneField>
 
-            <Field name="scope">
-              <FieldLabel>{t('labelScope')}</FieldLabel>
-              <Select
+            <ToneField name="scope" label={t('labelScope')}>
+              <ToneSelect
                 value={scope}
                 onValueChange={(v) => setScope(v as 'user' | 'project')}
-                items={{ user: t('optScopeUser'), project: t('optScopeProject') }}
-              >
-                <SelectTrigger aria-label={t('labelScope')}>
-                  <SelectValue placeholder={t('optScopeUser')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="user">{t('optScopeUser')}</SelectItem>
-                  <SelectItem value="project">{t('optScopeProject')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
+                options={[
+                  { value: 'user', label: t('optScopeUser') },
+                  { value: 'project', label: t('optScopeProject') },
+                ]}
+              />
+            </ToneField>
 
             {scope === 'project' && (
-              <Field name="projectRoot" className="sm:col-span-2">
-                <FieldLabel>{t('labelProjectRoot')}</FieldLabel>
-                <Input
+              <ToneField name="projectRoot" label={t('labelProjectRoot')} className="sm:col-span-2">
+                <ToneInput
                   value={projectRoot}
                   onChange={(e) => setProjectRoot(e.target.value)}
                   placeholder={t('phProjectRoot')}
                   required
                 />
-              </Field>
+              </ToneField>
             )}
           </>
         ) : (
-          <Field name="customPath" className="sm:col-span-2">
-            <FieldLabel>{t('labelCustomPath')}</FieldLabel>
-            <Input
+          <ToneField name="customPath" label={t('labelCustomPath')} className="sm:col-span-2">
+            <ToneInput
               value={customPath}
               onChange={(e) => setCustomPath(e.target.value)}
               placeholder={t('phCustomPath')}
               required
             />
-          </Field>
+          </ToneField>
         )}
       </div>
 
-      <Button type="submit" disabled={loading} focusableWhenDisabled>
-        {loading ? <Spinner data-icon="start" currentColor className="text-[1.2em]" /> : <Plus data-icon="start" />}
-        {loading ? t('btnAddingTarget') : t('btnSubmitTarget')}
-      </Button>
+      <ToneButton type="submit" loading={loading}>
+        {t('btnSubmitTarget')}
+      </ToneButton>
     </form>
   )
 }

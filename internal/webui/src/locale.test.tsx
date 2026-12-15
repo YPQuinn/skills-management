@@ -4,7 +4,7 @@ import { useLocale } from './locale-context'
 import { LocaleProvider } from './locale-provider'
 import { getInitialLocale, translate, formatLocaleTime, formatRelativeTime } from './locale-dictionary'
 
-// Mock matchMedia for Appica
+// Mock matchMedia for Tone UI
 if (typeof window !== 'undefined') {
   window.matchMedia =
     window.matchMedia ||
@@ -137,7 +137,7 @@ describe('WebUI Localization Core', () => {
       await waitFor(() => {
         expect(screen.getByTestId('active-locale').textContent).toBe('zh-CN')
         expect(document.documentElement.lang).toBe('zh-CN')
-        expect(document.title).toBe('技能管理器')
+        expect(document.title).toBe('Skill Manager')
         expect(localStorage.getItem('locale')).toBe('zh-CN')
       })
     })

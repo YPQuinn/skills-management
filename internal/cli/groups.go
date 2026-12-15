@@ -45,14 +45,14 @@ func NewGroupCreateCmd(bm *bootstrap.Manager) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if jsonRequested {
+			if isJSON(cmd) {
 				return printJSON(cmd, g)
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "Created Group %q (Group %d)\n", g.Name, g.ID)
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }
 
@@ -70,21 +70,25 @@ func NewGroupListCmd(bm *bootstrap.Manager) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if jsonRequested {
+			if isJSON(cmd) {
 				return printJSON(cmd, map[string]any{"items": items, "total": len(items)})
 			}
 			if len(items) == 0 {
 				fmt.Fprintln(cmd.OutOrStdout(), "No Groups.")
 				return nil
 			}
+			rows := make([][]string, 0, len(items))
 			for _, g := range items {
-				fmt.Fprintf(cmd.OutOrStdout(), "%d\t%s\t%d Skill(s)\n", g.ID, g.Name, g.MemberCount)
+				rows = append(rows, []string{fmt.Sprint(g.ID), g.Name, fmt.Sprintf("%d Skill(s)", g.MemberCount)})
+			}
+			if err := printTable(cmd.OutOrStdout(), []string{"ID", "NAME", "SKILLS"}, rows); err != nil {
+				return err
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "%d Group(s)\n", len(items))
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }
 
@@ -106,7 +110,7 @@ func NewGroupShowCmd(bm *bootstrap.Manager) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if jsonRequested {
+			if isJSON(cmd) {
 				return printJSON(cmd, g)
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "Group %d: %s\n", g.ID, g.Name)
@@ -123,7 +127,7 @@ func NewGroupShowCmd(bm *bootstrap.Manager) *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }
 
@@ -136,7 +140,7 @@ func NewGroupAddSkillCmd(bm *bootstrap.Manager) *cobra.Command {
 			return groupMembership(cmd, bm, args, true)
 		},
 	}
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }
 
@@ -149,7 +153,7 @@ func NewGroupRemoveSkillCmd(bm *bootstrap.Manager) *cobra.Command {
 			return groupMembership(cmd, bm, args, false)
 		},
 	}
-	cmd.Flags().BoolVar(&jsonRequested, "json", false, "print one JSON value on stdout")
+	bindJSONFlag(cmd)
 	return cmd
 }
 
@@ -182,7 +186,7 @@ func groupMembership(cmd *cobra.Command, bm *bootstrap.Manager, args []string, a
 	if err != nil {
 		return err
 	}
-	if jsonRequested {
+	if isJSON(cmd) {
 		return printJSON(cmd, g)
 	}
 	verb := "Added"

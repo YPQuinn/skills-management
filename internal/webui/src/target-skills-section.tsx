@@ -1,51 +1,31 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type MouseEvent } from 'react'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Button } from '@appica/ui-react/button'
-import { Checkbox } from '@appica/ui-react/checkbox'
-import { Input } from '@appica/ui-react/input'
-import { Spinner } from '@appica/ui-react/spinner'
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogFooter,
-} from '@appica/ui-react/alert-dialog'
-import {
-  Pagination,
-  PaginationList,
-  PaginationItem,
-  PaginationLink,
-  PaginationEllipsis,
-} from '@appica/ui-react/pagination'
-import { Plus, Search, Refresh, Link as LinkIcon, Unlink, ChevronLeft, ChevronRight } from '@appica/icons-react'
-import {
-  inspectTarget,
-  linkTargetSkill,
-  unlinkTargetSkill,
-  adoptTargetLink,
-  type DistributionStatus,
-} from './distribution-api'
+import { useMemo, useState } from 'react'
+import { Layers, Link as LinkIcon, RefreshCw, Unlink } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneCard } from '@/components/ui/card'
+import { ToneCheckbox } from '@/components/ui/checkbox'
+import type { DistributionStatus } from './distribution-api'
 import type { GroupSummary } from './group-api'
 import type { Skill } from './skill-api'
-import type { DesiredSkill } from './target-api'
+import type { Assignment, DesiredSkill } from './target-api'
 import { useLocale } from './locale-context'
 import { useNotifySuccess } from './notify-success'
-import { paginationItems } from './pagination-items'
-import { buildSkillRows, type SkillRow } from './target-skills-model'
-import { TargetSkillRow, type RowAction } from './target-skill-row'
+import { paginate } from './pagination-items'
+import { ListPagination } from './list-pagination'
+import { RelativeTime } from './relative-time'
+import { buildSkillRows, canLink, canUnlink, countFilters, matchesFilter, type SkillFilter } from './target-skills-model'
+import { TargetSkillRow } from './target-skill-row'
+import { useTargetLinks } from './use-target-links'
 import { TargetSkillsAdd } from './target-skills-add'
-
-const PAGE_SIZE = 10
-
-function isAbort(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError'
-}
+import { TargetGroupAssignments } from './target-group-assignments'
+import { TargetDistributeAction } from './target-distribute-dialog'
+import { TargetSkillFilterChips } from './target-skill-filter-chips'
+import { EmptyState, SearchInput } from './page-parts'
 
 interface TargetSkillsSectionProps {
   targetId: number
   desiredSkills: DesiredSkill[]
+  groupAssignments: Assignment[]
   availableSkills: Skill[]
   availableGroups: GroupSummary[]
   initialStatus: DistributionStatus | null
@@ -54,369 +34,181 @@ interface TargetSkillsSectionProps {
   onRemoveAssignments: (assignmentIds: number[]) => Promise<void>
 }
 
-export function TargetSkillsSection({
-  targetId,
-  desiredSkills,
-  availableSkills,
-  availableGroups,
-  initialStatus,
-  submitting,
-  onAddAssignment,
-  onRemoveAssignments,
-}: TargetSkillsSectionProps) {
+export function TargetSkillsSection(props: TargetSkillsSectionProps) {
+  const { targetId, desiredSkills, submitting, onAddAssignment, onRemoveAssignments } = props
   const { t, getErrorMessage } = useLocale()
   const notify = useNotifySuccess()
-  const [status, setStatus] = useState<DistributionStatus | null>(initialStatus)
-  const [inspecting, setInspecting] = useState(false)
-  const [actionError, setActionError] = useState<unknown | null>(null)
+  const links = useTargetLinks(targetId, props.initialStatus)
+  const { status, inspecting, actionError, run } = links
   const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<SkillFilter>('all')
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<Set<number>>(new Set())
-  const [rowBusy, setRowBusy] = useState<{ id: number; action: RowAction } | null>(null)
-  const [bulkBusy, setBulkBusy] = useState(false)
-  const [removeRow, setRemoveRow] = useState<SkillRow | null>(null)
-  const [refreshTick, setRefreshTick] = useState(0)
-
-  const desiredSig = desiredSkills
-    .map((d) => d.id)
-    .sort((a, b) => a - b)
-    .join(',')
-
-  // Refresh Managed Link state on mount and whenever the desired set changes
-  // (an Assignment was added or removed). Link/unlink update status inline.
-  useEffect(() => {
-    const controller = new AbortController()
-    setInspecting(true)
-    inspectTarget(targetId, controller.signal)
-      .then(setStatus)
-      .catch((err: unknown) => {
-        if (!isAbort(err)) setActionError(err)
-      })
-      .finally(() => setInspecting(false))
-    return () => controller.abort()
-  }, [targetId, desiredSig, refreshTick])
 
   const rows = useMemo(() => buildSkillRows(desiredSkills, status), [desiredSkills, status])
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    if (!needle) return rows
-    return rows.filter((r) => r.name.toLowerCase().includes(needle) || r.slug.toLowerCase().includes(needle))
-  }, [rows, query])
+    return rows.filter(
+      (r) => matchesFilter(r, filter) && (!needle || r.name.toLowerCase().includes(needle) || r.slug.toLowerCase().includes(needle)),
+    )
+  }, [rows, query, filter])
+  const { totalPages, currentPage, visible } = paginate(filtered, page)
+  const busy = inspecting || links.bulkBusy || links.rowBusy !== null || submitting
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const currentPage = Math.min(page, totalPages)
-  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
-  const linkedVisible = visible.filter((r) => r.linked)
-  const unlinkedVisible = visible.filter((r) => !r.linked)
-
-  const busy = inspecting || bulkBusy || rowBusy !== null || submitting
-
-  const onQueryChange = (e: ChangeEvent<HTMLInputElement>) => {
-    setQuery(e.target.value)
+  const resetView = () => {
     setPage(1)
+    setSelected(new Set())
   }
-  const goToPage = (target: number) => (e: MouseEvent) => {
-    e.preventDefault()
-    setPage(Math.min(Math.max(target, 1), totalPages))
-  }
-  const toggleSelect = (id: number, checked: boolean) =>
+  const toggleSelect = (ids: number[], checked: boolean) =>
     setSelected((prev) => {
       const next = new Set(prev)
-      if (checked) next.add(id)
-      else next.delete(id)
-      return next
-    })
-  const selectAllVisible = (checked: boolean) =>
-    setSelected((prev) => {
-      const next = new Set(prev)
-      for (const r of visible) {
-        if (checked) next.add(r.id)
-        else next.delete(r.id)
+      for (const id of ids) {
+        if (checked) next.add(id)
+        else next.delete(id)
       }
       return next
     })
-
-  const runRow = async (row: SkillRow, action: RowAction, op: () => Promise<DistributionStatus | void>) => {
-    setRowBusy({ id: row.id, action })
-    setActionError(null)
-    try {
-      const st = await op()
-      if (st) setStatus(st)
-    } catch (err: unknown) {
-      setActionError(err)
-    } finally {
-      setRowBusy(null)
-    }
-  }
-
-  const handleLink = (row: SkillRow) => runRow(row, 'link', () => linkTargetSkill(targetId, row.id))
-  const handleUnlink = (row: SkillRow) => runRow(row, 'unlink', () => unlinkTargetSkill(targetId, row.id))
-  const handleAdopt = (row: SkillRow) =>
-    runRow(row, 'adopt', async () => {
-      await adoptTargetLink(targetId, row.id)
-      return inspectTarget(targetId)
-    })
-
-  const handleRemoveClick = (row: SkillRow) => {
-    if (row.groups.length > 0) {
-      setRemoveRow(row)
-      return
-    }
-    runRow(row, 'remove', async () => {
-      await onRemoveAssignments(row.assignmentIds)
-    })
-  }
-  const confirmRemove = async () => {
-    if (!removeRow) return
-    const row = removeRow
-    setRemoveRow(null)
-    await runRow(row, 'remove', async () => {
-      await onRemoveAssignments(row.assignmentIds)
-    })
-  }
-
-  const handleAdd = async (kind: 'skill' | 'group', ids: number[]) => {
-    setActionError(null)
-    const present = new Set(rows.map((r) => r.id))
-    try {
-      if (kind === 'skill') {
-        // Skill IDs are known here, so duplicates are caught before any POST.
-        const fresh = ids.filter((id) => !present.has(id))
-        if (fresh.length === 0) {
-          notify(t('toastAlreadyAdded'), { description: t('toastAlreadyAddedSkill') })
-          return
-        }
-        await onAddAssignment('skill', fresh)
-      } else {
-        // A Group's members aren't known until it is expanded, so add it and
-        // detect from the new desired set whether it contributed any Skill.
-        const updated = await onAddAssignment('group', ids)
-        const added = updated.filter((d) => !present.has(d.id)).length
-        if (added === 0) {
-          notify(t('toastAlreadyAdded'), { description: t('toastAlreadyAddedGroup') })
-        }
-      }
-      setPage(1)
-    } catch (err: unknown) {
-      setActionError(err)
-    }
-  }
 
   const runBulk = async (action: 'link' | 'unlink') => {
-    const targets = rows.filter(
-      (r) =>
-        selected.has(r.id) &&
-        (action === 'link' ? !r.linked && r.observed !== 'conflict' && r.observed !== 'broken_link' : r.linked),
-    )
-    if (targets.length === 0) return
-    setBulkBusy(true)
-    setActionError(null)
-    let done = 0
-    try {
-      for (const row of targets) {
-        const st = action === 'link' ? await linkTargetSkill(targetId, row.id) : await unlinkTargetSkill(targetId, row.id)
-        setStatus(st)
-        done++
-      }
-    } catch (err: unknown) {
-      setActionError(err)
-    } finally {
-      setBulkBusy(false)
-      setSelected(new Set())
-      if (done > 0) notify(action === 'link' ? t('toastLinked') : t('toastUnlinked'), { description: t('toastLinkCount', { count: done }) })
-    }
+    const ids = rows.filter((r) => selected.has(r.id) && (action === 'link' ? canLink(r) : canUnlink(r))).map((r) => r.id)
+    if (ids.length === 0 || !(await links.bulk(action, ids))) return
+    setSelected(new Set())
+    notify(action === 'link' ? t('toastLinked') : t('toastUnlinked'), { description: t('toastLinkCount', { count: ids.length }) })
   }
+
+  const handleAdd = (kind: 'skill' | 'group', ids: number[]) =>
+    run(async () => {
+      const present = new Set(desiredSkills.map((d) => d.id))
+      // Skill IDs are known here, so duplicates are caught before any POST.
+      // A Group's members aren't known until it is expanded, so detect from
+      // the new desired set whether it contributed any Skill.
+      const fresh = kind === 'skill' ? ids.filter((id) => !present.has(id)) : ids
+      const updated = fresh.length > 0 ? await onAddAssignment(kind, fresh) : []
+      if (!updated.some((d) => !present.has(d.id))) {
+        notify(t('toastAlreadyAdded'), { description: t(kind === 'skill' ? 'toastAlreadyAddedSkill' : 'toastAlreadyAddedGroup') })
+      }
+      setPage(1)
+    })
 
   const allVisibleSelected = visible.length > 0 && visible.every((r) => selected.has(r.id))
   const someVisibleSelected = visible.some((r) => selected.has(r.id))
-  const pageItems = paginationItems(currentPage, totalPages)
-
-  const renderRow = (row: SkillRow) => (
-    <TargetSkillRow
-      key={row.id}
-      row={row}
-      selected={selected.has(row.id)}
-      disabled={busy}
-      busyAction={rowBusy?.id === row.id ? rowBusy.action : null}
-      onSelect={(c) => toggleSelect(row.id, c)}
-      onLink={() => handleLink(row)}
-      onUnlink={() => handleUnlink(row)}
-      onAdopt={() => handleAdopt(row)}
-      onRemove={() => handleRemoveClick(row)}
-    />
-  )
 
   return (
-    <div className="space-y-4 border border-border rounded-xl p-6 bg-background shadow-sm">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold flex flex-wrap items-center gap-2">
-            <Plus className="size-5 text-foreground-muted" />
-            {t('directAssignmentsHeading', { count: rows.length })}
-          </h2>
-        </div>
+    <section className="space-y-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+        <h2 className="tone-tabular flex items-center gap-2 text-[length:var(--tone-text-base)] font-semibold text-[var(--tone-ink)]">
+          <Layers size={16} strokeWidth={1.5} className="text-[var(--tone-ink-muted)]" aria-hidden />
+          {t('directAssignmentsHeading', { count: desiredSkills.length })}
+        </h2>
         <TargetSkillsAdd
-          availableSkills={availableSkills}
-          availableGroups={availableGroups}
+          availableSkills={props.availableSkills}
+          availableGroups={props.availableGroups}
           submitting={submitting}
           onAdd={handleAdd}
         />
       </div>
+      <TargetGroupAssignments groups={props.groupAssignments} disabled={busy} onRemove={(id) => run(() => onRemoveAssignments([id]))} />
 
       <div className="flex flex-wrap items-center gap-3">
-        <Input
-          className="w-full max-w-xs"
+        <SearchInput
           value={query}
-          onChange={onQueryChange}
-          onClear={() => {
-            setQuery('')
-            setPage(1)
+          onChange={(value) => {
+            setQuery(value)
+            resetView()
           }}
-          clearable
-          startSlot={<Search />}
           placeholder={t('phSearchTargetSkills')}
-          aria-label={t('ariaSearchTargetSkills')}
+          label={t('ariaSearchTargetSkills')}
+        />
+        <span className="flex-1" />
+        {status?.inspected_at && (
+          <span className="text-[length:var(--tone-text-sm)] text-[var(--tone-ink-muted)]">
+            {t('inspectedAtLabel')} <RelativeTime value={status.inspected_at} />
+          </span>
+        )}
+        <ToneButton size="sm" variant="ghost" disabled={busy} loading={inspecting} onClick={links.inspect}>
+          <RefreshCw strokeWidth={1.5} aria-hidden />
+          {inspecting ? t('btnInspecting') : t('btnInspect')}
+        </ToneButton>
+        <TargetDistributeAction targetId={targetId} disabled={busy} onDistributed={links.refresh} />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <TargetSkillFilterChips
+          counts={countFilters(rows)}
+          value={filter}
+          onChange={(next) => {
+            setFilter(next)
+            resetView()
+          }}
         />
         <span className="flex-1" />
         {selected.size > 0 && (
           <>
-            <span className="text-sm text-foreground-muted">{t('selectedCount', { count: selected.size })}</span>
-            <Button size="sm" variant="soft" disabled={busy} focusableWhenDisabled onClick={() => runBulk('link')}>
-              <LinkIcon data-icon="start" />
+            <span className="tone-tabular text-[length:var(--tone-text-sm)] text-[var(--tone-ink-muted)]">
+              {t('selectedCount', { count: selected.size })}
+            </span>
+            <ToneButton size="sm" variant="secondary" disabled={busy} onClick={() => runBulk('link')}>
+              <LinkIcon strokeWidth={1.5} aria-hidden />
               {t('btnLink')}
-            </Button>
-            <Button size="sm" variant="outline" disabled={busy} focusableWhenDisabled onClick={() => runBulk('unlink')}>
-              <Unlink data-icon="start" />
+            </ToneButton>
+            <ToneButton size="sm" variant="ghost" disabled={busy} onClick={() => runBulk('unlink')}>
+              <Unlink strokeWidth={1.5} aria-hidden />
               {t('btnUnlink')}
-            </Button>
+            </ToneButton>
           </>
         )}
-        <Button size="sm" variant="ghost" disabled={busy} focusableWhenDisabled onClick={() => setRefreshTick((x) => x + 1)} aria-label={t('btnInspect')}>
-          {inspecting ? <Spinner data-icon="start" currentColor className="text-[1.2em]" /> : <Refresh data-icon="start" />}
-          {inspecting ? t('btnInspecting') : t('btnInspect')}
-        </Button>
       </div>
 
       {actionError !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertSkillActionFailed')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(actionError, 'errInspectingTargetFailed')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertSkillActionFailed')}>
+          {getErrorMessage(actionError, 'unknownError')}
+        </ToneCallout>
       )}
       {status?.stale && (
-        <Alert variant="warning">
-          <AlertTitle>{t('distributionStale')}</AlertTitle>
-          <AlertDescription>{t('staleObservation', { error: status.inspection_error || status.state_error || '' })}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="warning" title={t('distributionStale')}>
+          {t('staleObservation', { error: status.inspection_error || status.state_error || '' })}
+        </ToneCallout>
       )}
 
       {rows.length === 0 ? (
-        <p className="text-foreground-muted text-sm py-6 text-center">{t('emptyTargetSkills')}</p>
+        <EmptyState title={t('emptyTargetSkills')} />
       ) : filtered.length === 0 ? (
-        <p role="status" className="text-foreground-muted text-sm py-6 text-center">
-          {t('emptyTargetSkillsSearch')}
-        </p>
+        <EmptyState title={t('emptyTargetSkillsSearch')} />
       ) : (
         <>
-          <div className="flex items-center gap-2 text-sm text-foreground-muted">
-            <Checkbox
-              checked={allVisibleSelected}
-              indeterminate={someVisibleSelected && !allVisibleSelected}
-              disabled={busy}
-              onCheckedChange={selectAllVisible}
-              aria-label={t('ariaSelectAllPage')}
-            />
-            <span>{t('ariaSelectAllPage')}</span>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <section className="space-y-2">
-              <h3 className="text-sm font-semibold text-foreground-muted flex items-center gap-2">
-                <LinkIcon className="size-4" />
-                {t('paneLinkedHeading', { count: linkedVisible.length })}
-              </h3>
-              {linkedVisible.length === 0 ? (
-                <p className="text-xs text-foreground-muted py-2">{t('paneEmptyLinked')}</p>
-              ) : (
-                linkedVisible.map(renderRow)
-              )}
-            </section>
-            <section className="space-y-2">
-              <h3 className="text-sm font-semibold text-foreground-muted flex items-center gap-2">
-                <Unlink className="size-4" />
-                {t('paneUnlinkedHeading', { count: unlinkedVisible.length })}
-              </h3>
-              {unlinkedVisible.length === 0 ? (
-                <p className="text-xs text-foreground-muted py-2">{t('paneEmptyUnlinked')}</p>
-              ) : (
-                unlinkedVisible.map(renderRow)
-              )}
-            </section>
-          </div>
-
-          {totalPages > 1 && (
-            <div className="max-w-full overflow-x-auto">
-              <Pagination aria-label={t('ariaPagination')}>
-                <PaginationList>
-                  <PaginationItem>
-                    <PaginationLink href="#!" aria-label={t('ariaPreviousPage')} className="px-0" disabled={currentPage === 1} onClick={goToPage(currentPage - 1)}>
-                      <ChevronLeft />
-                    </PaginationLink>
-                  </PaginationItem>
-                  {pageItems.map((item, index) =>
-                    item === 'gap' ? (
-                      <PaginationItem key={`gap-${index}`}>
-                        <PaginationEllipsis />
-                      </PaginationItem>
-                    ) : item === currentPage ? (
-                      <PaginationItem key={`page-${item}`}>
-                        <PaginationLink active tabIndex={-1}>
-                          {item}
-                        </PaginationLink>
-                      </PaginationItem>
-                    ) : (
-                      <PaginationItem key={`page-${item}`}>
-                        <PaginationLink href="#!" aria-label={t('ariaGoToPage', { page: item })} onClick={goToPage(item)}>
-                          {item}
-                        </PaginationLink>
-                      </PaginationItem>
-                    ),
-                  )}
-                  <PaginationItem>
-                    <PaginationLink href="#!" aria-label={t('ariaNextPage')} className="px-0" disabled={currentPage === totalPages} onClick={goToPage(currentPage + 1)}>
-                      <ChevronRight />
-                    </PaginationLink>
-                  </PaginationItem>
-                </PaginationList>
-              </Pagination>
+          {/* One card, one borderless row per Skill: the rows share the card's edge. */}
+          <ToneCard className="overflow-hidden">
+            <div className="flex items-center gap-2.5 border-b border-[var(--tone-border-subtle)] bg-[var(--tone-bg-subtle)] px-4 py-2">
+              <ToneCheckbox
+                size="sm"
+                label={t('ariaSelectAllPage')}
+                labelClassName="text-[length:var(--tone-text-sm)] text-[var(--tone-ink-muted)]"
+                checked={allVisibleSelected ? true : someVisibleSelected ? 'indeterminate' : false}
+                disabled={busy}
+                onCheckedChange={(checked) => toggleSelect(visible.map((r) => r.id), checked)}
+              />
             </div>
-          )}
+            <div className="divide-y divide-[var(--tone-border-subtle)]">
+              {visible.map((row) => (
+                <TargetSkillRow
+                  key={row.id}
+                  row={row}
+                  selected={selected.has(row.id)}
+                  disabled={busy}
+                  busyAction={links.rowBusy?.id === row.id ? links.rowBusy.action : null}
+                  onSelect={(checked) => toggleSelect([row.id], checked)}
+                  onAction={(action) =>
+                    links.rowAction(row.id, action, async () => {
+                      if (row.directAssignmentId !== undefined) await onRemoveAssignments([row.directAssignmentId])
+                    })
+                  }
+                />
+              ))}
+            </div>
+          </ToneCard>
+          <ListPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setPage} />
         </>
       )}
-
-      <AlertDialog open={removeRow !== null} onOpenChange={(open) => !open && setRemoveRow(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('removeGroupDialogTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('removeGroupDialogDesc', { name: removeRow?.name ?? '', groups: removeRow?.groups.join('、') ?? '' })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <Button variant="outline" disabled={busy} focusableWhenDisabled onClick={() => setRemoveRow(null)}>
-              {t('btnCancel')}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={busy}
-              focusableWhenDisabled
-              onClick={confirmRemove}
-              className="bg-error-emphasis hover:bg-error-emphasis"
-            >
-              {t('btnConfirmRemoveGroup')}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+    </section>
   )
 }

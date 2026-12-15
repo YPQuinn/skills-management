@@ -21,18 +21,6 @@ if (typeof window !== 'undefined') {
     }
 }
 
-vi.mock('@appica/ui-react/scroll-area', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@appica/ui-react/scroll-area')>()
-  return {
-    ...actual,
-    ScrollArea: (props: any) => (
-      <div data-testid="mock-scroll-area" data-orientation={props.orientation}>
-        {actual.ScrollArea ? actual.ScrollArea(props) : props.children}
-      </div>
-    ),
-  }
-})
-
 describe('Localized Accessibility Labels & TableCaptions (English & Chinese)', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -137,7 +125,7 @@ describe('Localized Accessibility Labels & TableCaptions (English & Chinese)', (
     vi.spyOn(window, 'fetch').mockImplementation(async (url) => {
       const urlStr = String(url)
       if (urlStr.endsWith('/api/v1/status')) return new Response(JSON.stringify({ state: 'ready' }))
-      if (urlStr.endsWith('/api/v1/sources/1')) {
+      if (urlStr.endsWith('/api/v1/sources/source-one')) {
         return new Response(
           JSON.stringify({
             id: 1,

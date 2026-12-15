@@ -1,6 +1,9 @@
 # Safety
 
-Skill Manager never overwrites unmanaged files and never silently adopts someone else's Target entries. Deletion, detach, and rebind print a preview and require `--yes` or a TTY confirmation. Synchronization, conflict actions, rollback, and Distribution are explicit commands but are not confirmation-gated.
+Skill Manager never overwrites unmanaged files and never silently adopts someone else's Target entries. Confirmation policies are interface-specific:
+
+- **CLI**: `delete` (`source`, `group`, `skill`, `target`), `skill detach`, and `skill rebind` require `--yes` or an interactive TTY confirmation (prompted on stderr). Delete commands validate blocking preconditions first and fail before prompting, then print a deletion preview before confirming; `skill detach` prints the Skill and Source Binding before confirming; `skill rebind` prints the target Source and entry selector before confirming (not a full diff preview). Synchronization, conflict actions, rollback, Distribution, and `target link` / `target unlink` are explicit commands without a confirmation prompt.
+- **WebUI**: provides confirmation dialogs for synchronization conflict actions (`Keep Store`, `Accept Source`), `Rollback`, import replacement, Distribution (with a dry-run plan preview), detach/rebind, Group Assignment removal, and deletion.
 
 ## Source versus Store
 
@@ -23,14 +26,18 @@ skillctl source sync <source>
 
 `check` refreshes observations only. `sync` auto-updates only `source_changed`. `store_changed` and `conflict` are skipped until an explicit action. Batch `source sync` uses one fresh Source check and skips the same states.
 
-**Distribution** reconciles a Target with its **Assignments**. Assignment changes desired state only; no Target file is created or removed until `skillctl target distribute`.
+**Distribution** reconciles a Target with its **Assignments**. Assignment changes desired state only; it never creates or removes files on a Target.
 
 ```text
 skillctl target distribute <target> --dry-run
 skillctl target distribute <target>
+skillctl target link <target> <skill>...
+skillctl target unlink <target> <skill>...
 ```
 
 Distribution creates missing desired links, then removes **Managed Links** that are no longer desired. It never writes Source content onto a Target.
+
+For selective link changes without reconciling the whole Target, `target link` creates Managed Links for selected assigned Skills and `target unlink` removes Managed Links for selected Skills while keeping their Assignments (or removes orphaned Managed Links whose desired state is absent). Both obey the same atomic staged creation and ownership verification rules as Distribution. `target delete` and `skill delete --cleanup` also remove verifiable Managed Links under the same ownership rules.
 
 For creation, a symlink is staged inside a random 0700 directory under the Target. Its identity is recorded before a no-overwrite rename publishes the final link. Completed operations remove empty staging directories. Interrupted operations preserve unproven staging rather than guessing ownership; see [Recovery](troubleshooting.md#recovery).
 
@@ -57,7 +64,7 @@ Two different conflict kinds exist.
 
 | Action | Command | Effect |
 | --- | --- | --- |
-| Keep Store | `skillctl skill keep-store <slug>` | Store bytes unchanged; current Source becomes the new Baseline |
+| Keep Store | `skillctl skill keep-store <slug>` | Applies to `conflict` or `source_changed`: Store bytes stay unchanged and current Source becomes the new Baseline (on `store_changed`, Source already matches the Baseline so it is a no-op) |
 | Accept Source | `skillctl skill accept-source <slug>` | Snapshot the Store, then replace it with validated Source content |
 | Detach | `skillctl skill detach <slug>` | Drop the Binding; the Store copy stays as an unbound Skill |
 
@@ -91,4 +98,4 @@ If there is no snapshot, rollback is blocked.
 
 Referenced Skill deletion is blocked by default. `--cleanup` first removes related Assignments and verifiable Managed Links. Paths whose ownership can no longer be proven are left untouched.
 
-Target deletion removes verifiable Managed Links, then drops the registration. The container stays. Group deletion is blocked while assigned unless `--unassign`; leftover Managed Links wait for the next explicit Distribution.
+Target deletion removes verifiable Managed Links, then drops the registration. The container stays. Group deletion is blocked while assigned unless `--unassign`; leftover Managed Links wait for the next explicit Distribution or `target unlink`. In the CLI, blocking preconditions for Source, Group, and Skill deletion are checked before prompting for confirmation.

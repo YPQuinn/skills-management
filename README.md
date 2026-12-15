@@ -41,7 +41,7 @@ The Skill Store is the authoritative copy. Sources provide upstream content; Tar
 - **Safe Distribution** — preview changes, create links atomically, never overwrite unmanaged entries, and remove only links whose ownership can still be proven.
 - **Built-in Agent adapters** — resolve user- or project-level Skill locations for common coding agents, with custom directory Targets when needed.
 - **CLI and local WebUI** — use either interface against the same local state and safety rules.
-- **Automation-friendly output** — command-level `--json` emits exactly one JSON value on stdout.
+- **Automation-friendly output** — persistent `--json` emits exactly one JSON value on stdout for data and status commands.
 
 ## Supported Agents
 
@@ -164,7 +164,7 @@ skillctl ui
 
 Skill Manager listens on `http://127.0.0.1:10000` and opens a browser. If the port is occupied, it tries the next available loopback port; `--port 0` asks the operating system for a free port, and `--no-open` skips browser launch.
 
-The WebUI manages Sources, Skills, synchronization, Groups, Assignments, Targets, and Distribution using the same local state as the CLI.
+The WebUI manages Sources, Skills, synchronization, Groups, Assignments, Targets, full Target Distribution (with dry-run plan preview and orphaned Managed Link cleanup), and single-Skill or bulk Link/Unlink using the same local state and safety rules as the CLI.
 
 ## Core workflows
 
@@ -204,12 +204,14 @@ Use `skillctl source sync <source>` to check a Source once and synchronize all b
 
 ### Distribute to an Agent Target
 
-Assignments describe desired state. Distribution is the only operation that reconciles that state on disk.
+Assignments describe desired state only. Managed Links on disk are changed only by explicit operations under ownership verification: `target distribute` reconciles a Target with all of its Assignments, `target link` and `target unlink` manage individual Managed Links without removing Assignments (and `target unlink` can also remove orphaned Managed Links), and `target delete` or `skill delete --cleanup` clean up verifiable Managed Links.
 
 ```text
 skillctl target assign claude-user --skill demo-skill
 skillctl target distribute claude-user --dry-run
 skillctl target distribute claude-user
+skillctl target link claude-user demo-skill
+skillctl target unlink claude-user demo-skill
 skillctl target status claude-user --refresh
 ```
 
@@ -242,22 +244,37 @@ By default, `skillctl init` creates:
 | `~/.skillctl/config.toml` | Installation configuration |
 | `~/.skillctl/state.db` | Embedded SQLite state |
 | `~/.skillctl/store` | Authoritative Skill Store |
+| `~/.skillctl/git-cache/` | Bare Git Source caches and cache locks |
 | `~/.skillctl/skillctl.lock` | Installation writer lock |
-| `~/.skillctl/locks/` | Store and Source locks |
+| `~/.skillctl/locks/` | Skill Store (`store.lock`) and per-Source (`source-<id>.lock`) locks |
+| `~/.skillctl/locks/targets/<id>.lock` | Per-Target reconciliation lock |
 
 Use `skillctl init --store /absolute/path` to choose another Store location. Initialization is one-shot. If configuration survives but `state.db` is missing, recover valid Store directories as unbound Skills with `skillctl init --recover-store`.
 
 ## CLI reference
 
 ```text
-skillctl source --help    # register, inspect, rename, check, sync, and delete Sources
-skillctl skill --help     # import, inspect, sync, resolve, roll back, and delete Skills
+skillctl init --help      # initialize or recover the Skill Store
+skillctl status --help    # show Skill Manager state (supports --json)
+skillctl --version        # print version and commit (supports --json)
+skillctl source --help    # register, inspect, rename, check [--all], sync [--all], and delete Sources
+skillctl skill --help     # import, inspect, read content, toggle model-invocation, sync, resolve, roll back, and delete Skills
 skillctl group --help     # create Groups and manage membership
-skillctl target --help    # register, assign, inspect, distribute, adopt, and delete Targets
+skillctl target --help    # list adapters, register, assign, check status [--all], distribute [--all], link/unlink, adopt, and delete Targets
 skillctl ui --help        # configure and start the local WebUI
 ```
 
-Successful human-readable output goes to stdout and diagnostics go to stderr. JSON failures emit one JSON error value on stdout. Exit code `1` indicates a blocked or failed operation; exit code `2` indicates invalid arguments or configuration.
+Common subcommands and batch flags:
+
+- `skillctl skill content <skill>` — print `SKILL.md` frontmatter and body.
+- `skillctl skill model-invocation <skill> --disable|--enable` — toggle `disable-model-invocation` in the Store `SKILL.md`.
+- `skillctl target adapters` — list built-in Target Adapters and their advisory detection status.
+- `skillctl target link <target> <skill>...` / `skillctl target unlink <target> <skill>...` — create or remove selected Managed Links without reconciling the rest.
+- `skillctl source check --all` / `skillctl source sync --all` — check or synchronize every registered Source.
+- `skillctl target status --all [--refresh]` / `skillctl target distribute --all [--dry-run]` — inspect or reconcile every registered Target.
+- `skillctl status --json` — report installation state as a single JSON object.
+
+Successful human-readable output goes to stdout and diagnostics go to stderr. The root persistent `--json` flag applies to data and status commands (`skillctl ui` is an interactive server entry point, not a JSON command). On failure under `--json`, Skill Manager writes exactly one JSON error object to stdout while also printing a human-readable diagnostic to stderr; commands that already emitted a complete JSON result for a partial or blocked outcome exit `1` without emitting a second JSON value. Exit code `1` indicates a blocked or failed operation; exit code `2` indicates invalid arguments or configuration.
 
 ## Development
 
@@ -278,7 +295,7 @@ The development binary is written to `dist/skillctl`. Run the complete TypeScrip
 ## Uninstall
 
 > [!WARNING]
-> Distribution is the only operation that removes Managed Links. Unassign and redistribute before uninstalling if Target links should be removed.
+> Deleting `~/.skillctl` does not remove Managed Links from Targets. Before uninstalling, clean up Managed Links with `skillctl target unassign` followed by `skillctl target distribute`, or by removing each Target with `skillctl target delete` (verifiable Managed Links are also cleaned by `target unlink` and `skill delete --cleanup`).
 
 ```text
 skillctl target unassign demo-target --group demo

@@ -1,20 +1,11 @@
-// The synchronization action bar plus one dedicated Appica Alert Dialog
-// per consequential action. Each dialog names its own consequence, so no
+// The synchronization action bar plus one dedicated alert dialog per
+// consequential action. Each dialog names its own consequence, so no
 // generic confirmation can ever stand in for Accept Source or Rollback.
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Button } from '@appica/ui-react/button'
-import { Spinner } from '@appica/ui-react/spinner'
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogFooter,
-} from '@appica/ui-react/alert-dialog'
-import { ArrowBackUp, ArrowDown, ArrowsExchange, Refresh, Shield } from '@appica/icons-react'
+import { ArrowDown, ArrowLeftRight, RefreshCw, Shield, Undo2 } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneDialog } from '@/components/ui/dialog'
 import type { Skill } from './skill-api'
-import { syncActionsFor } from './sync-action-policy'
 import type { SyncActionName, SyncDialogName } from './sync-action-policy'
 import { useLocale } from './locale-context'
 import type { DictionaryKey } from './locale-dictionary'
@@ -24,9 +15,7 @@ interface DialogDef {
   titleKey: DictionaryKey
   descKey: DictionaryKey
   confirmKey: DictionaryKey
-  pendingKey: DictionaryKey
   errorKey: DictionaryKey
-  icon: typeof ArrowDown
   confirmVariant: 'primary' | 'destructive'
 }
 
@@ -36,9 +25,7 @@ const DIALOG_DEFS: DialogDef[] = [
     titleKey: 'keepStoreDialogTitle',
     descKey: 'keepStoreDialogDesc',
     confirmKey: 'btnKeepStore',
-    pendingKey: 'btnKeepingStore',
     errorKey: 'errKeepStoreFailed',
-    icon: Shield,
     confirmVariant: 'primary',
   },
   {
@@ -46,9 +33,7 @@ const DIALOG_DEFS: DialogDef[] = [
     titleKey: 'acceptSourceDialogTitle',
     descKey: 'acceptSourceDialogDesc',
     confirmKey: 'btnAcceptSource',
-    pendingKey: 'btnAcceptingSource',
     errorKey: 'errAcceptSourceFailed',
-    icon: ArrowDown,
     confirmVariant: 'destructive',
   },
   {
@@ -56,12 +41,12 @@ const DIALOG_DEFS: DialogDef[] = [
     titleKey: 'rollbackDialogTitle',
     descKey: 'rollbackDialogDesc',
     confirmKey: 'btnRollback',
-    pendingKey: 'btnRollingBack',
     errorKey: 'errRollbackFailed',
-    icon: ArrowBackUp,
     confirmVariant: 'primary',
   },
 ]
+
+const ICON = { size: 14, strokeWidth: 1.5, 'aria-hidden': true } as const
 
 interface SyncActionsProps {
   skill: Skill
@@ -83,97 +68,91 @@ export function SyncActions({
   onConfirm,
 }: SyncActionsProps) {
   const { t, getErrorMessage } = useLocale()
-  const actions = syncActionsFor(skill)
+  const actions = skill.actions
   const disabled = busy !== null
 
+  // Check is always safe and Sync is the one primary step. The conflict
+  // resolutions open their own dialogs; only Accept Source, which replaces
+  // Store content, carries the danger hue.
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" disabled={disabled} focusableWhenDisabled onClick={() => onConfirm('check')}>
-          {busy === 'check' ? (
-            <Spinner data-icon="start" currentColor className="text-[1.2em]" />
-          ) : (
-            <Refresh data-icon="start" />
-          )}
-          {busy === 'check' ? t('btnCheckingSync') : t('btnCheckSync')}
-        </Button>
+        <ToneButton
+          variant="secondary"
+          size="sm"
+          disabled={disabled}
+          loading={busy === 'check'}
+          onClick={() => onConfirm('check')}
+        >
+          <RefreshCw {...ICON} />
+          {t('btnCheckSync')}
+        </ToneButton>
         {actions.includes('sync') && (
-          <Button disabled={disabled} focusableWhenDisabled onClick={() => onConfirm('sync')}>
-            {busy === 'sync' ? (
-              <Spinner data-icon="start" currentColor className="text-[1.2em]" />
-            ) : (
-              <ArrowsExchange data-icon="start" />
-            )}
-            {busy === 'sync' ? t('btnSyncing') : t('btnSyncNow')}
-          </Button>
+          <ToneButton size="sm" disabled={disabled} loading={busy === 'sync'} onClick={() => onConfirm('sync')}>
+            <ArrowLeftRight {...ICON} />
+            {t('btnSyncNow')}
+          </ToneButton>
         )}
         {actions.includes('keep_store') && (
-          <Button variant="soft" disabled={disabled} focusableWhenDisabled onClick={() => onOpenDialog('keep_store')}>
-            <Shield data-icon="start" />
+          <ToneButton variant="secondary" size="sm" disabled={disabled} onClick={() => onOpenDialog('keep_store')}>
+            <Shield {...ICON} />
             {t('btnKeepStore')}
-          </Button>
+          </ToneButton>
         )}
         {actions.includes('accept_source') && (
-          <Button
-            variant="destructive"
+          <ToneButton
+            variant="secondary"
+            size="sm"
+            className="text-[var(--tone-danger-ink)]"
             disabled={disabled}
-            focusableWhenDisabled
             onClick={() => onOpenDialog('accept_source')}
           >
-            <ArrowDown data-icon="start" />
+            <ArrowDown {...ICON} />
             {t('btnAcceptSource')}
-          </Button>
+          </ToneButton>
         )}
         {actions.includes('rollback') && (
-          <Button variant="outline" disabled={disabled} focusableWhenDisabled onClick={() => onOpenDialog('rollback')}>
-            <ArrowBackUp data-icon="start" />
+          <ToneButton variant="secondary" size="sm" disabled={disabled} onClick={() => onOpenDialog('rollback')}>
+            <Undo2 {...ICON} />
             {t('btnRollback')}
-          </Button>
+          </ToneButton>
         )}
       </div>
 
       {DIALOG_DEFS.map((def) => {
         const open = dialog === def.action
         const pending = busy === def.action
-        const ConfirmIcon = def.icon
         return (
-          <AlertDialog
+          <ToneDialog
             key={def.action}
+            role="alertdialog"
             open={open}
-            onOpenChange={(next) => {
-              if (!next && !pending) onCloseDialog()
-            }}
-          >
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t(def.titleKey)}</AlertDialogTitle>
-                <AlertDialogDescription>{t(def.descKey, { name: skill.name })}</AlertDialogDescription>
-              </AlertDialogHeader>
-
-              {open && dialogError !== null && (
-                <Alert variant="error" className="mt-4">
-                  <AlertTitle>{t('alertSyncActionFailed')}</AlertTitle>
-                  <AlertDescription>{getErrorMessage(dialogError, def.errorKey)}</AlertDescription>
-                </Alert>
-              )}
-
-              <AlertDialogFooter>
-                <Button variant="soft" disabled={pending} focusableWhenDisabled onClick={onCloseDialog}>
+            title={t(def.titleKey)}
+            description={t(def.descKey, { name: skill.name })}
+            closeDisabled={pending}
+            onClose={onCloseDialog}
+            footer={
+              <>
+                <ToneButton variant="secondary" size="sm" disabled={pending} onClick={onCloseDialog}>
                   {t('btnCancel')}
-                </Button>
-                <Button
+                </ToneButton>
+                <ToneButton
                   variant={def.confirmVariant}
-                  disabled={pending}
-                  focusableWhenDisabled
+                  size="sm"
+                  loading={pending}
                   onClick={() => onConfirm(def.action)}
                 >
-                  {pending && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
-                  {pending ? t(def.pendingKey) : t(def.confirmKey)}
-                  {!pending && <ConfirmIcon data-icon="end" />}
-                </Button>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+                  {t(def.confirmKey)}
+                </ToneButton>
+              </>
+            }
+          >
+            {open && dialogError !== null && (
+              <ToneCallout tone="destructive" title={t('alertSyncActionFailed')}>
+                {getErrorMessage(dialogError, def.errorKey)}
+              </ToneCallout>
+            )}
+          </ToneDialog>
         )
       })}
     </>

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"skillctl/internal/app"
 	"skillctl/internal/lock"
@@ -33,6 +34,10 @@ type Manager struct {
 	mu         sync.RWMutex
 	configPath string
 	app        *app.App
+	cfg        Config
+	cfgModTime time.Time
+	cfgSize    int64
+	cfgValid   bool
 }
 
 // New returns a Manager for the installation whose configuration lives at
@@ -83,8 +88,15 @@ func (m *Manager) detectLocked() (State, error) {
 // installation is uninitialized or the configuration is invalid.
 func (m *Manager) Config() (Config, error) {
 	m.mu.RLock()
-	defer m.mu.RUnlock()
+	if m.cfgValid {
+		if fi, err := os.Stat(m.configPath); err == nil && m.configMatchesLocked(fi) {
+			cfg := m.cfg
+			m.mu.RUnlock()
+			return cfg, nil
+		}
+	}
 	cfg, err := readConfig(m.configPath)
+	m.mu.RUnlock()
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return Config{}, app.Errorf(app.CodeNotInitialized, "Skill Manager is not initialized")
@@ -95,25 +107,60 @@ func (m *Manager) Config() (Config, error) {
 }
 
 // App returns the in-process application, opening and caching it on first
-// use. It refuses to create missing state: without the state database it
-// reports state_missing even when an earlier open is cached.
+// use. The RLock fast path validates that config.toml has not changed and
+// state.db still exists without re-parsing TOML or taking the write lock.
 func (m *Manager) App() (*app.App, error) {
-	cfg, err := m.Config()
-	if err != nil {
-		return nil, err
+	m.mu.RLock()
+	if m.app != nil && m.cfgValid {
+		if fi, err := os.Stat(m.configPath); err == nil && m.configMatchesLocked(fi) {
+			if _, dbErr := os.Stat(m.cfg.StateDBPath); dbErr == nil {
+				a := m.app
+				m.mu.RUnlock()
+				return a, nil
+			}
+		}
 	}
+	m.mu.RUnlock()
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	fi, err := os.Stat(m.configPath)
+	if err != nil {
+		m.clearConfigLocked()
+		m.detachAppLocked()
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, app.Errorf(app.CodeNotInitialized, "Skill Manager is not initialized")
+		}
+		return nil, app.Errorf(app.CodeInvalidConfig, "invalid configuration: %v", err)
+	}
+
+	cfg := m.cfg
+	if !m.cfgValid || !m.configMatchesLocked(fi) {
+		parsed, parsedInfo, err := readConfigInfo(m.configPath)
+		if err != nil {
+			m.clearConfigLocked()
+			m.detachAppLocked()
+			if errors.Is(err, os.ErrNotExist) {
+				return nil, app.Errorf(app.CodeNotInitialized, "Skill Manager is not initialized")
+			}
+			return nil, app.Errorf(app.CodeInvalidConfig, "invalid configuration: %v", err)
+		}
+		if m.app != nil && (parsed.StorePath != m.cfg.StorePath || parsed.StateDBPath != m.cfg.StateDBPath) {
+			m.detachAppLocked()
+		}
+		cfg = parsed
+		m.setConfigLocked(parsed, parsedInfo)
+	}
+
 	if _, err := os.Stat(cfg.StateDBPath); err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			m.mu.Lock()
 			m.detachAppLocked()
-			m.mu.Unlock()
 			return nil, app.Errorf(app.CodeStateMissing, "state database is missing")
 		}
 		return nil, app.Errorf(app.CodeInvalidConfig, "state database at %s is not readable: %v", cfg.StateDBPath, err)
 	}
 
-	m.mu.Lock()
-	defer m.mu.Unlock()
 	if m.app != nil {
 		return m.app, nil
 	}
@@ -123,6 +170,24 @@ func (m *Manager) App() (*app.App, error) {
 	}
 	m.app = a
 	return a, nil
+}
+
+func (m *Manager) configMatchesLocked(fi os.FileInfo) bool {
+	return fi.ModTime().Equal(m.cfgModTime) && fi.Size() == m.cfgSize
+}
+
+func (m *Manager) setConfigLocked(cfg Config, fi os.FileInfo) {
+	m.cfg = cfg
+	m.cfgModTime = fi.ModTime()
+	m.cfgSize = fi.Size()
+	m.cfgValid = true
+}
+
+func (m *Manager) clearConfigLocked() {
+	m.cfg = Config{}
+	m.cfgModTime = time.Time{}
+	m.cfgSize = 0
+	m.cfgValid = false
 }
 
 // detachAppLocked closes and forgets a cached App so later requests cannot
@@ -187,16 +252,20 @@ func (m *Manager) Initialize(storePath string) error {
 	if err != nil {
 		return err
 	}
-	if err := writeConfigAtomic(m.configPath, Config{
+	cfg := Config{
 		Version:     ConfigFormatVersion,
 		StorePath:   store,
 		StateDBPath: dbPath,
-	}); err != nil {
+	}
+	if err := writeConfigAtomic(m.configPath, cfg); err != nil {
 		a.Close()
 		return app.Errorf(app.CodeInternal, "writing configuration: %v", err)
 	}
 
 	m.app = a
+	if fi, err := os.Stat(m.configPath); err == nil {
+		m.setConfigLocked(cfg, fi)
+	}
 	return nil
 }
 

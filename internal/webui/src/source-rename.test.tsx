@@ -2,25 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import { ToastProvider, Toaster } from '@appica/ui-react/toast'
+import { ToneToaster } from '@/components/ui/toaster'
 import { SourceDetailPage } from './source-detail'
-import { NotifySuccessBridge } from './notify-success'
+import { NotifySuccessBridge } from './notify-success-bridge'
 import { SourcesIndex } from './sources'
 import { setupMatchMedia, summary, detail, mockResponse } from './source-fixtures'
 
 setupMatchMedia()
-
-vi.mock('@appica/ui-react/scroll-area', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@appica/ui-react/scroll-area')>()
-  return {
-    ...actual,
-    ScrollArea: (props: any) => (
-      <div data-testid="mock-scroll-area" data-orientation={props.orientation}>
-        {actual.ScrollArea ? actual.ScrollArea(props) : props.children}
-      </div>
-    ),
-  }
-})
 
 const renamed = { ...detail, name: 'local-two' }
 const renamedSummary = { ...summary, name: 'local-two' }
@@ -28,15 +16,13 @@ const renamedSummary = { ...summary, name: 'local-two' }
 function renderDetail() {
   return render(
     <MemoryRouter initialEntries={['/sources/local-one']}>
-      <ToastProvider>
-        <NotifySuccessBridge>
-          <Routes>
-            <Route path="/sources" element={<SourcesIndex />} />
-            <Route path="/sources/:name" element={<SourceDetailPage />} />
-          </Routes>
-        </NotifySuccessBridge>
-        <Toaster />
-      </ToastProvider>
+      <NotifySuccessBridge>
+        <Routes>
+          <Route path="/sources" element={<SourcesIndex />} />
+          <Route path="/sources/:name" element={<SourceDetailPage />} />
+        </Routes>
+      </NotifySuccessBridge>
+      <ToneToaster />
     </MemoryRouter>,
   )
 }

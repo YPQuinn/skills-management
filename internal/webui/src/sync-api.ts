@@ -5,7 +5,7 @@
 // names, so these types mirror the Go DTOs.
 import { type DictionaryKey } from './locale-dictionary'
 import type { Skill } from './skill-api'
-import { responseError } from './skill-api'
+import { requestJSON } from './api'
 
 export type SyncStatus =
   | 'unbound'
@@ -105,32 +105,16 @@ export interface DiffResult {
   comparisons: DiffComparison[]
 }
 
-function postSyncAction(
+function postSyncAction<T = SyncItemResult>(
   path: string,
   fallbackKey: DictionaryKey,
   signal?: AbortSignal,
-): Promise<SyncItemResult> {
-  return fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: '{}',
-    signal,
-  }).then(async (res) => {
-    if (!res.ok) throw await responseError(res, fallbackKey, { status: res.status })
-    return (await res.json()) as SyncItemResult
-  })
+): Promise<T> {
+  return requestJSON(path, { method: 'POST', body: {}, signal }, fallbackKey)
 }
 
 export function checkSkillSync(id: number, signal?: AbortSignal): Promise<Skill> {
-  return fetch(`/api/v1/skills/${id}/check`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: '{}',
-    signal,
-  }).then(async (res) => {
-    if (!res.ok) throw await responseError(res, 'errCheckingSkillSyncFailed', { status: res.status })
-    return (await res.json()) as Skill
-  })
+  return postSyncAction(`/api/v1/skills/${id}/check`, 'errCheckingSkillSyncFailed', signal)
 }
 
 export function syncSkill(id: number, signal?: AbortSignal): Promise<SyncItemResult> {
@@ -149,22 +133,12 @@ export function rollbackSkill(id: number, signal?: AbortSignal): Promise<SyncIte
   return postSyncAction(`/api/v1/skills/${id}/rollback`, 'errRollbackFailed', signal)
 }
 
-export function fetchSkillDiff(id: number, path?: string, signal?: AbortSignal): Promise<DiffResult> {
-  const query = path ? `?path=${encodeURIComponent(path)}` : ''
-  return fetch(`/api/v1/skills/${id}/diff${query}`, { signal }).then(async (res) => {
-    if (!res.ok) throw await responseError(res, 'errLoadingDiffFailed', { status: res.status })
-    return (await res.json()) as DiffResult
-  })
+// Resolving a diff may fetch the remote Source, so callers request it on
+// purpose rather than on every keystroke; path filtering happens client-side.
+export function fetchSkillDiff(id: number, signal?: AbortSignal): Promise<DiffResult> {
+  return requestJSON(`/api/v1/skills/${id}/diff`, { signal }, 'errLoadingDiffFailed')
 }
 
 export function syncSourceSkills(sourceId: number, signal?: AbortSignal): Promise<SyncBatchResult> {
-  return fetch(`/api/v1/sources/${sourceId}/sync`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: '{}',
-    signal,
-  }).then(async (res) => {
-    if (!res.ok) throw await responseError(res, 'errSyncingSourceFailed', { status: res.status })
-    return (await res.json()) as SyncBatchResult
-  })
+  return postSyncAction(`/api/v1/sources/${sourceId}/sync`, 'errSyncingSourceFailed', signal)
 }

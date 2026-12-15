@@ -50,7 +50,7 @@ func printGroupDeletePreview(cmd *cobra.Command, p *app.GroupDeletePreview) {
 		fmt.Fprintln(cmd.OutOrStdout(), "Assigned Targets: none")
 		return
 	}
-	fmt.Fprintf(cmd.OutOrStdout(), "Assigned Targets: %s\n", targetRefLabels(p.Targets))
+	fmt.Fprintf(cmd.OutOrStdout(), "Assigned Targets: %s (requires --unassign)\n", targetRefLabels(p.Targets))
 }
 
 func printCleanupLinks(cmd *cobra.Command, links []app.CleanupLink) {

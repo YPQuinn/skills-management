@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button } from '@appica/ui-react/button'
-import { Trash } from '@appica/icons-react'
+import { Trash2 } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
 import { deleteSource, fetchSourceDeletion, namesList, type SourceDeletePreview } from './cleanup-api'
 import { ResourceDeleteDialog } from './resource-delete-dialog'
 import { useLocale } from './locale-context'
+import { isAbortError } from './api'
+import { useAbortSlot } from './use-abort-slot'
 
 export function SourceDeleteAction({ sourceId, name }: { sourceId: number; name: string }) {
   const { t } = useLocale()
   const navigate = useNavigate()
+  const request = useAbortSlot()
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<unknown | null>(null)
@@ -17,23 +20,24 @@ export function SourceDeleteAction({ sourceId, name }: { sourceId: number; name:
 
   return (
     <>
-      <Button
-        variant="outline"
-        className="text-error-emphasis"
+      <ToneButton
+        variant="secondary"
+        size="sm"
+        className="text-[var(--tone-danger-ink)]"
         onClick={() => {
           setError(null)
           setPreview(null)
           setOpen(true)
           setLoading(true)
-          fetchSourceDeletion(sourceId)
+          fetchSourceDeletion(sourceId, request.start())
             .then(setPreview)
-            .catch(setError)
+            .catch((err: unknown) => !isAbortError(err) && setError(err))
             .finally(() => setLoading(false))
         }}
       >
-        <Trash className="size-4" />
+        <Trash2 strokeWidth={1.5} aria-hidden />
         {t('btnDelete')}
-      </Button>
+      </ToneButton>
       <ResourceDeleteDialog
         open={open}
         title={t('deleteSourceTitle', { name })}
@@ -51,16 +55,19 @@ export function SourceDeleteAction({ sourceId, name }: { sourceId: number; name:
         ready={preview !== null}
         pending={pending}
         error={error}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          request.abort()
+          setOpen(false)
+        }}
         onConfirm={async () => {
           if (!preview) return
           setPending(true)
           setError(null)
           try {
-            await deleteSource(sourceId, preview.requires_detach)
+            await deleteSource(sourceId, preview.requires_detach, request.start())
             navigate('/sources')
           } catch (err: unknown) {
-            setError(err)
+            if (!isAbortError(err)) setError(err)
           } finally {
             setPending(false)
           }

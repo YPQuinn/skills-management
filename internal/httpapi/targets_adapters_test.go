@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 )
 
 // TestAdaptersRESTPreInit pins that the adapter table with on-demand
@@ -57,5 +58,37 @@ func TestAdaptersRESTPreInit(t *testing.T) {
 	}
 }
 
-// TestTargetsRESTLifecycle covers registration, dedupe, assignments,
-// desired-set expansion, unassignment, and the stable error mapping.
+func TestAdaptersCache(t *testing.T) {
+	ts := startServer(t)
+	getFirstTime := func(path string) string {
+		t.Helper()
+		resp := ts.do(t, "GET", path, "", "", "", "")
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("GET %s: got %d", path, resp.StatusCode)
+		}
+		var env struct {
+			Items []struct {
+				Detection struct {
+					DetectedAt string `json:"detected_at"`
+				} `json:"detection"`
+			} `json:"items"`
+		}
+		if err := json.Unmarshal([]byte(readBody(t, resp)), &env); err != nil {
+			t.Fatal(err)
+		}
+		return env.Items[0].Detection.DetectedAt
+	}
+
+	first := getFirstTime("/api/v1/targets/adapters")
+	time.Sleep(2 * time.Millisecond)
+	second := getFirstTime("/api/v1/targets/adapters")
+	if first != second {
+		t.Fatalf("expected cached detection timestamp %q, got %q", first, second)
+	}
+
+	t.Setenv("HOME", t.TempDir())
+	afterEnvChange := getFirstTime("/api/v1/targets/adapters")
+	if afterEnvChange == first {
+		t.Fatalf("expected HOME change to invalidate cache, still got %q", afterEnvChange)
+	}
+}

@@ -50,7 +50,7 @@ func TestGroupsCLILifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "engineering\t2 Skill(s)") || !strings.Contains(out, "1 Group(s)") {
+	if !strings.Contains(out, "NAME") || !strings.Contains(out, "engineering") || !strings.Contains(out, "2 Skill(s)") || !strings.Contains(out, "1 Group(s)") {
 		t.Fatalf("list output: %q", out)
 	}
 

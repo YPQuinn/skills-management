@@ -3,29 +3,20 @@ import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { SourcesIndex, SourceExplorer } from './sources'
+import { LocaleProvider } from './locale-provider'
 import { setupMatchMedia, summary, detail, mockResponse } from './source-fixtures'
-
-vi.mock('@appica/ui-react/scroll-area', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@appica/ui-react/scroll-area')>()
-  return {
-    ...actual,
-    ScrollArea: (props: any) => (
-      <div data-testid="mock-scroll-area" data-orientation={props.orientation}>
-        {actual.ScrollArea ? actual.ScrollArea(props) : props.children}
-      </div>
-    )
-  }
-})
 
 setupMatchMedia()
 
 function renderIndex() {
   return render(
     <MemoryRouter initialEntries={['/sources']}>
-      <Routes>
-        <Route path="/sources" element={<SourcesIndex />} />
-        <Route path="/sources/:name" element={<SourceExplorer />} />
-      </Routes>
+      <LocaleProvider>
+        <Routes>
+          <Route path="/sources" element={<SourcesIndex />} />
+          <Route path="/sources/:name" element={<SourceExplorer />} />
+        </Routes>
+      </LocaleProvider>
     </MemoryRouter>,
   )
 }
@@ -53,6 +44,34 @@ describe('SourcesIndex', () => {
     expect(nameCell?.querySelector('svg[data-source-provider="local"]')).toBeTruthy()
   })
 
+  it('shows Last checked as a relative time with the full time on hover', async () => {
+    renderIndex()
+    await screen.findByRole('link', { name: 'local-one' })
+    const time = document.querySelector('time[datetime="2026-08-10T12:00:00Z"]')
+    expect(time).toBeTruthy()
+    expect(time?.getAttribute('title')).toBeTruthy()
+  })
+
+  it('searches Sources by name or location and pages only when needed', async () => {
+    const user = userEvent.setup()
+    vi.mocked(window.fetch).mockImplementation(async () =>
+      mockResponse({
+        items: [summary, { ...summary, id: 2, name: 'remote-two', location: 'https://example.com/needle.git' }],
+        total: 2,
+      }),
+    )
+    renderIndex()
+    await screen.findByRole('link', { name: 'local-one' })
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).toBeNull()
+
+    await user.type(screen.getByLabelText('Search Sources'), 'needle')
+    expect(screen.queryByRole('link', { name: 'local-one' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'remote-two' })).toBeTruthy()
+
+    await user.type(screen.getByLabelText('Search Sources'), '-missing')
+    expect(screen.getByText('No Sources match your search.')).toBeTruthy()
+  })
+
   it('submits the add form and opens the created Source detail', async () => {
     const user = userEvent.setup()
     renderIndex()
@@ -62,7 +81,7 @@ describe('SourcesIndex', () => {
     const post = vi.fn().mockResolvedValue(mockResponse(created, true, 201))
     vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
       if (init?.method === 'POST') return post(url, init)
-      if (String(url) === '/api/v1/sources/7') return mockResponse(created)
+      if (String(url) === '/api/v1/sources/new-skills') return mockResponse(created)
       return mockResponse({ items: [summary, created], total: 2 })
     })
 
@@ -71,7 +90,7 @@ describe('SourcesIndex', () => {
     await user.click(screen.getByRole('button', { name: 'Add Source' }))
     const location = screen.getByPlaceholderText('owner/repo or https://…')
     await user.type(location, '/tmp/new-skills')
-    await user.click(screen.getByRole('button', { name: /Register and scan/ }))
+    await user.click(screen.getByRole('button', { name: /Register and check/ }))
 
     await waitFor(() => expect(post).toHaveBeenCalled())
     const [url, init] = post.mock.calls[0]
@@ -137,7 +156,7 @@ describe('SourcesIndex', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add Source' }))
     await user.type(screen.getByPlaceholderText('owner/repo or https://…'), '/tmp/x')
-    await user.click(screen.getByRole('button', { name: /Register and scan/ }))
+    await user.click(screen.getByRole('button', { name: /Register and check/ }))
 
     expect(await screen.findByText('Source /tmp/x is not reachable')).toBeTruthy()
   })
@@ -158,12 +177,12 @@ describe('SourcesIndex', () => {
     await user.click(screen.getByRole('button', { name: 'Add Source' }))
     const location = screen.getByPlaceholderText('owner/repo or https://…')
     await user.type(location, '/tmp/new')
-    await user.click(screen.getByRole('button', { name: /Register and scan/ }))
+    await user.click(screen.getByRole('button', { name: /Register and check/ }))
 
     await waitFor(() => expect(post).toHaveBeenCalled())
     const init = post.mock.calls[0][1] as RequestInit
 
-    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'Close dialog' }))
     expect(init.signal?.aborted).toBe(true)
 
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -179,10 +198,11 @@ describe('SourcesIndex', () => {
     consoleError.mockRestore()
   })
 
-  it('renders a horizontal ScrollArea for the sources table', async () => {
+  it('scrolls the sources table horizontally on narrow screens', async () => {
     renderIndex()
     await screen.findByRole('link', { name: 'local-one' })
-    const scrollArea = screen.getByTestId('mock-scroll-area')
-    expect(scrollArea.getAttribute('data-orientation')).toBe('horizontal')
+    const table = screen.getByRole('table', { name: 'Registered Sources' })
+    expect(table.className).toContain('min-w-[800px]')
+    expect(table.parentElement?.className).toContain('overflow-x-auto')
   })
 })

@@ -1,0 +1,46 @@
+export const translationsSkillsEn = {
+  // Skills Index & List
+  skillsTitle: 'Skills',
+  alertCouldNotLoadSkills: 'Could not load Skills',
+  ariaLoadingSkills: 'Loading skills',
+  emptySkillsIndexTitle: 'No Skills in local Store yet.',
+  linkGoToSources: 'Go to Sources',
+  phSearchSkills: 'Search name, slug, description, or Source…',
+  ariaSearchSkills: 'Search Skills',
+  emptySkillsSearch: 'No Skills match your search.',
+  captionSkillStore: 'Skill Store',
+  colName: 'Name',
+  colDescription: 'Description',
+  colSourceBinding: 'Source Binding',
+  colUpdated: 'Updated',
+  badgeUnbound: 'unbound',
+  badgeBound: 'Bound',
+  ariaSkillList: 'Skill list',
+  phFilterSkillList: 'Filter by name or slug…',
+  ariaFilterSkillList: 'Filter Skills',
+
+  // Skill Detail Page
+  linkAllSkills: 'All Skills',
+  ariaLoadingSkill: 'Loading skill',
+  alertCouldNotLoadSkill: 'Could not load Skill',
+  tabOverview: 'Overview',
+  tabSynchronization: 'Synchronization',
+  labelSlug: 'Slug',
+  labelCreated: 'Created',
+  labelUpdated: 'Updated',
+  labelStoreDigest: 'Store Digest',
+  labelBaselineDigest: 'Baseline Digest',
+  titleFrontmatter: 'Attributes',
+  titleSkillBody: 'Body',
+  labelDisableModelInvocation: 'Disable model invocation',
+  tipDisableModelInvocation:
+    'When on, the agent cannot invoke this Skill on its own; the user must trigger it.',
+  errUpdatingSkillFailed: 'Could not update the Skill',
+  alertCouldNotLoadContent: 'Could not load Skill content',
+  ariaLoadingSkillContent: 'Loading skill content',
+  emptySkillBody: 'The SKILL.md body is empty.',
+
+  // Fallback errors
+  errSkillNotFound: 'Skill not found',
+  errLoadingSkillContentFailed: 'Loading Skill content failed',
+} as const

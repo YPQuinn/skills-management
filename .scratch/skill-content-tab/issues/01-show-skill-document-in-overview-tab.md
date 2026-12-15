@@ -12,7 +12,7 @@ The Skill detail Overview tab shows slug, timestamps, Store/Baseline digests, an
 - The tab keeps its name (Overview / 概览) and its `?tab=` value (`overview`); only its content changes.
 - `SKILL.md` is not exposed by any API today. The database holds only `name`, `description`, and digests; the document lives on the filesystem at `<StoreRoot>/<slug>/SKILL.md`. A read-only `GET /api/v1/skills/{id}/content` endpoint is required.
 - The YAML frontmatter is parsed on the backend with the existing `gopkg.in/yaml.v3`, preserving document order, so the WebUI needs no YAML parser and folded scalars (`description: >-`) survive.
-- The WebUI renders the Markdown body with `react-markdown` + `remark-gfm`; Appica provides no Markdown or prose component.
+- The WebUI renders the Markdown body with `react-markdown` + `remark-gfm`.
 - Scope is `SKILL.md` only: no directory listing, no editing, no CLI change.
 
 ## Answer
@@ -22,7 +22,7 @@ The Overview tab now renders the Skill's `SKILL.md`: its frontmatter fields as a
 - `source.ParseSkillDocument` splits one `SKILL.md` into ordered `SkillField`s and its body, walking a `yaml.Node` mapping so document order survives and folded scalars collapse to one string. A non-scalar value keeps its YAML text. A missing frontmatter block is not an error; a present but unparsable one is.
 - `App.SkillContent` reads the live Store copy at `<StoreRoot>/<slug>/SKILL.md`. A missing Skill or missing file is `CodeNotFound`; invalid frontmatter is `CodeConflict`, so a hand-broken document sends the operator to the Synchronization tab instead of being silently patched over.
 - `GET /api/v1/skills/{id}/content` returns `skill_id`, `slug`, `path`, `frontmatter` (always an array), and `body`.
-- The WebUI renders the body with `react-markdown` + `remark-gfm`, mapping elements onto Appica tokens and shifting body headings down one level so the page keeps a single `h1`.
+- The WebUI renders the body with `react-markdown` + `remark-gfm`, mapping elements onto design tokens and shifting body headings down one level so the page keeps a single `h1`.
 
 Three browser assertions had to follow the new tab content, and only the Playwright suite caught them:
 

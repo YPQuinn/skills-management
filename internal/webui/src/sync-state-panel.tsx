@@ -1,9 +1,11 @@
 // The Sync Status card, the Latest Sync Action card, and the staleness,
-// action-error, and outcome alerts of the Skill Synchronization tab.
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Badge } from '@appica/ui-react/badge'
-import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@appica/ui-react/collapsible'
-import { ChevronRight, Clock } from '@appica/icons-react'
+// action-error, and outcome callouts of the Skill Synchronization tab.
+import type { ReactNode } from 'react'
+import { Clock } from 'lucide-react'
+import { ToneBadge } from '@/components/ui/badge'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneCard } from '@/components/ui/card'
+import { ToneCollapsible } from '@/components/ui/collapsible'
 import { StatusLabel } from './status-label'
 import { CopyableField } from './copyable-path'
 import { SyncStatusBadge, SyncResultBadge } from './sync-status'
@@ -19,10 +21,22 @@ interface SyncStatePanelProps {
   actionError: unknown | null
 }
 
-function outcomeVariant(result: string): 'success' | 'warning' | 'error' {
+function outcomeTone(result: string): 'success' | 'warning' | 'destructive' {
   if (isSuccessfulSyncResult(result)) return 'success'
-  if (result === 'failed') return 'error'
+  if (result === 'failed') return 'destructive'
   return 'warning'
+}
+
+// A label over its value; the cards hold only these, never a framed block.
+function Fact({ label, children, danger }: { label: string; children: ReactNode; danger?: boolean }) {
+  return (
+    <div>
+      <div className="text-[var(--tone-ink-muted)]">{label}</div>
+      <div className={`mt-0.5 break-all ${danger ? 'text-[var(--tone-danger-ink)]' : 'tone-tabular text-[var(--tone-ink)]'}`}>
+        {children}
+      </div>
+    </div>
+  )
 }
 
 export function SyncStatePanel({ skill, outcome, actionError }: SyncStatePanelProps) {
@@ -31,23 +45,21 @@ export function SyncStatePanel({ skill, outcome, actionError }: SyncStatePanelPr
   const actionLabel = last && syncActionKey[last.action] ? t(syncActionKey[last.action]) : (last?.action ?? '')
   const status = skill.sync_status
   const conclusionKey = isSyncStatus(status) ? syncConclusionKey[status] : undefined
-  const isConflict = status === 'conflict'
 
   return (
-    <div className="space-y-4">
-      {isConflict ? (
-        <Alert variant="error">
-          <AlertTitle>{t('alertSyncConflict')}</AlertTitle>
-          <AlertDescription>{t('syncConclusionConflict')}</AlertDescription>
-        </Alert>
+    <div className="space-y-4 text-[length:var(--tone-text-caption)]">
+      {status === 'conflict' ? (
+        <ToneCallout tone="destructive" title={t('alertSyncConflict')}>
+          {t('syncConclusionConflict')}
+        </ToneCallout>
       ) : (
-        conclusionKey && <p className="text-sm text-foreground">{t(conclusionKey)}</p>
+        conclusionKey && <div className="text-[var(--tone-ink)]">{t(conclusionKey)}</div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 text-sm">
-        <div className="border border-border rounded-xl p-4 bg-background space-y-3">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <ToneCard className="space-y-3 p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-foreground-muted">{t('labelSyncStatus')}</span>
+            <span className="text-[var(--tone-ink-muted)]">{t('labelSyncStatus')}</span>
             <SyncStatusBadge status={skill.sync_status} />
             {skill.sync_stale && (
               <StatusLabel icon={Clock} tone="warning">
@@ -55,94 +67,70 @@ export function SyncStatePanel({ skill, outcome, actionError }: SyncStatePanelPr
               </StatusLabel>
             )}
           </div>
-          <div>
-            <div className="text-foreground-muted">{t('labelSyncCheckedAt')}</div>
-            <div className="font-medium mt-0.5">{formatTime(skill.sync_checked_at)}</div>
-          </div>
-        </div>
+          <Fact label={t('labelSyncCheckedAt')}>{formatTime(skill.sync_checked_at)}</Fact>
+        </ToneCard>
 
-        <div className="border border-border rounded-xl p-4 bg-background space-y-3">
-          <h2 className="text-lg font-semibold">{t('latestSyncTitle')}</h2>
+        <ToneCard className="space-y-3 p-4">
+          <h2 className="text-[length:var(--tone-text-base)] font-semibold text-[var(--tone-ink)]">{t('latestSyncTitle')}</h2>
           {last ? (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline">{actionLabel}</Badge>
+                <ToneBadge tone="neutral" size="sm">
+                  {actionLabel}
+                </ToneBadge>
                 <SyncResultBadge result={last.result} />
               </div>
-              <div className="grid gap-2">
-                <div>
-                  <div className="text-foreground-muted">{t('labelSyncStarted')}</div>
-                  <div className="font-medium mt-0.5">{formatTime(last.started_at)}</div>
-                </div>
-                <div>
-                  <div className="text-foreground-muted">{t('labelSyncCompleted')}</div>
-                  <div className="font-medium mt-0.5">{formatTime(last.completed_at)}</div>
-                </div>
-              </div>
+              <Fact label={t('labelSyncStarted')}>{formatTime(last.started_at)}</Fact>
+              <Fact label={t('labelSyncCompleted')}>{formatTime(last.completed_at)}</Fact>
               {last.error && (
-                <Alert variant="error">
-                  <AlertTitle>{t('labelSyncError')}</AlertTitle>
-                  <AlertDescription className="break-all">{last.error}</AlertDescription>
-                </Alert>
+                <Fact label={t('labelSyncError')} danger>
+                  {last.error}
+                </Fact>
               )}
             </>
           ) : (
-            <p className="text-sm text-foreground-muted">{t('noSyncYet')}</p>
+            <div className="text-[var(--tone-ink-muted)]">{t('noSyncYet')}</div>
           )}
-        </div>
+        </ToneCard>
       </div>
 
-      <Collapsible>
-        <CollapsibleTrigger
-          type="button"
-          className="group text-foreground-muted inline-flex items-center gap-1.5 text-sm font-medium hover:text-foreground"
-        >
-          <ChevronRight className="size-4 shrink-0 stroke-2 transition-transform duration-200 group-data-panel-open:rotate-90 motion-reduce:transition-none" />
-          {t('digestDetails')}
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 text-sm">
-            <CopyableField label={t('labelStoreDigest')} value={skill.store_digest} />
-            <CopyableField
-              label={<TermTooltip term={t('labelBaselineDigest')} tip={t('tipBaseline')} />}
-              value={skill.baseline_digest}
-            />
-            {last && (
-              <>
-                <CopyableField label={t('labelSyncBeforeDigest')} value={last.before_digest} />
-                <CopyableField label={t('labelSyncAfterDigest')} value={last.after_digest} />
-                <CopyableField label={t('labelSyncRevision')} value={last.revision} />
-              </>
-            )}
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
+      <ToneCollapsible trigger={t('digestDetails')} className="-mx-2.5">
+        <div className="grid gap-3 px-2.5 pt-2 sm:grid-cols-2">
+          <CopyableField label={t('labelStoreDigest')} value={skill.store_digest} />
+          <CopyableField
+            label={<TermTooltip term={t('labelBaselineDigest')} tip={t('tipBaseline')} />}
+            value={skill.baseline_digest}
+          />
+          {last && (
+            <>
+              <CopyableField label={t('labelSyncBeforeDigest')} value={last.before_digest} />
+              <CopyableField label={t('labelSyncAfterDigest')} value={last.after_digest} />
+              <CopyableField label={t('labelSyncRevision')} value={last.revision} />
+            </>
+          )}
+        </div>
+      </ToneCollapsible>
 
       {skill.sync_stale && (
-        <Alert variant="warning">
-          <AlertTitle>{t('statusSyncStale')}</AlertTitle>
-          <AlertDescription>{t('staleNotice')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="warning" title={t('statusSyncStale')}>
+          {t('staleNotice')}
+        </ToneCallout>
       )}
 
       {actionError !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertSyncActionFailed')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(actionError, 'errSyncingSkillFailed')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertSyncActionFailed')}>
+          {getErrorMessage(actionError, 'errSyncingSkillFailed')}
+        </ToneCallout>
       )}
 
       {outcome !== null && (
-        <Alert variant={outcomeVariant(outcome.result)}>
-          <AlertTitle>{t('alertSyncOutcome')}</AlertTitle>
-          <AlertDescription className="space-y-1">
-            <span className="inline-flex items-center gap-2">
-              <SyncResultBadge result={outcome.result} />
-              {outcome.status && <SyncStatusBadge status={outcome.status} />}
-            </span>
-            {outcome.message && <span className="block break-all">{outcome.message}</span>}
-          </AlertDescription>
-        </Alert>
+        <ToneCallout tone={outcomeTone(outcome.result)} title={t('alertSyncOutcome')}>
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <SyncResultBadge result={outcome.result} />
+            {outcome.status && <SyncStatusBadge status={outcome.status} />}
+          </span>
+          {outcome.message && <span className="mt-1 block break-all">{outcome.message}</span>}
+        </ToneCallout>
       )}
     </div>
   )
