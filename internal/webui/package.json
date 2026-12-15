@@ -12,8 +12,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@appica/icons-react": "^1.0.0",
-    "@appica/ui-react": "^1.0.0",
     "@base-ui/react": "^1.9.0",
     "@floating-ui/react": "^0.27.20",
     "@lobehub/icons-static-svg": "^1.95.0",

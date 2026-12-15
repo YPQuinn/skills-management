@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Button } from '@appica/ui-react/button'
-import { Spinner } from '@appica/ui-react/spinner'
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@appica/ui-react/select'
-import { Plus } from '@appica/icons-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCombobox } from '@/components/ui/combobox'
+import { ToneSelect } from '@/components/ui/select'
 import type { Skill } from './skill-api'
 import type { GroupSummary } from './group-api'
 import { useLocale } from './locale-context'
@@ -20,21 +19,18 @@ export function TargetSkillsAdd({ availableSkills, availableGroups, submitting, 
   const [kind, setKind] = useState<'skill' | 'group'>('skill')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
-  const items = useMemo(
+  const options = useMemo(
     () =>
       kind === 'skill'
-        ? Object.fromEntries(availableSkills.map((s) => [String(s.id), skillLabel(s.name, s.slug)]))
-        : Object.fromEntries(availableGroups.map((g) => [String(g.id), g.name])),
+        ? availableSkills.map((s) => ({ value: String(s.id), label: skillLabel(s.name, s.slug) }))
+        : availableGroups.map((g) => ({ value: String(g.id), label: g.name })),
     [kind, availableSkills, availableGroups],
   )
-  const empty = Object.keys(items).length === 0
-  const idle = empty
-    ? kind === 'skill'
-      ? t('emptyAssignableSkills')
-      : t('emptyAssignableGroups')
-    : kind === 'skill'
-      ? t('phSelectSkill')
-      : t('phSelectGroup')
+  // With nothing left to assign, the disabled picker says so in place of a prompt.
+  const empty = options.length === 0
+  const placeholder = empty
+    ? t(kind === 'skill' ? 'emptyAssignableSkills' : 'emptyAssignableGroups')
+    : t(kind === 'skill' ? 'phSelectSkill' : 'phSelectGroup')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -45,56 +41,35 @@ export function TargetSkillsAdd({ availableSkills, availableGroups, submitting, 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-wrap items-center gap-2">
-      <Select
+    <form onSubmit={handleSubmit} className="flex flex-wrap items-start gap-2">
+      <ToneSelect
+        size="sm"
+        className="w-36"
+        aria-label={t('labelAssignmentKind')}
         value={kind}
         onValueChange={(v) => {
           setKind(v as 'skill' | 'group')
           setSelectedIds([])
         }}
-        items={{ skill: t('optAssignSkill'), group: t('optAssignGroup') }}
-      >
-        <SelectTrigger className="w-32" aria-label={t('labelAssignmentKind')}>
-          <SelectValue placeholder={t('optAssignSkill')} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="skill">{t('optAssignSkill')}</SelectItem>
-          <SelectItem value="group">{t('optAssignGroup')}</SelectItem>
-        </SelectContent>
-      </Select>
-
-      <Select
+        options={[
+          { value: 'skill', label: t('optAssignSkill') },
+          { value: 'group', label: t('optAssignGroup') },
+        ]}
+      />
+      <ToneCombobox
         multiple
+        size="sm"
+        className="w-64"
+        label={t(kind === 'skill' ? 'optAssignSkill' : 'optAssignGroup')}
+        placeholder={placeholder}
         disabled={empty}
-        alignItemWithTrigger={false}
+        options={options}
         value={selectedIds}
-        onValueChange={(v) => setSelectedIds(v as string[])}
-        items={items}
-      >
-        <SelectTrigger className="w-56" aria-label={kind === 'skill' ? t('optAssignSkill') : t('optAssignGroup')}>
-          <SelectValue placeholder={idle}>
-            {(sel: string[]) =>
-              sel.length === 0
-                ? idle
-                : sel.length === 1
-                  ? (items[sel[0]] ?? sel[0])
-                  : t('selectedCount', { count: sel.length })
-            }
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {Object.entries(items).map(([id, label]) => (
-            <SelectItem key={id} value={id}>
-              {label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Button type="submit" size="sm" disabled={submitting || selectedIds.length === 0} focusableWhenDisabled>
-        {submitting ? <Spinner data-icon="start" currentColor className="text-[1.2em]" /> : <Plus data-icon="start" />}
+        onChange={(v) => setSelectedIds(Array.isArray(v) ? v : [v])}
+      />
+      <ToneButton type="submit" size="sm" disabled={selectedIds.length === 0} loading={submitting}>
         {t('btnAssign')}
-      </Button>
+      </ToneButton>
     </form>
   )
 }

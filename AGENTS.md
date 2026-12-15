@@ -8,16 +8,28 @@ Issues are tracked as local Markdown files under `.scratch/`. See `docs/agents/i
 
 This repository uses a single-context domain documentation layout with its glossary at `docs/CONTEXT.md`. See `docs/agents/domain.md`.
 
-## Appica UI
+## Tone UI (TN-BRAND-111)
 
-All WebUI page styling and UI components **must use Appica**. Do not introduce another component library or hand-build a substitute when Appica provides the required component or pattern.
+All WebUI page styling and UI components **must use Tone UI**, vendored under `internal/webui`:
 
-Before implementing or reviewing any WebUI work:
+- Components: `src/components/ui/*` and `src/components/tone/*`.
+- Styles and tokens: `src/styles/tone.css` and `src/styles/tone-tailwind.css`; style with `--tone-*` semantic variables.
+- Icons: `lucide-react` with `strokeWidth={1.5}`. Agent brand logos stay on `@lobehub/icons-static-svg`.
 
-1. **First read `docs/design/llms.md`** to locate the appropriate Appica component.
-2. **Then search `docs/design/llms-full.md` by component name or keyword** for its exact API and usage. Do not guess component APIs or read the full file linearly.
-3. **Search `docs/design/icons.md` by icon name or keyword** for Appica native icons. Learn how to use by reading `Integrations` and `Naming` chapter in `docs/design/icons.md`.
-4. Use the live [Appica UI documentation](https://appica.dev/ui/docs) as an additional reference when the local documentation is insufficient.
+Do not introduce Appica, Radix, or another component library. Do not use the default Tailwind palette or hardcoded colors.
+
+Load Tone UI guidance progressively. Pull only the cards the current files need with `node <tone-ui-skill>/scripts/tone.mjs start`, `api <slug>`, or `recipe <name>`. Do not load the full `tone.css` or L3 documents into context.
+
+Keep the WebUI offline and CSP-safe:
+
+- The app must not request `tonenote.chendahuang.com` or any other Tone host at runtime.
+- Keep the system font stack: `index.html` sets `data-tone-font="system"`.
+
+After any WebUI change, run the offline compliance gate from `internal/webui`:
+
+```sh
+node <tone-ui-skill>/scripts/tone.mjs audit src/ --align --receipt
+```
 
 ## Rules
 

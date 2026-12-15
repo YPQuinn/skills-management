@@ -9,18 +9,6 @@ import { NotifySuccessContext } from './notify-success'
 
 import { setupMatchMedia } from './source-fixtures'
 
-vi.mock('@appica/ui-react/scroll-area', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@appica/ui-react/scroll-area')>()
-  return {
-    ...actual,
-    ScrollArea: (props: any) => (
-      <div data-testid="mock-scroll-area" data-orientation={props.orientation}>
-        {actual.ScrollArea ? actual.ScrollArea(props) : props.children}
-      </div>
-    ),
-  }
-})
-
 setupMatchMedia()
 
 function mockResponse(data: any, ok = true, status = 200) {
@@ -439,6 +427,8 @@ describe('Targets UI', () => {
     const picker = screen.getByRole('combobox', { name: 'Skill Group' })
     await user.click(picker)
     await user.click(await screen.findByRole('option', { name: 'crew' }))
+    // A multi-select shows each picked Group as a removable tag beside its trigger.
+    expect(within(picker.parentElement as HTMLElement).getByRole('button', { name: 'Remove crew' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Assign' }))
     await waitFor(() => expect(postCall).toHaveBeenCalled())
     expect(JSON.parse((postCall.mock.calls[0][1] as RequestInit).body as string)).toEqual({
@@ -454,8 +444,9 @@ describe('Targets UI', () => {
     await user.click(screen.getByRole('combobox', { name: 'Assignment Type' }))
     await user.click(await screen.findByRole('option', { name: 'Skill Group' }))
     const picker = screen.getByRole('combobox', { name: 'Skill Group' })
-    expect(picker.getAttribute('data-disabled')).not.toBeNull()
+    expect((picker as HTMLButtonElement).disabled).toBe(true)
     expect(picker.textContent).toContain('No Groups left to assign')
+    await user.click(picker)
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 
@@ -491,7 +482,10 @@ describe('Targets UI', () => {
     await user.click(picker)
     await user.click(await screen.findByRole('option', { name: /Formatter/ }))
     await user.click(await screen.findByRole('option', { name: /Linter/ }))
-    expect(picker.textContent).toContain('2 selected')
+    const tags = within(picker.parentElement as HTMLElement)
+    expect(tags.getAllByRole('button', { name: /^Remove / })).toHaveLength(2)
+    expect(tags.getByRole('button', { name: 'Remove Formatter (fmt)' })).toBeTruthy()
+    expect(tags.getByRole('button', { name: 'Remove Linter (lint)' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Assign' }))
     await waitFor(() => expect(postCall).toHaveBeenCalledTimes(1))
     expect(JSON.parse((postCall.mock.calls[0][1] as RequestInit).body as string)).toEqual({
@@ -786,7 +780,7 @@ describe('Targets UI', () => {
     const dialog = await screen.findByRole('alertdialog')
     expect(await within(dialog).findByText('Target directory is redirected through a symlink')).toBeTruthy()
     expect(within(dialog).queryByText('No Skills assigned to this Target yet.')).toBeNull()
-    expect(within(dialog).getByRole('button', { name: 'Distribute' }).getAttribute('aria-disabled')).toBe('true')
+    expect((within(dialog).getByRole('button', { name: 'Distribute' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('links purely numeric Target names by numeric id to avoid route id collisions', async () => {

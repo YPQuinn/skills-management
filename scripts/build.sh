@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install locked frontend dependencies, generate a fresh Appica dist, and
+# Install locked frontend dependencies, generate a fresh WebUI dist, and
 # build the native development binary at dist/skillctl.
 set -euo pipefail
 

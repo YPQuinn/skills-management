@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button } from '@appica/ui-react/button'
-import { Trash } from '@appica/icons-react'
+import { Trash2 } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
 import { deleteTarget, fetchTargetDeletion, namesList, type TargetDeletePreview } from './cleanup-api'
 import { ResourceDeleteDialog } from './resource-delete-dialog'
 import { useLocale } from './locale-context'
@@ -25,9 +25,10 @@ export function TargetDeleteAction({ targetId, name }: { targetId: number; name:
 
   return (
     <>
-      <Button
-        variant="outline"
-        className="text-error-emphasis"
+      <ToneButton
+        variant="secondary"
+        size="sm"
+        className="text-[var(--tone-danger-ink)]"
         onClick={() => {
           setError(null)
           setPreview(null)
@@ -40,9 +41,9 @@ export function TargetDeleteAction({ targetId, name }: { targetId: number; name:
             .finally(() => setLoading(false))
         }}
       >
-        <Trash data-icon="start" />
+        <Trash2 strokeWidth={1.5} aria-hidden />
         {t('btnDelete')}
-      </Button>
+      </ToneButton>
       <ResourceDeleteDialog
         open={open}
         title={t('deleteTargetTitle', { name })}

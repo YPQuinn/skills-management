@@ -1,19 +1,11 @@
 // Distribute with a dry-run first: the button fetches the plan, the dialog
 // lists what would change, and only the confirm button reconciles for real.
 import { useState } from 'react'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Button } from '@appica/ui-react/button'
-import { Spinner } from '@appica/ui-react/spinner'
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogBody,
-  AlertDialogFooter,
-} from '@appica/ui-react/alert-dialog'
-import { Send } from '@appica/icons-react'
+import { Send } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneDialog } from '@/components/ui/dialog'
+import { ToneSpinner } from '@/components/ui/spinner'
 import { distributeTarget, type DistributionItemResult, type DistributionResult } from './distribution-api'
 import type { DictionaryKey } from './locale-dictionary'
 import { outcomeKey } from './target-distribution-labels'
@@ -48,18 +40,21 @@ function PlanList({ plan }: { plan: DistributionResult }) {
   return (
     <div className="space-y-3">
       {plan.error && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertDistributionActionFailed')}</AlertTitle>
-          <AlertDescription>{plan.error}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertDistributionActionFailed')}>
+          {plan.error}
+        </ToneCallout>
       )}
       {groups.length === 0 ? (
-        !plan.error && <p className="text-sm text-foreground-muted">{t('emptyDistributionItems')}</p>
+        !plan.error && (
+          <p className="text-[length:var(--tone-text-caption)] text-[var(--tone-ink-muted)]">{t('emptyDistributionItems')}</p>
+        )
       ) : (
         groups.map((group) => (
           <section key={group.key} className="space-y-1">
-            <h3 className="text-sm font-semibold">{t(group.key, { count: group.items.length })}</h3>
-            <ul className="space-y-0.5 font-mono text-xs text-foreground-muted">
+            <h3 className="text-[length:var(--tone-text-sm)] font-semibold text-[var(--tone-ink)]">
+              {t(group.key, { count: group.items.length })}
+            </h3>
+            <ul className="space-y-0.5 font-mono text-[length:var(--tone-text-xs)] text-[var(--tone-ink-muted)]">
               {group.items.map((item) => (
                 <li key={`${item.skill_id}:${item.slug}`}>{line(item)}</li>
               ))}
@@ -142,42 +137,39 @@ export function TargetDistributeAction({
 
   return (
     <>
-      <Button size="sm" variant="primary" disabled={disabled} focusableWhenDisabled onClick={openPlan}>
-        <Send data-icon="start" />
+      <ToneButton size="sm" disabled={disabled} onClick={openPlan}>
+        <Send strokeWidth={1.5} aria-hidden />
         {t('btnDistribute')}
-      </Button>
-      <AlertDialog open={open} onOpenChange={(next) => !next && close()}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('distributeDialogTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('distributeDialogDesc')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogBody className="space-y-3">
-            {plan === null && error === null && (
-              <div className="flex items-center gap-2 text-sm text-foreground-muted">
-                <Spinner className="text-xl" aria-label={t('previewLoading')} />
-                {t('previewLoading')}
-              </div>
-            )}
-            {plan !== null && <PlanList plan={plan} />}
-            {error !== null && (
-              <Alert variant="error">
-                <AlertTitle>{t('alertDistributionActionFailed')}</AlertTitle>
-                <AlertDescription>{getErrorMessage(error, 'errDistributingTargetFailed')}</AlertDescription>
-              </Alert>
-            )}
-          </AlertDialogBody>
-          <AlertDialogFooter>
-            <Button variant="soft" disabled={pending} onClick={close}>
+      </ToneButton>
+      <ToneDialog
+        role="alertdialog"
+        open={open}
+        title={t('distributeDialogTitle')}
+        description={t('distributeDialogDesc')}
+        // A Distribution in flight cannot be dismissed.
+        closeDisabled={pending}
+        onClose={close}
+        footer={
+          <>
+            <ToneButton variant="secondary" size="sm" disabled={pending} onClick={close}>
               {t('btnCancel')}
-            </Button>
-            <Button variant="primary" disabled={pending || changes === 0} focusableWhenDisabled onClick={confirm}>
-              {pending && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
+            </ToneButton>
+            <ToneButton size="sm" disabled={changes === 0} loading={pending} onClick={confirm}>
               {pending ? t('btnDistributing') : t('btnConfirmDistribute')}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </ToneButton>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          {plan === null && error === null && <ToneSpinner size="sm" label={t('previewLoading')} />}
+          {plan !== null && <PlanList plan={plan} />}
+          {error !== null && (
+            <ToneCallout tone="destructive" title={t('alertDistributionActionFailed')}>
+              {getErrorMessage(error, 'errDistributingTargetFailed')}
+            </ToneCallout>
+          )}
+        </div>
+      </ToneDialog>
     </>
   )
 }

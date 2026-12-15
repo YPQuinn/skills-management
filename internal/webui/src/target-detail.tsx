@@ -1,17 +1,20 @@
 import { useCallback, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Badge } from '@appica/ui-react/badge'
-import { Target } from '@appica/icons-react'
+import { ToneBadge } from '@/components/ui/badge'
+import { TonePageHeader } from '@/components/tone/page-header'
 import { fetchTarget, fetchTargetAdapters, createAssignments, deleteAssignments, type TargetView } from './target-api'
 import { adapterLabel, scopeLabel } from './target-labels'
 import { fetchSkills } from './skill-api'
 import { fetchGroups } from './group-api'
 import { TargetSkillsSection } from './target-skills-section'
 import { TargetDeleteAction } from './target-delete-action'
+import { AgentLogo } from './agent-logo'
 import { useLocale } from './locale-context'
 import { useResource } from './use-resource'
 import { BackLink } from './back-link'
 import { DetailLoadError, PageSkeleton } from './page-parts'
+
+const FACT = 'text-[var(--tone-ink)]'
 
 function loadTargetPage(nameOrId: string, signal: AbortSignal) {
   return Promise.all([
@@ -69,31 +72,32 @@ export function TargetDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        {back}
-        <div className="mt-2 flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Target className="size-7 text-foreground-muted" />
-            <h1 className="text-2xl font-bold">{target.name}</h1>
-            <Badge variant="soft">{adapterLabel(target.adapter, data.adapters, t)}</Badge>
-          </div>
-          <TargetDeleteAction targetId={target.id} name={target.name} />
-        </div>
-        <div className="flex flex-wrap gap-4 text-xs text-foreground-muted mt-2">
-          <span>{t('colScope')}: <strong className="text-foreground">{scopeLabel(target.scope, t)}</strong></span>
-          <span>{t('colPath')}: <strong className="text-foreground font-mono">{target.path}</strong></span>
-          {target.project_root && (
-            <span>{t('labelProjectRootFact')}: <strong className="text-foreground font-mono">{target.project_root}</strong></span>
-          )}
-          {target.compatible_adapters?.length ? (
-            <span>
-              {t('labelCompatibleAdapters')}:{' '}
-              <strong className="text-foreground">{target.compatible_adapters.map((key) => adapterLabel(key, data.adapters, t)).join(', ')}</strong>
-            </span>
-          ) : null}
-          <span>{t('labelCreated')}: {formatTime(target.created_at)}</span>
-        </div>
-      </div>
+      <TonePageHeader
+        breadcrumb={back}
+        title={target.name}
+        status={
+          <ToneBadge icon={<AgentLogo adapterKey={target.adapter} className="size-3.5" />}>
+            {adapterLabel(target.adapter, data.adapters, t)}
+          </ToneBadge>
+        }
+        meta={
+          <>
+            <span>{t('colScope')}: <span className={FACT}>{scopeLabel(target.scope, t)}</span></span>
+            <span>{t('colPath')}: <span className={`${FACT} font-mono`}>{target.path}</span></span>
+            {target.project_root && (
+              <span>{t('labelProjectRootFact')}: <span className={`${FACT} font-mono`}>{target.project_root}</span></span>
+            )}
+            {target.compatible_adapters?.length ? (
+              <span>
+                {t('labelCompatibleAdapters')}:{' '}
+                <span className={FACT}>{target.compatible_adapters.map((key) => adapterLabel(key, data.adapters, t)).join(', ')}</span>
+              </span>
+            ) : null}
+            <span>{t('labelCreated')}: {formatTime(target.created_at)}</span>
+          </>
+        }
+        actions={<TargetDeleteAction targetId={target.id} name={target.name} />}
+      />
 
       <TargetSkillsSection
         key={target.id}

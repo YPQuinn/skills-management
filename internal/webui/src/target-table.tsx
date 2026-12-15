@@ -1,9 +1,15 @@
 import { Link } from 'react-router-dom'
-import { Badge } from '@appica/ui-react/badge'
-import { Table, TableCaption, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@appica/ui-react/table'
-import { ScrollArea } from '@appica/ui-react/scroll-area'
-import { Thumbnail } from '@appica/ui-react/thumbnail'
-import { Clock, Target } from '@appica/icons-react'
+import { Clock, Target } from 'lucide-react'
+import { ToneBadge } from '@/components/ui/badge'
+import {
+  ToneTable,
+  ToneTableBody,
+  ToneTableCaption,
+  ToneTableCell,
+  ToneTableHead,
+  ToneTableHeader,
+  ToneTableRow,
+} from '@/components/ui/table'
 import type { TargetAdapter, TargetSummary } from './target-api'
 import { adapterLabel, scopeLabel } from './target-labels'
 import { outcomeKey, outcomeMark } from './target-distribution-labels'
@@ -19,6 +25,17 @@ type TargetRowData = Pick<
   'id' | 'name' | 'path' | 'adapter' | 'scope' | 'project_root' | 'last_result' | 'stale'
 >
 
+function TargetGlyph() {
+  return (
+    <span
+      aria-hidden
+      className="inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--tone-radius-sm)] bg-[var(--tone-bg-subtle)] text-[var(--tone-ink-muted)]"
+    >
+      <Target size={14} strokeWidth={1.5} />
+    </span>
+  )
+}
+
 export function TargetTable({
   targets,
   adapters,
@@ -31,70 +48,64 @@ export function TargetTable({
   const { t } = useLocale()
   const linkState = useListLinkState()
   return (
-    <ScrollArea className="w-full" orientation="horizontal">
-      <div className="min-w-[700px]">
-        <Table aria-label={label}>
-          <TableCaption className="sr-only">{label}</TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('colName')}</TableHead>
-              <TableHead>{t('colAdapter')}</TableHead>
-              <TableHead>{t('colScope')}</TableHead>
-              <TableHead>{t('colPath')}</TableHead>
-              <TableHead>{t('colLastResult')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {targets.map((target) => (
-              <TableRow key={target.id}>
-                <TableCell className="font-medium text-foreground-strong">
-                  <span className="flex items-center gap-2.5">
-                    <Thumbnail variant="icon-soft" size="sm" shape="rounded" aria-hidden>
-                      <Target />
-                    </Thumbnail>
-                    <Link
-                      to={resourcePath('/targets', target.id, target.name)}
-                      state={linkState}
-                      className="underline decoration-border underline-offset-2 hover:decoration-foreground"
-                    >
-                      {target.name}
-                    </Link>
+    // The bordered card clips its corners; the wrapper still scrolls sideways on narrow screens.
+    <ToneTable aria-label={label} wrapperClassName="overflow-x-auto" className="min-w-[700px]">
+      <ToneTableCaption className="sr-only">{label}</ToneTableCaption>
+      <ToneTableHeader>
+        <ToneTableRow>
+          <ToneTableHead>{t('colName')}</ToneTableHead>
+          <ToneTableHead>{t('colAdapter')}</ToneTableHead>
+          <ToneTableHead>{t('colScope')}</ToneTableHead>
+          <ToneTableHead>{t('colPath')}</ToneTableHead>
+          <ToneTableHead>{t('colLastResult')}</ToneTableHead>
+        </ToneTableRow>
+      </ToneTableHeader>
+      <ToneTableBody>
+        {targets.map((target) => (
+          <ToneTableRow key={target.id}>
+            <ToneTableCell className="font-medium text-[var(--tone-ink)]">
+              <span className="flex items-center gap-2.5">
+                <TargetGlyph />
+                <Link
+                  to={resourcePath('/targets', target.id, target.name)}
+                  state={linkState}
+                  className="underline-offset-2 hover:underline"
+                >
+                  {target.name}
+                </Link>
+              </span>
+            </ToneTableCell>
+            <ToneTableCell>
+              <ToneBadge icon={<AgentLogo adapterKey={target.adapter} className="size-3.5" />}>
+                {adapterLabel(target.adapter, adapters, t)}
+              </ToneBadge>
+            </ToneTableCell>
+            <ToneTableCell className="text-[length:var(--tone-text-sm)] text-[var(--tone-ink-muted)]">
+              {scopeLabel(target.scope, t)}
+              {target.project_root ? <span className="font-mono"> ({target.project_root})</span> : null}
+            </ToneTableCell>
+            <ToneTableCell className="text-[length:var(--tone-text-xs)] text-[var(--tone-ink-muted)]" title={target.path}>
+              <CopyablePath value={target.path} />
+            </ToneTableCell>
+            <ToneTableCell>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {target.last_result ? (
+                  <StatusLabel {...outcomeMark(target.last_result)}>{t(outcomeKey(target.last_result))}</StatusLabel>
+                ) : (
+                  <span className="text-[length:var(--tone-text-sm)] text-[var(--tone-ink-muted)]">
+                    {t('distributionNever')}
                   </span>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="soft">
-                    <AgentLogo adapterKey={target.adapter} className="size-3.5" />
-                    {adapterLabel(target.adapter, adapters, t)}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-foreground-muted text-xs">
-                  {scopeLabel(target.scope, t)}
-                  {target.project_root ? <span className="font-mono"> ({target.project_root})</span> : null}
-                </TableCell>
-                <TableCell className="font-mono text-foreground-muted text-xs" title={target.path}>
-                  <CopyablePath value={target.path} className="text-xs" />
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap items-center gap-1">
-                    {target.last_result ? (
-                      <StatusLabel {...outcomeMark(target.last_result)}>
-                        {t(outcomeKey(target.last_result))}
-                      </StatusLabel>
-                    ) : (
-                      <span className="text-foreground-muted text-xs">{t('distributionNever')}</span>
-                    )}
-                    {target.stale && (
-                      <StatusLabel icon={Clock} tone="warning">
-                        {t('distributionStale')}
-                      </StatusLabel>
-                    )}
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </ScrollArea>
+                )}
+                {target.stale && (
+                  <StatusLabel icon={Clock} tone="warning">
+                    {t('distributionStale')}
+                  </StatusLabel>
+                )}
+              </div>
+            </ToneTableCell>
+          </ToneTableRow>
+        ))}
+      </ToneTableBody>
+    </ToneTable>
   )
 }

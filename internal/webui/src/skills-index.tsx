@@ -1,7 +1,5 @@
 import { useMemo } from 'react'
-import { Search } from 'lucide-react'
 import { ToneCallout } from '@/components/ui/callout'
-import { ToneInput } from '@/components/ui/input'
 import { fetchSkills, type Skill } from './skill-api'
 import { paginate } from './pagination-items'
 import { ListPagination } from './list-pagination'
@@ -11,7 +9,7 @@ import { SyncFilterChips } from './sync-filter-chips'
 import { SYNC_FILTERS, skillMatchesSyncFilter, type SyncFilter } from './sync-filter'
 import { useLocale } from './locale-context'
 import { SkillsIndexTable } from './skills-index-table'
-import { EmptyState, ListPageHeader, PageSkeleton } from './page-parts'
+import { EmptyState, ListPageHeader, PageSkeleton, SearchInput } from './page-parts'
 
 function matchesQuery(skill: Skill, needle: string): boolean {
   return [skill.name, skill.slug, skill.description, skill.binding?.source_name ?? ''].some((field) =>
@@ -51,15 +49,12 @@ export function SkillsIndex() {
         <div className="space-y-4">
           {/* The search spans four fields, so it gets room for its full placeholder before the filters wrap. */}
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <ToneInput
+            <SearchInput
               wrapperClassName="w-full lg:w-96 lg:shrink-0"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onClear={() => setQuery('')}
-              clearable
-              leadingIcon={<Search size={14} strokeWidth={1.5} />}
+              onChange={setQuery}
               placeholder={t('phSearchSkills')}
-              aria-label={t('ariaSearchSkills')}
+              label={t('ariaSearchSkills')}
             />
             <SyncFilterChips
               skills={skills}

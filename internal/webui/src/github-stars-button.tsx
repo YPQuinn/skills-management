@@ -1,7 +1,3 @@
-/*
- * Adapted from GAIA UI's GitHub Stars Button.
- * See ../THIRD_PARTY_NOTICES.md for attribution and license terms.
- */
 import { Star } from 'lucide-react'
 import { ToneButton } from '@/components/ui/button'
 

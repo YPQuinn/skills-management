@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
+import { ToneCallout } from '@/components/ui/callout'
 import { fetchTargetAdapters, fetchTargets, type TargetAdapter, type TargetSummary } from './target-api'
 import { adapterLabel } from './target-labels'
 import { RegisterTargetForm } from './register-target-form'
@@ -54,10 +54,9 @@ export function TargetsIndex() {
       </ListPageHeader>
 
       {error !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertCouldNotLoadTargets')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(error, 'alertCouldNotLoadTargets')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertCouldNotLoadTargets')}>
+          {getErrorMessage(error, 'alertCouldNotLoadTargets')}
+        </ToneCallout>
       )}
 
       {loading && targets === null ? (

@@ -1,9 +1,8 @@
 import type { ComponentType } from 'react'
-import { Button } from '@appica/ui-react/button'
-import { Checkbox } from '@appica/ui-react/checkbox'
-import { Spinner } from '@appica/ui-react/spinner'
-import { Tooltip, TooltipTrigger, TooltipContent } from '@appica/ui-react/tooltip'
-import { Link as LinkIcon, Unlink, Trash, Check, AlertTriangle, Clock } from '@appica/icons-react'
+import { Check, Clock, Link as LinkIcon, Trash2, TriangleAlert, Unlink } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCheckbox } from '@/components/ui/checkbox'
+import { ToneTooltip } from '@/components/ui/tooltip'
 import { StatusLabel } from './status-label'
 import { SkillCardIdentity, type SkillCardSource } from './skill-identity'
 import { useLocale } from './locale-context'
@@ -39,7 +38,7 @@ function IconAction({
   destructive,
   onClick,
 }: {
-  icon: ComponentType<{ className?: string }>
+  icon: ComponentType<{ strokeWidth?: number; 'aria-hidden'?: boolean }>
   label: string
   tooltip: string
   busy: boolean
@@ -48,24 +47,19 @@ function IconAction({
   onClick: () => void
 }) {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={disabled}
-            focusableWhenDisabled
-            onClick={onClick}
-            aria-label={label}
-            className={destructive ? 'text-error-emphasis hover:text-error-emphasis' : undefined}
-          >
-            {busy ? <Spinner currentColor className="size-4" /> : <Icon className="size-4" />}
-          </Button>
-        }
-      />
-      <TooltipContent>{tooltip}</TooltipContent>
-    </Tooltip>
+    <ToneTooltip content={tooltip}>
+      <ToneButton
+        variant="ghost"
+        size="icon-sm"
+        disabled={disabled}
+        loading={busy}
+        onClick={onClick}
+        aria-label={label}
+        className={destructive ? 'text-[var(--tone-danger-ink)]' : 'text-[var(--tone-ink-muted)]'}
+      >
+        <Icon strokeWidth={1.5} aria-hidden />
+      </ToneButton>
+    </ToneTooltip>
   )
 }
 
@@ -80,7 +74,7 @@ function ObservedMark({ row }: { row: SkillRow }) {
   }
   if (row.observed === 'conflict') {
     return (
-      <StatusLabel icon={AlertTriangle} tone="error">
+      <StatusLabel icon={TriangleAlert} tone="error">
         {t('observedConflict')}
       </StatusLabel>
     )
@@ -101,8 +95,15 @@ export function TargetSkillRow({ row, selected, disabled, busyAction, onSelect, 
   const mark = <ObservedMark row={row} />
 
   return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-border px-3 py-2.5">
-      <Checkbox checked={selected} disabled={disabled} onCheckedChange={onSelect} aria-label={t('ariaSelectSkill', { name: row.name })} />
+    // A borderless row: the list's card draws the only edge.
+    <div className="flex items-center gap-2.5 px-4 py-2.5">
+      <ToneCheckbox
+        size="sm"
+        checked={selected}
+        disabled={disabled}
+        onCheckedChange={onSelect}
+        aria-label={t('ariaSelectSkill', { name: row.name })}
+      />
       <SkillCardIdentity
         skillId={row.id}
         name={row.name}
@@ -121,10 +122,16 @@ export function TargetSkillRow({ row, selected, disabled, busyAction, onSelect, 
           onClick={() => onAction('unlink')}
         />
       ) : canAdopt ? (
-        <Button variant="soft" size="sm" disabled={disabled} focusableWhenDisabled onClick={() => onAction('adopt')}>
-          {busyAction === 'adopt' ? <Spinner data-icon="start" currentColor className="text-[1.2em]" /> : <Check data-icon="start" />}
+        <ToneButton
+          variant="secondary"
+          size="sm"
+          disabled={disabled}
+          loading={busyAction === 'adopt'}
+          onClick={() => onAction('adopt')}
+        >
+          <Check strokeWidth={1.5} aria-hidden />
           {busyAction === 'adopt' ? t('btnAdopting') : t('btnAdopt')}
-        </Button>
+        </ToneButton>
       ) : (
         <IconAction
           icon={LinkIcon}
@@ -138,7 +145,7 @@ export function TargetSkillRow({ row, selected, disabled, busyAction, onSelect, 
 
       {row.directAssignmentId !== undefined && (
         <IconAction
-          icon={Trash}
+          icon={Trash2}
           label={t('ariaRemoveSkill', { name: row.name })}
           tooltip={t('btnRemove')}
           busy={busyAction === 'remove'}

@@ -1,4 +1,4 @@
-import { Chip } from '@appica/ui-react/chip'
+import { ToneButton } from '@/components/ui/button'
 import type { DictionaryKey } from './locale-dictionary'
 import type { SkillFilter } from './target-skills-model'
 import { useLocale } from './locale-context'
@@ -11,7 +11,7 @@ const FILTER_LABELS: Record<SkillFilter, DictionaryKey> = {
 }
 
 // Counts cover every Target Skill, not the visible page; the Pending removal
-// chip appears only while there is something to remove.
+// filter appears only while there is something to remove.
 export function TargetSkillFilterChips({
   counts,
   value,
@@ -24,18 +24,22 @@ export function TargetSkillFilterChips({
   const { t } = useLocale()
   const filters = (Object.keys(FILTER_LABELS) as SkillFilter[]).filter((f) => f !== 'orphan' || counts.orphan > 0)
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={t('ariaFilterTargetSkills')}>
-      {filters.map((filter) => (
-        <Chip
-          key={filter}
-          size="sm"
-          variant={value === filter ? 'primary' : 'outline'}
-          aria-pressed={value === filter}
-          onClick={() => onChange(filter)}
-        >
-          {t(FILTER_LABELS[filter], { count: counts[filter] })}
-        </Chip>
-      ))}
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('ariaFilterTargetSkills')}>
+      {filters.map((filter) => {
+        const active = value === filter
+        return (
+          <ToneButton
+            key={filter}
+            size="xs"
+            variant={active ? 'primary' : 'ghost'}
+            aria-pressed={active}
+            className="tone-tabular rounded-[var(--tone-radius-pill)]"
+            onClick={() => onChange(filter)}
+          >
+            {t(FILTER_LABELS[filter], { count: counts[filter] })}
+          </ToneButton>
+        )
+      })}
     </div>
   )
 }

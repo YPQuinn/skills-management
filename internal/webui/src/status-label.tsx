@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from 'react'
 
 export type StatusTone = 'muted' | 'info' | 'warning' | 'error'
 export type StatusSize = 'sm' | 'md'
-// Lucide and the transitional Appica icons both accept these props.
+// Any Lucide icon fits: StatusLabel sets its size and 1.5px stroke.
 export type StatusIcon = ComponentType<{ className?: string; strokeWidth?: number }>
 
 const TONE: Record<StatusTone, string> = {

@@ -25,10 +25,6 @@ export const translationsChromeZhCN: Record<keyof typeof translationsChromeEn, s
   notFound: '未找到页面',
 
   // Shared controls and fallbacks
-  ariaPagination: '分页',
-  ariaPreviousPage: '上一页',
-  ariaNextPage: '下一页',
-  ariaGoToPage: '前往第 {page} 页',
   btnSave: '保存',
   btnCancel: '取消',
   timeNever: '未进行',

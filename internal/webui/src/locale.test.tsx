@@ -4,7 +4,7 @@ import { useLocale } from './locale-context'
 import { LocaleProvider } from './locale-provider'
 import { getInitialLocale, translate, formatLocaleTime, formatRelativeTime } from './locale-dictionary'
 
-// Mock matchMedia for Appica
+// Mock matchMedia for Tone UI
 if (typeof window !== 'undefined') {
   window.matchMedia =
     window.matchMedia ||

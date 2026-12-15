@@ -52,15 +52,17 @@ export function SearchInput({
   onChange,
   placeholder,
   label,
+  wrapperClassName = 'max-w-xs',
 }: {
   value: string
   onChange: (value: string) => void
   placeholder: string
   label: string
+  wrapperClassName?: string
 }) {
   return (
     <ToneInput
-      wrapperClassName="max-w-xs"
+      wrapperClassName={wrapperClassName}
       value={value}
       onChange={(event) => onChange(event.target.value)}
       onClear={() => onChange('')}

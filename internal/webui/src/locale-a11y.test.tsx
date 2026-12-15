@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import App from './App'
 
 if (typeof window !== 'undefined') {
@@ -20,22 +20,6 @@ if (typeof window !== 'undefined') {
       }
     }
 }
-
-vi.mock('@appica/ui-react/scroll-area', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@appica/ui-react/scroll-area')>()
-  return {
-    ...actual,
-    ScrollArea: (props: any) => (
-      <div data-testid="mock-scroll-area" data-orientation={props.orientation}>
-        {actual.ScrollArea ? actual.ScrollArea(props) : props.children}
-      </div>
-    ),
-  }
-})
-
-// Section chunks still load the Appica tree while the Tone migration is in
-// flight; warm them once so the first lazy route resolves within findBy's window.
-beforeAll(() => Promise.all([import('./skills'), import('./sources'), import('./groups'), import('./targets'), import('./setup')]), 30_000)
 
 describe('Localized Accessibility Labels & TableCaptions (English & Chinese)', () => {
   beforeEach(() => {

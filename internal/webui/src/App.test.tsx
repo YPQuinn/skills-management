@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { ThemeProvider } from './theme-provider'
 
-// Mock matchMedia for Appica
+// Mock matchMedia for Tone UI
 window.matchMedia = window.matchMedia || function() {
   return {
     matches: false,
@@ -33,10 +33,6 @@ function mockResponse(body: unknown, ok = true): Response {
     headers: { 'Content-Type': 'application/json' }
   })
 }
-
-// Section chunks still load the Appica tree while the Tone migration is in
-// flight; warm them once so the first lazy route resolves within findBy's window.
-beforeAll(() => Promise.all([import('./skills'), import('./sources'), import('./groups'), import('./targets'), import('./setup')]), 30_000)
 
 describe('App routing and state', () => {
   beforeEach(() => {

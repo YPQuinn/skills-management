@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Button } from '@appica/ui-react/button'
-import { Checkbox } from '@appica/ui-react/checkbox'
-import { Spinner } from '@appica/ui-react/spinner'
-import { Wand, Refresh, Link as LinkIcon, Unlink } from '@appica/icons-react'
+import { Layers, Link as LinkIcon, RefreshCw, Unlink } from 'lucide-react'
+import { ToneButton } from '@/components/ui/button'
+import { ToneCallout } from '@/components/ui/callout'
+import { ToneCard } from '@/components/ui/card'
+import { ToneCheckbox } from '@/components/ui/checkbox'
 import type { DistributionStatus } from './distribution-api'
 import type { GroupSummary } from './group-api'
 import type { Skill } from './skill-api'
@@ -94,10 +94,10 @@ export function TargetSkillsSection(props: TargetSkillsSectionProps) {
   const someVisibleSelected = visible.some((r) => selected.has(r.id))
 
   return (
-    <div className="space-y-4 border border-border rounded-xl p-6 bg-background shadow-sm">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold flex flex-wrap items-center gap-2">
-          <Wand className="size-5 text-foreground-muted" />
+    <section className="space-y-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+        <h2 className="flex items-center gap-2 text-[length:var(--tone-text-base)] font-semibold text-[var(--tone-ink)]">
+          <Layers size={16} strokeWidth={1.5} className="text-[var(--tone-ink-muted)]" aria-hidden />
           {t('directAssignmentsHeading', { count: desiredSkills.length })}
         </h2>
         <TargetSkillsAdd
@@ -121,14 +121,14 @@ export function TargetSkillsSection(props: TargetSkillsSectionProps) {
         />
         <span className="flex-1" />
         {status?.inspected_at && (
-          <span className="text-xs text-foreground-muted">
+          <span className="text-[length:var(--tone-text-sm)] text-[var(--tone-ink-muted)]">
             {t('inspectedAtLabel')} <RelativeTime value={status.inspected_at} />
           </span>
         )}
-        <Button size="sm" variant="ghost" disabled={busy} focusableWhenDisabled onClick={links.inspect}>
-          {inspecting ? <Spinner data-icon="start" currentColor className="text-[1.2em]" /> : <Refresh data-icon="start" />}
+        <ToneButton size="sm" variant="ghost" disabled={busy} loading={inspecting} onClick={links.inspect}>
+          <RefreshCw strokeWidth={1.5} aria-hidden />
           {inspecting ? t('btnInspecting') : t('btnInspect')}
-        </Button>
+        </ToneButton>
         <TargetDistributeAction targetId={targetId} disabled={busy} onDistributed={links.refresh} />
       </div>
 
@@ -144,30 +144,30 @@ export function TargetSkillsSection(props: TargetSkillsSectionProps) {
         <span className="flex-1" />
         {selected.size > 0 && (
           <>
-            <span className="text-sm text-foreground-muted">{t('selectedCount', { count: selected.size })}</span>
-            <Button size="sm" variant="soft" disabled={busy} focusableWhenDisabled onClick={() => runBulk('link')}>
-              <LinkIcon data-icon="start" />
+            <span className="tone-tabular text-[length:var(--tone-text-sm)] text-[var(--tone-ink-muted)]">
+              {t('selectedCount', { count: selected.size })}
+            </span>
+            <ToneButton size="sm" variant="secondary" disabled={busy} onClick={() => runBulk('link')}>
+              <LinkIcon strokeWidth={1.5} aria-hidden />
               {t('btnLink')}
-            </Button>
-            <Button size="sm" variant="outline" disabled={busy} focusableWhenDisabled onClick={() => runBulk('unlink')}>
-              <Unlink data-icon="start" />
+            </ToneButton>
+            <ToneButton size="sm" variant="ghost" disabled={busy} onClick={() => runBulk('unlink')}>
+              <Unlink strokeWidth={1.5} aria-hidden />
               {t('btnUnlink')}
-            </Button>
+            </ToneButton>
           </>
         )}
       </div>
 
       {actionError !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertSkillActionFailed')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(actionError, 'unknownError')}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="destructive" title={t('alertSkillActionFailed')}>
+          {getErrorMessage(actionError, 'unknownError')}
+        </ToneCallout>
       )}
       {status?.stale && (
-        <Alert variant="warning">
-          <AlertTitle>{t('distributionStale')}</AlertTitle>
-          <AlertDescription>{t('staleObservation', { error: status.inspection_error || status.state_error || '' })}</AlertDescription>
-        </Alert>
+        <ToneCallout tone="warning" title={t('distributionStale')}>
+          {t('staleObservation', { error: status.inspection_error || status.state_error || '' })}
+        </ToneCallout>
       )}
 
       {rows.length === 0 ? (
@@ -176,36 +176,39 @@ export function TargetSkillsSection(props: TargetSkillsSectionProps) {
         <EmptyState title={t('emptyTargetSkillsSearch')} />
       ) : (
         <>
-          <label className="flex items-center gap-2 text-sm text-foreground-muted">
-            <Checkbox
-              checked={allVisibleSelected}
-              indeterminate={someVisibleSelected && !allVisibleSelected}
-              disabled={busy}
-              onCheckedChange={(checked) => toggleSelect(visible.map((r) => r.id), checked)}
-              aria-label={t('ariaSelectAllPage')}
-            />
-            <span aria-hidden>{t('ariaSelectAllPage')}</span>
-          </label>
-          <div className="space-y-2">
-            {visible.map((row) => (
-              <TargetSkillRow
-                key={row.id}
-                row={row}
-                selected={selected.has(row.id)}
+          {/* One card, one borderless row per Skill: the rows share the card's edge. */}
+          <ToneCard className="overflow-hidden">
+            <div className="flex items-center gap-2.5 border-b border-[var(--tone-border-subtle)] bg-[var(--tone-bg-subtle)] px-4 py-2">
+              <ToneCheckbox
+                size="sm"
+                label={t('ariaSelectAllPage')}
+                labelClassName="text-[length:var(--tone-text-sm)] text-[var(--tone-ink-muted)]"
+                checked={allVisibleSelected ? true : someVisibleSelected ? 'indeterminate' : false}
                 disabled={busy}
-                busyAction={links.rowBusy?.id === row.id ? links.rowBusy.action : null}
-                onSelect={(checked) => toggleSelect([row.id], checked)}
-                onAction={(action) =>
-                  links.rowAction(row.id, action, async () => {
-                    if (row.directAssignmentId !== undefined) await onRemoveAssignments([row.directAssignmentId])
-                  })
-                }
+                onCheckedChange={(checked) => toggleSelect(visible.map((r) => r.id), checked)}
               />
-            ))}
-          </div>
+            </div>
+            <div className="divide-y divide-[var(--tone-border-subtle)]">
+              {visible.map((row) => (
+                <TargetSkillRow
+                  key={row.id}
+                  row={row}
+                  selected={selected.has(row.id)}
+                  disabled={busy}
+                  busyAction={links.rowBusy?.id === row.id ? links.rowBusy.action : null}
+                  onSelect={(checked) => toggleSelect([row.id], checked)}
+                  onAction={(action) =>
+                    links.rowAction(row.id, action, async () => {
+                      if (row.directAssignmentId !== undefined) await onRemoveAssignments([row.directAssignmentId])
+                    })
+                  }
+                />
+              ))}
+            </div>
+          </ToneCard>
           <ListPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setPage} />
         </>
       )}
-    </div>
+    </section>
   )
 }

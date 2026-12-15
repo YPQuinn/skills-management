@@ -23,10 +23,6 @@ export const translationsChromeEn = {
   notFound: 'Not Found',
 
   // Shared controls and fallbacks
-  ariaPagination: 'Pagination',
-  ariaPreviousPage: 'Go to previous page',
-  ariaNextPage: 'Go to next page',
-  ariaGoToPage: 'Go to page {page}',
   btnSave: 'Save',
   btnCancel: 'Cancel',
   timeNever: 'never',

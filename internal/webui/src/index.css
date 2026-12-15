@@ -2,25 +2,10 @@
 /* Tone UI offline base: tone.css already contains every rule in tone-tokens.css. */
 @import "./styles/tone.css" layer(components);
 @import "./styles/tone-tailwind.css";
-/* Transition (Wave T1-T2): Appica loads last so its shared tokens keep unmigrated pages stable. */
-@import "@appica/ui-react/styles.css";
-@source "../node_modules/@appica/ui-react/dist";
 
-/* Keep the centered header nav from jumping when a page scrollbar appears. */
+/* The canvas paints in Tone tokens; the stable gutter keeps the centered nav from jumping when a scrollbar appears. */
 html {
   scrollbar-gutter: stable;
-}
-
-/* Clip only Appica's decorative layers; clipping their content host causes Chrome repaint artifacts. */
-[data-slot="background-pattern"] > [data-slot="background-pattern-layer"] {
-  border-radius: inherit;
-  overflow: hidden;
-}
-
-/* Input/Select focus rings are 3px; dialog bodies have no block padding, so overflow clips them. */
-@layer components {
-  [data-slot="dialog-body"],
-  [data-slot="alert-dialog-body"] {
-    padding-block: 0.375rem;
-  }
+  background-color: var(--tone-bg);
+  color: var(--tone-ink);
 }
