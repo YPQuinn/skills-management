@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"skillctl/internal/lock"
 	"skillctl/internal/skillstore"
 	"skillctl/internal/source"
 	"skillctl/internal/state"
@@ -90,5 +91,44 @@ func TestAppNewRecoversCommittedBaselineBeforeShowDiff(t *testing.T) {
 	}
 	if diff.BaselineDigest != op.NewDigest {
 		t.Fatalf("diff must report the recovered Baseline: %q, want %q", diff.BaselineDigest, op.NewDigest)
+	}
+}
+
+func TestAppNewSkipsStoreLockWhenNoOpenOperations(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	lockPath, err := a.storeLockPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	held, err := lock.TryExclusive(lockPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Clean journal: App.New must succeed without taking store.lock.
+	fresh, err := New(a.StorePath, a.StateDBPath)
+	if err != nil {
+		t.Fatalf("New with empty journal under store lock: %v", err)
+	}
+	fresh.Close()
+	if err := held.Unlock(); err != nil {
+		t.Fatal(err)
+	}
+
+	// With an open operation, App.New must take store.lock and report CodeLocked.
+	src, _ := importOneSkill(t, a, "skills/demo")
+	rewriteSourceFile(t, src, "skills/demo", "notes.md", "upstream\n")
+	src = checkSourceNow(t, a, src)
+	baselineAndStopBeforeFinalize(t, a, src, "skills/demo", "demo")
+
+	held2, err := lock.TryExclusive(lockPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held2.Unlock()
+
+	if _, err := New(a.StorePath, a.StateDBPath); !isCode(err, CodeLocked) {
+		t.Fatalf("New with open operation under store lock: got %v, want CodeLocked", err)
 	}
 }

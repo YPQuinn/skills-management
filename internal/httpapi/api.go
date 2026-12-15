@@ -30,8 +30,9 @@ const contentSecurityPolicy = "default-src 'self'; script-src 'self' 'unsafe-inl
 
 // Server is the HTTP adapter for one bootstrap manager.
 type Server struct {
-	bm   *bootstrap.Manager
-	port int
+	bm       *bootstrap.Manager
+	port     int
+	adapters adapterCache
 }
 
 // New returns a Server whose loopback origin is 127.0.0.1:port, the port the
@@ -93,6 +94,8 @@ func (s *Server) Handler() http.Handler {
 			r.With(jsonMutationsOnly).Post("/", s.handleRegisterTarget)
 			r.Get("/{id}", s.handleShowTarget)
 			r.With(jsonMutationsOnly).Post("/{id}/assignments", s.handleCreateAssignment)
+			r.With(jsonMutationsOnly).Post("/{id}/assignments/batch", s.handleCreateAssignmentsBatch)
+			r.With(jsonMutationsOnly).Delete("/{id}/assignments", s.handleDeleteAssignmentsBatch)
 			r.With(jsonMutationsOnly).Delete("/{id}/assignments/{assignmentID}", s.handleDeleteAssignment)
 			r.With(jsonMutationsOnly).Post("/{id}/inspect", s.handleInspectTarget)
 			r.With(jsonMutationsOnly).Post("/{id}/distribute", s.handleDistributeTarget)
@@ -143,7 +146,7 @@ func (s *Server) loopbackGuard(next http.Handler) http.Handler {
 	origin := "http://" + host
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != host {
-			emitError(w, codeForbidden, "only loopback access is allowed", http.StatusForbidden)
+			emitError(w, codeForbidden, fmt.Sprintf("only loopback access at http://%s is allowed", host), http.StatusForbidden)
 			return
 		}
 		if o := r.Header.Get("Origin"); o != "" && o != origin {

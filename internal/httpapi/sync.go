@@ -128,7 +128,7 @@ func (s *Server) handleCheckSkillSync(w http.ResponseWriter, r *http.Request) {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
-	id, ok := skillID(w, r)
+	id, ok := skillID(w, r, a)
 	if !ok {
 		return
 	}
@@ -145,7 +145,7 @@ func (s *Server) handleDiffSkill(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := skillID(w, r)
+	id, ok := skillID(w, r, a)
 	if !ok {
 		return
 	}
@@ -166,7 +166,7 @@ func (s *Server) handleSyncSkill(w http.ResponseWriter, r *http.Request) {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
-	id, ok := skillID(w, r)
+	id, ok := skillID(w, r, a)
 	if !ok {
 		return
 	}
@@ -187,7 +187,7 @@ func (s *Server) handleKeepStore(w http.ResponseWriter, r *http.Request) {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
-	id, ok := skillID(w, r)
+	id, ok := skillID(w, r, a)
 	if !ok {
 		return
 	}
@@ -208,7 +208,7 @@ func (s *Server) handleAcceptSource(w http.ResponseWriter, r *http.Request) {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
-	id, ok := skillID(w, r)
+	id, ok := skillID(w, r, a)
 	if !ok {
 		return
 	}
@@ -229,7 +229,7 @@ func (s *Server) handleRollback(w http.ResponseWriter, r *http.Request) {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
-	id, ok := skillID(w, r)
+	id, ok := skillID(w, r, a)
 	if !ok {
 		return
 	}
@@ -250,7 +250,7 @@ func (s *Server) handleSyncSource(w http.ResponseWriter, r *http.Request) {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
-	id, ok := sourceID(w, r)
+	id, ok := sourceID(w, r, a)
 	if !ok {
 		return
 	}

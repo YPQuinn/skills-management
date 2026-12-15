@@ -14,7 +14,7 @@ type DistributionResult struct {
 	DryRun    bool                     `json:"dry_run"`
 	Outcome   string                   `json:"outcome"`
 	Error     string                   `json:"error,omitempty"`
-	Inspected *time.Time               `json:"inspected_at"`
+	Inspected *time.Time               `json:"inspected_at,omitempty"`
 	Stale     bool                     `json:"stale"`
 	Items     []DistributionItemResult `json:"items"`
 	Summary   DistributionSummary      `json:"summary"`

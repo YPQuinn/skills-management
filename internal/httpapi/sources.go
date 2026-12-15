@@ -2,10 +2,7 @@ package httpapi
 
 import (
 	"net/http"
-	"strconv"
 	"time"
-
-	"github.com/go-chi/chi/v5"
 
 	"skillctl/internal/app"
 	"skillctl/internal/source"
@@ -57,10 +54,6 @@ type createSourceRequest struct {
 	Subpath  string `json:"subpath"`
 	Name     string `json:"name"`
 }
-
-// checkSourceRequest is intentionally empty: a check takes no parameters,
-// but the strict decoder still requires exactly one JSON object.
-type checkSourceRequest struct{}
 
 type renameSourceRequest struct {
 	Name string `json:"name"`
@@ -147,7 +140,7 @@ func (s *Server) handleCreateSource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req createSourceRequest
-	if err := decodeJSON(r, &req); err != nil {
+	if err := decodeObject(r, &req); err != nil {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
@@ -170,7 +163,7 @@ func (s *Server) handleShowSource(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := sourceID(w, r)
+	id, ok := sourceID(w, r, a)
 	if !ok {
 		return
 	}
@@ -187,12 +180,12 @@ func (s *Server) handleRenameSource(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := sourceID(w, r)
+	id, ok := sourceID(w, r, a)
 	if !ok {
 		return
 	}
-	var req *renameSourceRequest
-	if err := decodeJSON(r, &req); err != nil || req == nil {
+	var req renameSourceRequest
+	if err := decodeObject(r, &req); err != nil {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
@@ -209,15 +202,11 @@ func (s *Server) handleCheckSource(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := sourceID(w, r)
+	id, ok := sourceID(w, r, a)
 	if !ok {
 		return
 	}
-	// The body must be exactly one JSON object, decoded strictly, before
-	// anything is mutated: malformed, trailing, unknown, or non-object
-	// input is a bad request and cannot advance check state.
-	var req *checkSourceRequest
-	if err := decodeJSON(r, &req); err != nil || req == nil {
+	if err := decodeEmptyObject(r); err != nil {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
@@ -229,11 +218,11 @@ func (s *Server) handleCheckSource(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, newSourceJSON(src))
 }
 
-// sourceID parses the {id} route parameter; a non-numeric id cannot exist.
-func sourceID(w http.ResponseWriter, r *http.Request) (int64, bool) {
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+// sourceID resolves the {id} route parameter as either a numeric id or a Source name.
+func sourceID(w http.ResponseWriter, r *http.Request, a *app.App) (int64, bool) {
+	id, err := a.ResolveSourceArg(urlParamUnescaped(r, "id"))
 	if err != nil {
-		emitError(w, app.CodeNotFound, "Source not found", http.StatusNotFound)
+		writeAppError(w, err)
 		return 0, false
 	}
 	return id, true

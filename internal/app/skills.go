@@ -34,6 +34,9 @@ type Skill struct {
 	// HasPreviousSnapshot reports whether a previous snapshot exists, so
 	// Rollback is offered only when it can succeed.
 	HasPreviousSnapshot bool `json:"has_previous_snapshot"`
+
+	// Actions lists the legal synchronization actions for the current status.
+	Actions []string `json:"actions,omitempty"`
 }
 
 // SourceBinding is the app-facing view of one Skill's Source Binding.
@@ -128,5 +131,28 @@ func appSkill(d state.SkillDetail) Skill {
 			Revision: d.Skill.LastSyncRevision, Error: d.Skill.LastSyncError,
 		}
 	}
+	s.Actions = SyncActionsFor(s)
 	return s
+}
+
+// SyncActionsFor returns the legal synchronization actions for one Skill
+// based on its Binding, current SyncStatus, and snapshot availability.
+func SyncActionsFor(s Skill) []string {
+	if s.Binding == nil {
+		return []string{"check"}
+	}
+	actions := []string{"check"}
+	if s.SyncStatus != string(sync.StatusConflict) {
+		actions = append(actions, "sync")
+	}
+	switch sync.Status(s.SyncStatus) {
+	case sync.StatusConflict, sync.StatusSourceChanged:
+		actions = append(actions, "keep_store", "accept_source")
+	case sync.StatusStoreChanged, sync.StatusStoreMissing, sync.StatusStoreInvalid:
+		actions = append(actions, "accept_source")
+	}
+	if s.HasPreviousSnapshot {
+		actions = append(actions, "rollback")
+	}
+	return actions
 }

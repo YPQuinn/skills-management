@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -21,11 +22,29 @@ type Config struct {
 }
 
 func readConfig(path string) (Config, error) {
-	data, err := os.ReadFile(path)
+	cfg, _, err := readConfigInfo(path)
+	return cfg, err
+}
+
+func readConfigInfo(path string) (Config, os.FileInfo, error) {
+	f, err := os.Open(path)
 	if err != nil {
-		return Config{}, err
+		return Config{}, nil, err
 	}
-	return parseConfig(data)
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil {
+		return Config{}, nil, err
+	}
+	data, err := io.ReadAll(f)
+	if err != nil {
+		return Config{}, nil, err
+	}
+	cfg, err := parseConfig(data)
+	if err != nil {
+		return Config{}, nil, err
+	}
+	return cfg, fi, nil
 }
 
 func parseConfig(data []byte) (Config, error) {

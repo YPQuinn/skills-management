@@ -43,7 +43,7 @@ func (m *Manager) RecoverStore() (*app.StoreRecoveryResult, error) {
 	// deleted inode.
 	m.detachAppLocked()
 
-	cfg, err := readConfig(m.configPath)
+	cfg, cfgInfo, err := readConfigInfo(m.configPath)
 	if err != nil {
 		return nil, app.Errorf(app.CodeInvalidConfig, "invalid configuration: %v", err)
 	}
@@ -64,6 +64,7 @@ func (m *Manager) RecoverStore() (*app.StoreRecoveryResult, error) {
 		return nil, err
 	}
 	m.app = a
+	m.setConfigLocked(cfg, cfgInfo)
 	return result, nil
 }
 

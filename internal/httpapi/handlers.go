@@ -6,7 +6,10 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"path/filepath"
+
+	"github.com/go-chi/chi/v5"
 
 	"skillctl/internal/app"
 	"skillctl/internal/bootstrap"
@@ -35,7 +38,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 // running manager without a restart.
 func (s *Server) handleSetup(w http.ResponseWriter, r *http.Request) {
 	var req setupRequest
-	if err := decodeJSON(r, &req); err != nil {
+	if err := decodeObject(r, &req); err != nil {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
@@ -110,23 +113,41 @@ func decodeJSON(r *http.Request, v any) error {
 	return nil
 }
 
-// decodeEmptyObject strictly decodes the body of a parameter-less mutation
-// as exactly one empty JSON object: an invalid body, a non-object value
-// (an array, null, a string), unknown fields, or trailing data are all
-// rejected so the mutation never runs.
-func decodeEmptyObject(r *http.Request) error {
+// decodeObject decodes exactly one JSON object into v, rejecting null,
+// non-objects, unknown fields, and trailing data.
+func decodeObject(r *http.Request, v any) error {
 	var raw json.RawMessage
 	if err := decodeJSON(r, &raw); err != nil {
 		return err
 	}
-	if len(bytes.TrimSpace(raw)) == 0 || bytes.TrimSpace(raw)[0] != '{' {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || trimmed[0] != '{' {
 		return errors.New("body must be a JSON object")
 	}
-	var body struct{}
-	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec := json.NewDecoder(bytes.NewReader(trimmed))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&body); err != nil {
+	if err := dec.Decode(v); err != nil {
 		return err
 	}
+	if _, err := dec.Token(); err != io.EOF {
+		return errors.New("unexpected data after JSON body")
+	}
 	return nil
+}
+
+// decodeEmptyObject strictly decodes the body of a parameter-less mutation
+// as exactly one empty JSON object.
+func decodeEmptyObject(r *http.Request) error {
+	var body struct{}
+	return decodeObject(r, &body)
+}
+
+// urlParamUnescaped returns one chi route parameter after URL path
+// unescaping, falling back to the raw value when unescaping fails.
+func urlParamUnescaped(r *http.Request, key string) string {
+	raw := chi.URLParam(r, key)
+	if unescaped, err := url.PathUnescape(raw); err == nil {
+		return unescaped
+	}
+	return raw
 }

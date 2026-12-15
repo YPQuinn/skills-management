@@ -27,7 +27,7 @@ func (s *Server) handlePreviewDeleteSource(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	id, ok := sourceID(w, r)
+	id, ok := sourceID(w, r, a)
 	if !ok {
 		return
 	}
@@ -44,12 +44,12 @@ func (s *Server) handleDeleteSource(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := sourceID(w, r)
+	id, ok := sourceID(w, r, a)
 	if !ok {
 		return
 	}
 	var req deleteSourceRequest
-	if err := decodeJSON(r, &req); err != nil {
+	if err := decodeObject(r, &req); err != nil {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
@@ -66,7 +66,7 @@ func (s *Server) handleDetachSkill(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := skillID(w, r)
+	id, ok := skillID(w, r, a)
 	if !ok {
 		return
 	}
@@ -87,12 +87,12 @@ func (s *Server) handleRebindSkill(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := skillID(w, r)
+	id, ok := skillID(w, r, a)
 	if !ok {
 		return
 	}
 	var req rebindSkillRequest
-	if err := decodeJSON(r, &req); err != nil {
+	if err := decodeObject(r, &req); err != nil {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
@@ -109,7 +109,7 @@ func (s *Server) handlePreviewDeleteSkill(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	id, ok := skillID(w, r)
+	id, ok := skillID(w, r, a)
 	if !ok {
 		return
 	}
@@ -126,12 +126,12 @@ func (s *Server) handleDeleteSkill(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := skillID(w, r)
+	id, ok := skillID(w, r, a)
 	if !ok {
 		return
 	}
 	var req deleteSkillRequest
-	if err := decodeJSON(r, &req); err != nil {
+	if err := decodeObject(r, &req); err != nil {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
@@ -148,7 +148,7 @@ func (s *Server) handlePreviewDeleteTarget(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	id, ok := targetID(w, r)
+	id, ok := targetID(w, r, a)
 	if !ok {
 		return
 	}
@@ -165,7 +165,7 @@ func (s *Server) handleDeleteTarget(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := targetID(w, r)
+	id, ok := targetID(w, r, a)
 	if !ok {
 		return
 	}
@@ -186,7 +186,7 @@ func (s *Server) handlePreviewDeleteGroup(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	id, ok := groupID(w, r)
+	id, ok := groupID(w, r, a)
 	if !ok {
 		return
 	}
@@ -203,12 +203,12 @@ func (s *Server) handleDeleteGroup(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := groupID(w, r)
+	id, ok := groupID(w, r, a)
 	if !ok {
 		return
 	}
 	var req deleteGroupRequest
-	if err := decodeJSON(r, &req); err != nil {
+	if err := decodeObject(r, &req); err != nil {
 		emitError(w, codeBadRequest, "invalid JSON body", http.StatusBadRequest)
 		return
 	}

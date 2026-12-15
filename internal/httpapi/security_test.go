@@ -31,8 +31,12 @@ func TestLoopbackHostAndOrigin(t *testing.T) {
 			continue
 		}
 		if c.wantStatus == http.StatusForbidden {
-			if env := decodeError(t, readBody(t, resp)); env.Error.Code != "forbidden" {
+			env := decodeError(t, readBody(t, resp))
+			if env.Error.Code != "forbidden" {
 				t.Errorf("%s: got code %q, want forbidden", c.name, env.Error.Code)
+			}
+			if c.host != goodHost && !strings.Contains(env.Error.Message, "http://"+goodHost) {
+				t.Errorf("%s: expected loopback URL hint in %q", c.name, env.Error.Message)
 			}
 		}
 	}

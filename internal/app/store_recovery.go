@@ -48,10 +48,16 @@ func (a *App) acquireStoreLock() (*lock.Lock, error) {
 
 // recoverOnOpen resolves every unfinished Store operation under the Store
 // exclusive lock before the App is exposed, through the same recovery
-// sequence every later Store write shares. A proven-unrecoverable
-// operation or lock contention refuses the open with the stable
-// recovery_failed / locked codes; the caller closes the half-opened App.
+// sequence every later Store write shares. When no unfinished operations
+// exist it returns immediately without acquiring the exclusive Store lock.
 func (a *App) recoverOnOpen() error {
+	ops, err := state.ListOpenOperations(a.db)
+	if err != nil {
+		return Errorf(CodeInternal, "listing Store operations: %v", err)
+	}
+	if len(ops) == 0 {
+		return nil
+	}
 	held, err := a.acquireStoreLock()
 	if err != nil {
 		return err
