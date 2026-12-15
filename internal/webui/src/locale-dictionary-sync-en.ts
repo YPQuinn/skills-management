@@ -13,7 +13,7 @@ export const translationsSyncEn = {
   statusSyncSourceInvalid: 'Source entry invalid',
   statusSyncStoreMissing: 'Store content missing',
   statusSyncStoreInvalid: 'Store content invalid',
-  statusSyncStale: 'stale',
+  statusSyncStale: 'Stale',
   staleNotice: 'The Source observation is stale: the relationship shown is the last known one.',
   colSyncStatus: 'Sync',
   ariaFilterSync: 'Filter Skills by Sync Status',
@@ -122,8 +122,7 @@ export const translationsSyncEn = {
   diffExecutable: 'executable',
   diffSizeBytes: '{size} bytes',
   // Source batch sync
-  sourceSyncDesc:
-    'Pulls upstream changes into the Skills bound to this Source. A rescan runs first; Skills you changed locally are skipped, never overwritten.',
+  sourceSyncDesc: 'Pulls upstream changes into the Skills bound to this Source. A Source check runs first; Skills you changed locally are skipped, never overwritten.',
   sourceSyncNoneBound:
     'No Skills are bound to this Source yet. Import from this Inventory to synchronize upstream changes here.',
   sourceSyncAllInSync: 'All {count} bound Skills match their Source.',
@@ -136,7 +135,7 @@ export const translationsSyncEn = {
   batchNoBoundSkills: 'No Skills are bound to this Source.',
   batchSyncMoreItems: '…and {count} more needing attention. See the Skills index.',
   // Sync API fallback errors
-  errCheckingSkillSyncFailed: 'Checking the Skill failed',
+  errCheckingSkillSyncFailed: 'Checking Skill sync failed',
   errSyncingSkillFailed: 'Synchronizing the Skill failed',
   errKeepStoreFailed: 'Keep Store failed',
   errAcceptSourceFailed: 'Accept Source failed',

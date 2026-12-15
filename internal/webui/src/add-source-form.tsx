@@ -129,7 +129,7 @@ export function AddSourceForm({ onCreated }: { onCreated?: () => void }) {
 
       <Button type="submit" disabled={loading} focusableWhenDisabled>
         {loading && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
-        {loading ? t('btnScanning') : t('btnRegisterAndScan')}
+        {loading ? t('btnCheckingSource') : t('btnRegisterAndCheck')}
       </Button>
     </form>
   )

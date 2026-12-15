@@ -87,7 +87,7 @@ describe('SourceDetailPage', () => {
     expect(urls).not.toContain('/api/v1/sources')
   })
 
-  it('rescans through the API and refreshes the Inventory', async () => {
+  it('checks through the API and refreshes the Inventory', async () => {
     const user = userEvent.setup()
     renderDetail()
     await screen.findByRole('heading', { name: 'local-one' })
@@ -100,7 +100,7 @@ describe('SourceDetailPage', () => {
       return mockResponse(detail)
     })
 
-    await user.click(screen.getByRole('button', { name: /Rescan/ }))
+    await user.click(screen.getByRole('button', { name: /Check/ }))
 
     await waitFor(() => expect(post).toHaveBeenCalledWith('/api/v1/sources/1/check', expect.anything()))
     expect(await screen.findByText('Gamma')).toBeTruthy()
@@ -125,7 +125,7 @@ describe('SourceDetailPage', () => {
     expect(within(heading.parentElement as HTMLElement).getByText('Available')).toBeTruthy()
 
     expect(screen.queryByText(/Kind:/)).toBeNull()
-    expect(screen.queryByText(/Last scanned:.*\d{4}/)).toBeNull()
+    expect(screen.queryByText(/Last checked:.*\d{4}/)).toBeNull()
     expect(screen.queryByText(/Ref:/)).toBeNull()
     expect(screen.queryByText(/Subpath:/)).toBeNull()
 
@@ -135,7 +135,7 @@ describe('SourceDetailPage', () => {
     expect(screen.getByText('local')).toBeTruthy()
     expect(screen.getByText(/Ref:/)).toBeTruthy()
     expect(screen.queryByText(/Subpath:/)).toBeNull()
-    expect(screen.getAllByText(/Last scanned:/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Last checked:/).length).toBeGreaterThan(0)
   })
 
   function mockSkillsResponse() {
@@ -150,19 +150,19 @@ describe('SourceDetailPage', () => {
     })
   }
 
-  it('gathers the Source actions into one toolbar, Synchronize beside Rescan', async () => {
+  it('gathers the Source actions into one toolbar, Synchronize beside Check', async () => {
     mockSkillsResponse()
     renderDetail()
 
-    const rescan = await screen.findByRole('button', { name: 'Rescan' })
+    const check = await screen.findByRole('button', { name: 'Check' })
     const sync = screen.getByRole('button', { name: 'Synchronize now' })
     const importAll = screen.getByRole('button', { name: 'Import all' })
-    expect(rescan.compareDocumentPosition(sync) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(check.compareDocumentPosition(sync) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(sync.compareDocumentPosition(importAll) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     // What each button does, and how old its reading is, lives on hover now.
-    expect(screen.queryByText(/A rescan only refreshes this list/)).toBeNull()
-    expect(screen.queryByText(/Last scanned/)).toBeNull()
+    expect(screen.queryByText(/A check only refreshes this list/)).toBeNull()
+    expect(screen.queryByText(/Last checked/)).toBeNull()
     expect(screen.queryByText(/Sync Status last evaluated/)).toBeNull()
   })
 
@@ -261,7 +261,7 @@ describe('SourceDetailPage', () => {
       return mockResponse(detail)
     })
 
-    await user.click(screen.getByRole('button', { name: /Rescan/ }))
+    await user.click(screen.getByRole('button', { name: /Check/ }))
     await waitFor(() => expect(post).toHaveBeenCalled())
     const init = post.mock.calls[0][1] as RequestInit
 

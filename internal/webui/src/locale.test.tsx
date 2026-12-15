@@ -137,7 +137,7 @@ describe('WebUI Localization Core', () => {
       await waitFor(() => {
         expect(screen.getByTestId('active-locale').textContent).toBe('zh-CN')
         expect(document.documentElement.lang).toBe('zh-CN')
-        expect(document.title).toBe('技能管理器')
+        expect(document.title).toBe('Skill Manager')
         expect(localStorage.getItem('locale')).toBe('zh-CN')
       })
     })

@@ -49,7 +49,7 @@ export function fetchSource(nameOrId: string | number, signal?: AbortSignal): Pr
 }
 
 export function checkSource(id: number, signal?: AbortSignal): Promise<SourceDetail> {
-  return requestJSON(`/api/v1/sources/${id}/check`, { method: 'POST', body: {}, signal }, 'errRescanningSourceFailed')
+  return requestJSON(`/api/v1/sources/${id}/check`, { method: 'POST', body: {}, signal }, 'errCheckingSourceFailed')
 }
 
 export function createSource(body: Record<string, string>, signal?: AbortSignal): Promise<SourceDetail> {

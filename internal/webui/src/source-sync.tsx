@@ -1,5 +1,5 @@
 // The Source's batch synchronization. The action sits in the Inventory
-// toolbar beside Rescan — both are things you do to this Source — while
+// toolbar beside Check — both are things you do to this Source — while
 // everything the run has to say renders as one block below that toolbar:
 // the bound Skills' Sync Status, a Conflict that blocks it, and the
 // outcomes of the last run. The run state lives in useSourceSync so one

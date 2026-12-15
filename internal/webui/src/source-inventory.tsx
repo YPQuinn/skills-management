@@ -17,9 +17,9 @@ import { useLocale } from './locale-context'
 interface SourceInventoryProps {
   inventory: SourceEntry[]
   available: boolean
-  lastScannedAt?: string
-  rescanning: boolean
-  onRescan: () => void
+  lastCheckedAt?: string
+  checking: boolean
+  onCheck: () => void
   boundSkillMap: Map<string, Skill>
   selectedDirs: string[]
   setSelectedDirs: (dirs: string[]) => void
@@ -39,9 +39,9 @@ interface SourceInventoryProps {
 export function SourceInventory({
   inventory,
   available,
-  lastScannedAt,
-  rescanning,
-  onRescan,
+  lastCheckedAt,
+  checking,
+  onCheck,
   boundSkillMap,
   selectedDirs,
   setSelectedDirs,
@@ -98,23 +98,23 @@ export function SourceInventory({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={onRescan}
-                    disabled={rescanning}
+                    onClick={onCheck}
+                    disabled={checking}
                     focusableWhenDisabled
                   >
-                    {rescanning ? (
+                    {checking ? (
                       <Spinner data-icon="start" currentColor className="text-[1.2em]" />
                     ) : (
                       <Refresh data-icon="start" />
                     )}
-                    {rescanning ? t('btnScanning') : t('btnRescan')}
+                    {checking ? t('btnCheckingSource') : t('btnCheckSource')}
                   </Button>
                 }
               />
               <TooltipContent className="max-w-xs">
                 {t('inventoryScopeNote')}
                 <div className="mt-1 opacity-80">
-                  {t('colLastScanned')}: <RelativeTime value={lastScannedAt} />
+                  {t('colLastChecked')}: <RelativeTime value={lastCheckedAt} />
                 </div>
               </TooltipContent>
             </Tooltip>

@@ -162,7 +162,7 @@ export function RegisterTargetForm({ adapters, existingIds, onRegistered }: Regi
                       <span className="grow">{a.name}</span>
                       {a.detection.status === 'detected' && (
                         <StatusLabel icon={CircleCheck} tone="muted">
-                          {t('statusInstalled')}
+                          {t('statusDetected')}
                         </StatusLabel>
                       )}
                     </SelectItem>

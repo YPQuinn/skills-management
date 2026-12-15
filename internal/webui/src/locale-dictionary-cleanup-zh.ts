@@ -1,4 +1,6 @@
-export const translationsCleanupZhCN = {
+import type { translationsCleanupEn } from './locale-dictionary-cleanup-en'
+
+export const translationsCleanupZhCN: Record<keyof typeof translationsCleanupEn, string> = {
   btnDelete: '删除',
   btnDeleting: '正在删除…',
   btnDetach: '解除绑定',
@@ -37,4 +39,4 @@ export const translationsCleanupZhCN = {
   deleteTargetAssignments: '分配：{names}',
   alertOwnershipLost: '所有权已丢失',
   ownershipLostWarning: '以下路径已失去所有权，未做改动：{names}。',
-} as const
+}

@@ -68,7 +68,7 @@ export function SourcesIndex() {
                   <TableHead>{t('colLocation')}</TableHead>
                   <TableHead>{t('colStatus')}</TableHead>
                   <TableHead className="text-end">{t('colSkills')}</TableHead>
-                  <TableHead>{t('colLastScanned')}</TableHead>
+                  <TableHead>{t('colLastChecked')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

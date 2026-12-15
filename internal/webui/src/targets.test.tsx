@@ -150,7 +150,7 @@ describe('Targets UI', () => {
     renderTargets()
     expect(await screen.findByRole('link', { name: 'Claude User Config' })).toBeTruthy()
     expect(screen.getByText('Never distributed')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Add Distribution Target' }))
+    await user.click(screen.getByRole('button', { name: 'Add Target' }))
     expect(await screen.findByRole('combobox', { name: 'Agent Type' })).toBeTruthy()
     expect(screen.queryByText('found /usr/local/bin/claude')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Register as Target' })).toBeNull()
@@ -182,7 +182,7 @@ describe('Targets UI', () => {
 
     renderTargets()
     expect(await screen.findByRole('link', { name: 'Claude User Config' })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Add Distribution Target' }))
+    await user.click(screen.getByRole('button', { name: 'Add Target' }))
 
     const trigger = screen.getByRole('combobox', { name: 'Agent Type' })
     expect(trigger.querySelector('[data-agent-logo="universal"]')).toBeTruthy()
@@ -210,7 +210,7 @@ describe('Targets UI', () => {
     })
     renderTargets()
     expect(await screen.findByText('Blocked')).toBeTruthy()
-    expect(screen.getByText('stale observation')).toBeTruthy()
+    expect(screen.getByText('Stale')).toBeTruthy()
   })
 
   it('lists Agent Type and Scope as labels instead of the stored keys', async () => {
@@ -249,7 +249,7 @@ describe('Targets UI', () => {
     const user = userEvent.setup()
     renderTargets()
     await screen.findByRole('link', { name: 'Claude User Config' })
-    await user.click(screen.getByRole('button', { name: 'Add Distribution Target' }))
+    await user.click(screen.getByRole('button', { name: 'Add Target' }))
 
     const modeSelect = screen.getByRole('combobox', { name: 'Target Type' })
     expect(modeSelect.textContent).toContain('Popular Agent')
@@ -309,7 +309,7 @@ describe('Targets UI', () => {
     const user = userEvent.setup()
     renderTargets()
     await screen.findByRole('link', { name: 'Claude User Config' })
-    await user.click(screen.getByRole('button', { name: 'Add Distribution Target' }))
+    await user.click(screen.getByRole('button', { name: 'Add Target' }))
 
     vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
       if (init?.method === 'POST' && String(url) === '/api/v1/targets') {
@@ -505,7 +505,7 @@ describe('Targets UI', () => {
     expect(await screen.findByText('Could not load Target')).toBeTruthy()
   })
 
-  it('marks only detected adapters as Installed in the adapter picker', async () => {
+  it('marks only detected adapters as Detected in the adapter picker', async () => {
     const user = userEvent.setup()
     const multiStatusAdapters = [
       { key: 'a1', name: 'Adapter 1', detection: { status: 'detected', evidence: ['e1'], detected_at: '2026-01-01T00:00:00Z' } },
@@ -522,12 +522,12 @@ describe('Targets UI', () => {
     })
 
     renderTargets('/targets')
-    await user.click(await screen.findByRole('button', { name: 'Add Distribution Target' }))
+    await user.click(await screen.findByRole('button', { name: 'Add Target' }))
     await user.click(screen.getByRole('combobox', { name: 'Agent Type' }))
 
     const options = await screen.findAllByRole('option')
     expect(options.map((o) => o.textContent)).toEqual([
-      'Adapter 1Installed',
+      'Adapter 1Detected',
       'Adapter 2',
       'Adapter 3',
       'Adapter 4',

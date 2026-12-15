@@ -44,14 +44,64 @@ export function translate(
   })
 }
 
+// Stable backend `error.code` values with a localized summary. Codes outside
+// this table fall through to the server message, then the caller's fallback.
+const ERROR_CODE_KEYS = new Map<string, DictionaryKey>([
+  ['locked', 'errCodeLocked'],
+  ['not_found', 'errCodeNotFound'],
+  ['conflict', 'errCodeConflict'],
+  ['source_unavailable', 'errCodeSourceUnavailable'],
+  ['target_conflict', 'errCodeTargetConflict'],
+  ['target_invalid', 'errCodeTargetInvalid'],
+  ['target_redirected', 'errCodeTargetRedirected'],
+  ['not_initialized', 'errCodeNotInitialized'],
+  ['already_initialized', 'errCodeAlreadyInitialized'],
+  ['state_missing', 'errCodeStateMissing'],
+  ['invalid_config', 'errCodeInvalidConfig'],
+  ['invalid_argument', 'errCodeInvalidArgument'],
+  ['bad_request', 'errCodeBadRequest'],
+  ['forbidden', 'errCodeForbidden'],
+  ['unsupported_media_type', 'errCodeUnsupportedMedia'],
+  ['import_failed', 'errCodeImportFailed'],
+  ['recovery_failed', 'errCodeRecoveryFailed'],
+  ['sync_failed', 'errCodeSyncFailed'],
+  ['cancelled', 'errCodeCancelled'],
+  ['internal', 'errCodeInternal'],
+])
+
+// Fixed states: the localized summary says everything. Every other known code
+// keeps the English server message after the summary, because it names the
+// Skill, Source, or Target involved.
+const SUMMARY_ONLY_CODES = new Set([
+  'locked',
+  'not_initialized',
+  'already_initialized',
+  'state_missing',
+  'forbidden',
+  'unsupported_media_type',
+  'cancelled',
+])
+
+// Server messages are English. In zh-CN a known code replaces that message
+// with its Chinese summary; English keeps the specific message. Without a
+// message, the caller's localized fallback explains the failure and the code
+// summary is the last resort.
 export function getErrorMessage(
   err: unknown,
-  t: (key: DictionaryKey, params?: Record<string, string | number>) => string,
+  locale: Locale,
   fallbackKey: DictionaryKey = 'unknownError',
 ): string {
+  const t = (key: DictionaryKey, params?: Record<string, string | number>) =>
+    translate(locale, key, params)
   if (err instanceof ApiError) {
-    if (err.message) return err.message
+    const codeKey = err.code ? ERROR_CODE_KEYS.get(err.code) : undefined
+    if (err.message) {
+      if (!codeKey || locale !== 'zh-CN') return err.message
+      const summary = t(codeKey)
+      return SUMMARY_ONLY_CODES.has(err.code ?? '') ? summary : `${summary}：${err.message}`
+    }
     if (err.fallbackKey) return t(err.fallbackKey, err.params)
+    if (codeKey) return t(codeKey)
   }
   if (typeof err === 'object' && err !== null) {
     const custom = err as { fallbackKey?: DictionaryKey; params?: Record<string, string | number> }

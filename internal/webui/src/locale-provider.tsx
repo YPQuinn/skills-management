@@ -19,7 +19,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = locale
-    document.title = locale === 'zh-CN' ? '技能管理器' : 'Skill Manager'
+    document.title = translate(locale, 'appTitle')
   }, [locale])
 
   const t = useCallback(
@@ -34,7 +34,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
       t,
       formatTime: (value?: string) => formatLocaleTime(locale, value),
       formatRelativeTime: (value?: string) => formatRelativeTimeValue(locale, value),
-      getErrorMessage: (err: unknown, fallbackKey?: DictionaryKey) => getErrMsg(err, t, fallbackKey),
+      getErrorMessage: (err: unknown, fallbackKey?: DictionaryKey) => getErrMsg(err, locale, fallbackKey),
     }),
     [locale, setLocale, t],
   )

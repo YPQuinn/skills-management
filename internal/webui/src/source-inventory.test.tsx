@@ -35,8 +35,8 @@ function InventoryHarness({ inventory }: { inventory: SourceEntry[] }) {
     <SourceInventory
       inventory={inventory}
       available
-      rescanning={false}
-      onRescan={() => {}}
+      checking={false}
+      onCheck={() => {}}
       boundSkillMap={new Map()}
       selectedDirs={selectedDirs}
       setSelectedDirs={setSelectedDirs}

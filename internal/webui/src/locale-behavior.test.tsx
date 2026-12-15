@@ -66,7 +66,7 @@ describe('WebUI Localization Behavior - No Extra Fetch / Delayed Status', () => 
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('status', { name: '正在检查应用状态' })).toBeTruthy()
+    expect(screen.getByRole('status', { name: '正在加载应用状态' })).toBeTruthy()
     expect(statusFetchCount).toBe(1)
 
     // Resolve status fetch as ready
@@ -128,7 +128,7 @@ describe('WebUI Localization Behavior - No Extra Fetch / Delayed Status', () => 
     await user.click(optionZh)
 
     await waitFor(() => {
-      expect(screen.getByText('重新扫描')).toBeTruthy()
+      expect(screen.getByText('检查来源')).toBeTruthy()
     })
 
     // Ensure no extra fetch was issued and page did not blank out

@@ -71,7 +71,7 @@ describe('SourcesIndex', () => {
     await user.click(screen.getByRole('button', { name: 'Add Source' }))
     const location = screen.getByPlaceholderText('owner/repo or https://…')
     await user.type(location, '/tmp/new-skills')
-    await user.click(screen.getByRole('button', { name: /Register and scan/ }))
+    await user.click(screen.getByRole('button', { name: /Register and check/ }))
 
     await waitFor(() => expect(post).toHaveBeenCalled())
     const [url, init] = post.mock.calls[0]
@@ -137,7 +137,7 @@ describe('SourcesIndex', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add Source' }))
     await user.type(screen.getByPlaceholderText('owner/repo or https://…'), '/tmp/x')
-    await user.click(screen.getByRole('button', { name: /Register and scan/ }))
+    await user.click(screen.getByRole('button', { name: /Register and check/ }))
 
     expect(await screen.findByText('Source /tmp/x is not reachable')).toBeTruthy()
   })
@@ -158,7 +158,7 @@ describe('SourcesIndex', () => {
     await user.click(screen.getByRole('button', { name: 'Add Source' }))
     const location = screen.getByPlaceholderText('owner/repo or https://…')
     await user.type(location, '/tmp/new')
-    await user.click(screen.getByRole('button', { name: /Register and scan/ }))
+    await user.click(screen.getByRole('button', { name: /Register and check/ }))
 
     await waitFor(() => expect(post).toHaveBeenCalled())
     const init = post.mock.calls[0][1] as RequestInit

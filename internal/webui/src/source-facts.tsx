@@ -35,7 +35,7 @@ export function SourceFacts({ source }: { source: SourceDetail }) {
               value={<span className="font-mono">{source.last_commit || '—'}</span>}
             />
           )}
-          <FactLine label={t('colLastScanned')} value={formatTime(source.last_checked_at)} />
+          <FactLine label={t('colLastChecked')} value={formatTime(source.last_checked_at)} />
         </div>
       </CollapsibleContent>
     </Collapsible>

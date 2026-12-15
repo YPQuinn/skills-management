@@ -108,7 +108,7 @@ describe('Skill Synchronization Tab', () => {
     renderDetail('/skills/conflict-skill?tab=synchronization')
 
     await screen.findByText('Three-Way Diff')
-    expect(screen.getAllByText('stale').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Stale').length).toBeGreaterThan(0)
     expect(screen.getByText(/observation is stale/)).toBeTruthy()
   })
 

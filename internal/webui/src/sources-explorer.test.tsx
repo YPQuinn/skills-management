@@ -37,7 +37,7 @@ describe('SourceExplorer', () => {
 
     // the compact source list pane is gone and the detail owns the content area
     expect(screen.queryByRole('navigation', { name: 'Source list' })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Register and scan/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Register and check/ })).toBeNull()
   })
 
   it('switches between Sources through the index without showing the previous Source', async () => {

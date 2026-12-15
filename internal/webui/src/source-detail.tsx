@@ -27,12 +27,12 @@ export function SourceDetailPage() {
   const loadSource = useCallback((signal: AbortSignal) => fetchSource(name, signal), [name])
   const { data: source, setData: setSource, error } = useResource(loadSource)
   const { data: skills, error: skillsError, reload: loadSkills } = useResource(fetchSkills)
-  const [rescanError, setRescanError] = useState<unknown | null>(null)
-  const [rescanning, setRescanning] = useState(false)
-  const rescanInflight = useRef<AbortController | null>(null)
+  const [checkError, setCheckError] = useState<unknown | null>(null)
+  const [checking, setChecking] = useState(false)
+  const checkInflight = useRef<AbortController | null>(null)
   const sourceId = source?.id ?? null
 
-  useEffect(() => () => rescanInflight.current?.abort(), [])
+  useEffect(() => () => checkInflight.current?.abort(), [])
 
   const {
     selectedDirs,
@@ -55,18 +55,18 @@ export function SourceDetailPage() {
 
   const sync = useSourceSync(sourceId, loadSkills)
 
-  // A rescan replaces the Inventory and nothing else, so its only visible
+  // A Source check replaces the Inventory and nothing else, so its only visible
   // outcome is the list below plus this tally. It reports Inventory entries
   // only: a Source check does not re-evaluate per-Skill Sync Status.
-  const rescan = async () => {
+  const runCheck = async () => {
     if (sourceId === null) return
     const before = source?.inventory ?? []
     resetImportState()
-    rescanInflight.current?.abort()
+    checkInflight.current?.abort()
     const controller = new AbortController()
-    rescanInflight.current = controller
-    setRescanning(true)
-    setRescanError(null)
+    checkInflight.current = controller
+    setChecking(true)
+    setCheckError(null)
     try {
       const data = await checkSource(sourceId, controller.signal)
       setSource(data)
@@ -77,9 +77,9 @@ export function SourceDetailPage() {
           : t('toastInventoryChanged', { ...change }),
       )
     } catch (err: unknown) {
-      if (!isAbortError(err)) setRescanError(err)
+      if (!isAbortError(err)) setCheckError(err)
     } finally {
-      if (rescanInflight.current === controller) setRescanning(false)
+      if (checkInflight.current === controller) setChecking(false)
     }
   }
 
@@ -104,10 +104,10 @@ export function SourceDetailPage() {
     <div className="space-y-6">
       <SourceDetailHeader source={source} sourceId={sourceId} />
 
-      {rescanError !== null && (
+      {checkError !== null && (
         <Alert variant="error">
-          <AlertTitle>{t('alertRescanFailed')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(rescanError, 'errRescanningSourceFailed')}</AlertDescription>
+          <AlertTitle>{t('alertCheckSourceFailed')}</AlertTitle>
+          <AlertDescription>{getErrorMessage(checkError, 'errCheckingSourceFailed')}</AlertDescription>
         </Alert>
       )}
 
@@ -142,9 +142,9 @@ export function SourceDetailPage() {
       <SourceInventory
         inventory={source.inventory}
         available={source.available}
-        lastScannedAt={source.last_checked_at}
-        rescanning={rescanning}
-        onRescan={() => void rescan()}
+        lastCheckedAt={source.last_checked_at}
+        checking={checking}
+        onCheck={() => void runCheck()}
         boundSkillMap={boundSkillMap}
         selectedDirs={selectedDirs}
         setSelectedDirs={setSelectedDirs}

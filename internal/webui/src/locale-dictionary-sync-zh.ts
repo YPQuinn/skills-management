@@ -1,6 +1,8 @@
 // 简体中文文案：同步纵向切片（技能同步标签页、三向差异、来源批量同步）。
 // 合并进主 typed 字典，保证 DictionaryKey 保持单一封闭联合类型。
-export const translationsSyncZhCN = {
+import type { translationsSyncEn } from './locale-dictionary-sync-en'
+
+export const translationsSyncZhCN: Record<keyof typeof translationsSyncEn, string> = {
   statusSyncUnbound: '未绑定',
   statusSyncUnchecked: '未检查',
   statusSyncInSync: '已同步',
@@ -50,7 +52,7 @@ export const translationsSyncZhCN = {
   syncConclusionSourceChanged: '来源自上次基线之后已变更。',
   syncConclusionStoreChanged: '技能库自上次基线之后已变更。',
   syncConclusionConflict: '来源和技能库都已变更。在选择保留技能库或接受来源之前，无法继续同步。',
-  syncConclusionUnchecked: '尚未对照来源检查该技能。',
+  syncConclusionUnchecked: '尚未检查该技能与来源的同步状态。',
   syncConclusionSourceMissing: '绑定的来源条目缺失，无法获取。',
   syncConclusionSourceInvalid: '绑定的来源条目无效，无法获取。',
   syncConclusionStoreMissing: '技能库内容缺失。',
@@ -59,8 +61,8 @@ export const translationsSyncZhCN = {
   digestDetails: '摘要',
   syncUnboundText: '该技能未绑定来源，无法同步。请从来源导入以建立绑定。',
   alertSyncUnbound: '技能未绑定',
-  btnCheckSync: '检查',
-  btnCheckingSync: '正在检查…',
+  btnCheckSync: '检查同步',
+  btnCheckingSync: '正在检查同步…',
   btnSyncNow: '同步',
   btnSyncing: '正在同步…',
   btnKeepStore: '保留技能库',
@@ -113,7 +115,7 @@ export const translationsSyncZhCN = {
   nodeKindOther: '其他',
   diffExecutable: '可执行',
   diffSizeBytes: '{size} 字节',
-  sourceSyncDesc: '把上游改动拉取到绑定该来源的技能，会先自动重新扫描一次；本地已修改的技能会被跳过，不会被覆盖。',
+  sourceSyncDesc: '把上游改动拉取到绑定该来源的技能，会先自动检查一次来源；本地已修改的技能会被跳过，不会被覆盖。',
   sourceSyncNoneBound: '该来源还没有绑定的技能。从可用技能导入后，即可在这里同步上游改动。',
   sourceSyncAllInSync: '全部 {count} 个已绑定技能都与来源一致。',
   sourceSyncLastEvaluated: '同步状态上次评估',
@@ -123,11 +125,11 @@ export const translationsSyncZhCN = {
   alertSyncSourceFailed: '来源同步失败',
   batchNoBoundSkills: '没有技能绑定到该来源。',
   batchSyncMoreItems: '…另有 {count} 个需要处理，请到技能列表查看。',
-  errCheckingSkillSyncFailed: '检查技能失败',
+  errCheckingSkillSyncFailed: '检查同步失败',
   errSyncingSkillFailed: '同步技能失败',
   errKeepStoreFailed: '保留技能库失败',
   errAcceptSourceFailed: '接受来源失败',
   errRollbackFailed: '回滚失败',
   errLoadingDiffFailed: '加载差异失败',
   errSyncingSourceFailed: '同步来源失败',
-} as const
+}
