@@ -114,6 +114,42 @@ func TestRoutesResolveNameSlugAndURLEncoding(t *testing.T) {
 	}
 	resp.Body.Close()
 
+	// Names containing literal %XX or + must not be double-decoded or mangled.
+	for _, tc := range []struct {
+		dir    string
+		name   string
+		rawSeg string
+	}{
+		{"pct-space", "a b", "a%20b"},
+		{"pct-literal", "a%20b", "a%2520b"},
+		{"pct-cov", "100% coverage", "100%25%20coverage"},
+		{"plus-rawpath", "a+b", "a%2Bb"},
+	} {
+		resp := ts.do(t, "POST", "/api/v1/targets", fmt.Sprintf(`{"path":"~/%s","name":%q}`, tc.dir, tc.name), "application/json", "", "")
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("register %q: %d %s", tc.name, resp.StatusCode, readBody(t, resp))
+		}
+		resp.Body.Close()
+	}
+	for _, tc := range []struct {
+		name   string
+		rawSeg string
+	}{
+		{"a b", "a%20b"},
+		{"a%20b", "a%2520b"},
+		{"100% coverage", "100%25%20coverage"},
+		{"a+b", "a%2Bb"},
+	} {
+		resp := ts.do(t, "GET", "/api/v1/targets/"+tc.rawSeg, "", "", "", "")
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("GET target %q via %q: %d %s", tc.name, tc.rawSeg, resp.StatusCode, readBody(t, resp))
+		}
+		got := decodeTargetView(t, readBody(t, resp))
+		if got.Name != tc.name {
+			t.Fatalf("GET target via %q: got name %q, want %q", tc.rawSeg, got.Name, tc.name)
+		}
+	}
+
 	// Unknown names return 404 not_found
 	for _, path := range []string{
 		"/api/v1/sources/missing%20src",

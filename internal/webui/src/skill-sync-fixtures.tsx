@@ -37,6 +37,7 @@ export const conflictSkill: Skill = {
   sync_stale: false,
   sync_checked_at: '2026-08-11T11:00:00Z',
   has_previous_snapshot: true,
+  actions: ['check', 'keep_store', 'accept_source', 'rollback'],
   binding: {
     source_id: 7,
     source_name: 'upstream',

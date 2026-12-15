@@ -14,7 +14,6 @@ import {
 } from '@appica/ui-react/alert-dialog'
 import { ArrowBackUp, ArrowDown, ArrowsExchange, Refresh, Shield } from '@appica/icons-react'
 import type { Skill } from './skill-api'
-import { syncActionsFor } from './sync-action-policy'
 import type { SyncActionName, SyncDialogName } from './sync-action-policy'
 import { useLocale } from './locale-context'
 import type { DictionaryKey } from './locale-dictionary'
@@ -83,7 +82,7 @@ export function SyncActions({
   onConfirm,
 }: SyncActionsProps) {
   const { t, getErrorMessage } = useLocale()
-  const actions = syncActionsFor(skill)
+  const actions = skill.actions
   const disabled = busy !== null
 
   return (

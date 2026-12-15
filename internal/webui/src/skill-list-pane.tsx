@@ -10,6 +10,7 @@ import { SyncStatusBadge } from './sync-status'
 import { SkillIdentity } from './skill-identity'
 import { useLocale } from './locale-context'
 import { EmptyState, PageSkeleton, SearchInput } from './page-parts'
+import { resourcePath } from './api'
 
 export function SkillListPane({ skills, error }: { skills: Skill[] | null; error: unknown | null }) {
   const { slug } = useParams()
@@ -45,34 +46,37 @@ export function SkillListPane({ skills, error }: { skills: Skill[] | null; error
           ) : (
             <ScrollArea className="max-h-[calc(100dvh-18rem)]" scrollbarVisibility="auto">
               <ul className="space-y-1">
-                {visible.map((s) => (
-                  <li key={s.id} className="min-w-0">
-                    <Link
-                      to={`/skills/${encodeURIComponent(s.slug)}`}
-                      state={state}
-                      aria-current={s.slug === slug ? 'page' : undefined}
-                      className={`block min-w-0 rounded-lg px-3 py-2 hover:bg-foreground/5 ${
-                        s.slug === slug ? 'bg-foreground/10' : ''
-                      }`}
-                    >
-                      <span className="flex items-center justify-between gap-2">
-                        <SkillIdentity name={s.name} slug={s.slug} />
-                        {s.binding ? (
-                          <Badge variant="soft" className="shrink-0 text-xs">
-                            {s.binding.source_name}
-                          </Badge>
-                        ) : (
-                          <StatusLabel icon={Unlink} tone="muted">
-                            {t('badgeUnbound')}
-                          </StatusLabel>
-                        )}
-                      </span>
-                      <span className="mt-0.5 flex justify-end">
-                        <SyncStatusBadge status={s.sync_status} />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
+                {visible.map((s) => {
+                  const active = /^[+-]?\d+$/.test(slug ?? '') ? Number(slug) === s.id : s.slug === slug
+                  return (
+                    <li key={s.id} className="min-w-0">
+                      <Link
+                        to={resourcePath('/skills', s.id, s.slug)}
+                        state={state}
+                        aria-current={active ? 'page' : undefined}
+                        className={`block min-w-0 rounded-lg px-3 py-2 hover:bg-foreground/5 ${
+                          active ? 'bg-foreground/10' : ''
+                        }`}
+                      >
+                        <span className="flex items-center justify-between gap-2">
+                          <SkillIdentity name={s.name} slug={s.slug} />
+                          {s.binding ? (
+                            <Badge variant="soft" className="shrink-0 text-xs">
+                              {s.binding.source_name}
+                            </Badge>
+                          ) : (
+                            <StatusLabel icon={Unlink} tone="muted">
+                              {t('badgeUnbound')}
+                            </StatusLabel>
+                          )}
+                        </span>
+                        <span className="mt-0.5 flex justify-end">
+                          <SyncStatusBadge status={s.sync_status} />
+                        </span>
+                      </Link>
+                    </li>
+                  )
+                })}
               </ul>
             </ScrollArea>
           )}

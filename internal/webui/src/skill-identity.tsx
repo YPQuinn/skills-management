@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Thumbnail } from '@appica/ui-react/thumbnail'
 import { Wand } from '@appica/icons-react'
 import { distinctSlug } from './skill-label'
+import { resourcePath } from './api'
 
 export interface SkillCardSource {
   label: string
@@ -28,11 +29,13 @@ export function SkillIdentity({
 }
 
 export function SkillCardIdentity({
+  skillId,
   name,
   slug,
   sources,
   trailing,
 }: {
+  skillId?: number
   name: string
   slug: string
   sources?: SkillCardSource[]
@@ -45,7 +48,7 @@ export function SkillCardIdentity({
       </Thumbnail>
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline">
         <Link
-          to={`/skills/${encodeURIComponent(slug)}`}
+          to={resourcePath('/skills', skillId, slug)}
           className="truncate text-sm font-semibold text-foreground-strong hover:underline underline-offset-2"
         >
           {name}

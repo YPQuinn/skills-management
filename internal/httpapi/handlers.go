@@ -142,10 +142,14 @@ func decodeEmptyObject(r *http.Request) error {
 	return decodeObject(r, &body)
 }
 
-// urlParamUnescaped returns one chi route parameter after URL path
-// unescaping, falling back to the raw value when unescaping fails.
+// urlParamUnescaped returns one chi route parameter, unescaping only when
+// chi matched against r.URL.RawPath (when RawPath is empty, chi already
+// extracted the parameter from the decoded r.URL.Path).
 func urlParamUnescaped(r *http.Request, key string) string {
 	raw := chi.URLParam(r, key)
+	if r.URL.RawPath == "" {
+		return raw
+	}
 	if unescaped, err := url.PathUnescape(raw); err == nil {
 		return unescaped
 	}

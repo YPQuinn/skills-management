@@ -9,6 +9,7 @@ import { SkillCardIdentity } from './skill-identity'
 import { skillLabel } from './skill-label'
 import { useLocale } from './locale-context'
 import { EmptyState } from './page-parts'
+import { resourcePath } from './api'
 
 interface GroupMembersSectionProps {
   members: SkillRef[]
@@ -35,7 +36,9 @@ export function GroupMembersSection({
     () =>
       new Map(
         skills.flatMap((skill) =>
-          skill.binding?.source_name ? [[skill.id, skill.binding.source_name] as const] : [],
+          skill.binding?.source_name
+            ? [[skill.id, { id: skill.binding.source_id, name: skill.binding.source_name }] as const]
+            : [],
         ),
       ),
     [skills],
@@ -109,11 +112,12 @@ export function GroupMembersSection({
                 className="flex items-center gap-2.5 rounded-lg border border-border px-3 py-2.5"
               >
                 <SkillCardIdentity
+                  skillId={member.id}
                   name={member.name}
                   slug={member.slug}
                   sources={
                     source
-                      ? [{ label: source, href: `/sources/${encodeURIComponent(source)}` }]
+                      ? [{ label: source.name, href: resourcePath('/sources', source.id, source.name) }]
                       : undefined
                   }
                 />

@@ -19,6 +19,7 @@ import { Pencil } from '@appica/icons-react'
 import { renameSource } from './source-api'
 import { useLocale } from './locale-context'
 import { useNotifySuccess } from './notify-success'
+import { resourcePath } from './api'
 
 export function SourceRenameAction({ sourceId, name }: { sourceId: number; name: string }) {
   const { t, getErrorMessage } = useLocale()
@@ -59,7 +60,7 @@ export function SourceRenameAction({ sourceId, name }: { sourceId: number; name:
                 const renamed = await renameSource(sourceId, trimmed)
                 notifySuccess(t('toastRenamed'))
                 setOpen(false)
-                navigate(`/sources/${encodeURIComponent(renamed.name)}`)
+                navigate(resourcePath('/sources', renamed.id, renamed.name))
               } catch (err: unknown) {
                 setError(err)
               } finally {

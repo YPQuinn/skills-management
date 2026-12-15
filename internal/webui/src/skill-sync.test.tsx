@@ -232,6 +232,7 @@ describe('Skill Synchronization Locale', () => {
       description: '',
       sync_status: 'unbound',
       binding: undefined,
+      actions: ['check'],
     }
     installFetch((url, init) => {
       if (String(url) === '/api/v1/skills') return mockResponse({ items: [skillAlpha, betaSkill], total: 2 })

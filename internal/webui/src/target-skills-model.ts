@@ -6,12 +6,17 @@
 import type { DesiredSkill } from './target-api'
 import type { DistributionItemView, DistributionStatus } from './distribution-api'
 
+export interface SkillRowGroup {
+  id?: number
+  name: string
+}
+
 export interface SkillRow {
   id: number
   name: string
   slug: string
   directAssignmentId?: number // the direct Assignment, if any; Group Assignments are removed from their chips
-  groups: string[] // distinct Group names that contribute this Skill
+  groups: SkillRowGroup[] // distinct Groups that contribute this Skill
   orphan: boolean // observed at the Target but no longer desired
   linked: boolean
   observed: string // 'linked' | 'missing' | 'conflict' | 'broken_link' | ''
@@ -50,11 +55,13 @@ function linkState(item: DistributionItemView | undefined) {
 export function buildSkillRows(desired: DesiredSkill[], status: DistributionStatus | null): SkillRow[] {
   const bySkill = new Map(status?.items?.map((it) => [it.skill_id, it]) ?? [])
   const rows: SkillRow[] = desired.map((d) => {
-    const groups: string[] = []
+    const groups: SkillRowGroup[] = []
     let directAssignmentId: number | undefined
     for (const r of d.reasons) {
       if (r.kind === 'skill') directAssignmentId = r.assignment_id
-      else if (r.group_name && !groups.includes(r.group_name)) groups.push(r.group_name)
+      else if (r.group_name && !groups.some((g) => g.name === r.group_name)) {
+        groups.push({ id: r.group_id, name: r.group_name })
+      }
     }
     return { id: d.id, name: d.name, slug: d.slug, directAssignmentId, groups, orphan: false, ...linkState(bySkill.get(d.id)) }
   })

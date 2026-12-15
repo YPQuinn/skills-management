@@ -10,32 +10,17 @@ import (
 	"skillctl/internal/state"
 )
 
-// LinkTargetSkill establishes the Managed Link for one desired Skill at one
-// Target, without reconciling the rest. Linking an already-linked Skill is a
-// no-op. It returns the fresh Distribution Status.
-func (a *App) LinkTargetSkill(ctx context.Context, targetID, skillID int64) (*DistributionStatus, error) {
-	return a.LinkTargetSkills(ctx, targetID, []int64{skillID})
-}
-
-// UnlinkTargetSkill removes the Managed Link for one Skill at one Target
-// while leaving the Assignment in place, or removes an orphaned Managed Link
-// whose desired state is absent. Unlinking an already-missing link is a
-// no-op. It returns the fresh Distribution Status.
-func (a *App) UnlinkTargetSkill(ctx context.Context, targetID, skillID int64) (*DistributionStatus, error) {
-	return a.UnlinkTargetSkills(ctx, targetID, []int64{skillID})
-}
-
-// LinkTargetSkills establishes Managed Links for multiple desired Skills at
-// one Target under a single lock acquisition and two inspections (before and
-// after), then persists the Target distribution outcome.
+// LinkTargetSkills establishes Managed Links for one or more desired Skills
+// at one Target under a single lock acquisition and two inspections (before
+// and after), then persists the Target distribution outcome.
 func (a *App) LinkTargetSkills(ctx context.Context, targetID int64, skillIDs []int64) (*DistributionStatus, error) {
 	return a.mutateTargetLinks(ctx, targetID, skillIDs, true)
 }
 
-// UnlinkTargetSkills removes Managed Links for multiple Skills at one Target
-// under a single lock acquisition and two inspections (before and after),
-// allowing removal of orphaned desired=absent Managed Links, then persists
-// the Target distribution outcome.
+// UnlinkTargetSkills removes Managed Links for one or more Skills at one
+// Target under a single lock acquisition and two inspections (before and
+// after), allowing removal of orphaned desired=absent Managed Links, then
+// persists the Target distribution outcome.
 func (a *App) UnlinkTargetSkills(ctx context.Context, targetID int64, skillIDs []int64) (*DistributionStatus, error) {
 	return a.mutateTargetLinks(ctx, targetID, skillIDs, false)
 }

@@ -28,7 +28,7 @@ export interface Skill {
   sync_checked_at?: string
   last_sync?: LastSync
   has_previous_snapshot: boolean
-  actions?: SyncActionName[]
+  actions: SyncActionName[]
 }
 
 export interface SkillListResponse {

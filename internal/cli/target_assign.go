@@ -139,28 +139,52 @@ func runTargetUnassign(cmd *cobra.Command, a *app.App, targetID int64, kind stri
 		fmt.Fprintf(cmd.OutOrStdout(), "Removed %s Assignment %q from Target %d\n", kind, subjects[0], targetID)
 		return nil
 	}
+	current, err := a.ShowTarget(targetID)
+	if err != nil {
+		return err
+	}
+	bySubject := assignmentIDsBySubject(current, kind)
 	seen := make(map[int64]bool, len(subjectIDs))
-	var (
-		view    *app.TargetView
-		removed int
-	)
+	assignmentIDs := make([]int64, 0, len(subjectIDs))
 	for _, sid := range subjectIDs {
 		if seen[sid] {
 			continue
 		}
 		seen[sid] = true
-		v, err := a.UnassignTarget(targetID, kind, sid)
-		if err != nil {
-			return err
+		aid, ok := bySubject[sid]
+		if !ok {
+			return app.Errorf(app.CodeNotFound, "no %s Assignment %d on Target %d", kind, sid, targetID)
 		}
-		view = v
-		removed++
+		assignmentIDs = append(assignmentIDs, aid)
+	}
+	view, err := a.UnassignTargetByIDs(targetID, assignmentIDs)
+	if err != nil {
+		return err
 	}
 	if isJSON(cmd) {
 		return printJSON(cmd, view)
 	}
-	fmt.Fprintf(cmd.OutOrStdout(), "Removed %d %s Assignment(s) from Target %d\n", removed, kind, targetID)
+	fmt.Fprintf(cmd.OutOrStdout(), "Removed %d %s Assignment(s) from Target %d\n", len(assignmentIDs), kind, targetID)
 	return nil
+}
+
+func assignmentIDsBySubject(view *app.TargetView, kind string) map[int64]int64 {
+	if kind == "skill" {
+		m := make(map[int64]int64, len(view.DirectSkills))
+		for _, a := range view.DirectSkills {
+			if a.Skill != nil {
+				m[a.Skill.ID] = a.ID
+			}
+		}
+		return m
+	}
+	m := make(map[int64]int64, len(view.Groups))
+	for _, a := range view.Groups {
+		if a.Group != nil {
+			m[a.Group.ID] = a.ID
+		}
+	}
+	return m
 }
 
 // assignmentLabels renders Assignment views as quoted subject names.

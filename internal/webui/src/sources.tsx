@@ -18,6 +18,7 @@ import { ListPagination } from './list-pagination'
 import { RelativeTime } from './relative-time'
 import { EmptyState, ListPageHeader, PageSkeleton, SearchInput } from './page-parts'
 import { useListLinkState, useListParams } from './use-list-params'
+import { resourcePath } from './api'
 
 export { SourceStatusBadge } from './source-status'
 export type { SourceDetail, SourceEntry, SourceIssue, SourceSummary } from './source-api'
@@ -56,7 +57,7 @@ function SourcesTable({ sources }: { sources: SourceSummary[] }) {
                     <Thumbnail variant="icon-soft" size="sm" shape="rounded" aria-hidden>
                       <SourceLocationIcon source={s} />
                     </Thumbnail>
-                    <Link to={`/sources/${encodeURIComponent(s.name)}`} state={linkState} className="underline decoration-border underline-offset-2 hover:decoration-foreground">
+                    <Link to={resourcePath('/sources', s.id, s.name)} state={linkState} className="underline decoration-border underline-offset-2 hover:decoration-foreground">
                       {s.name}
                     </Link>
                   </span>

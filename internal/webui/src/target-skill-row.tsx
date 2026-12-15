@@ -8,6 +8,7 @@ import { StatusLabel } from './status-label'
 import { SkillCardIdentity, type SkillCardSource } from './skill-identity'
 import { useLocale } from './locale-context'
 import type { SkillRow } from './target-skills-model'
+import { resourcePath } from './api'
 
 export type RowAction = 'link' | 'unlink' | 'adopt' | 'remove'
 
@@ -24,7 +25,7 @@ function rowSources(row: SkillRow, originDirect: string): SkillCardSource[] {
   const sources: SkillCardSource[] = []
   if (row.directAssignmentId !== undefined) sources.push({ label: originDirect })
   for (const group of row.groups) {
-    sources.push({ label: group, href: `/groups/${encodeURIComponent(group)}` })
+    sources.push({ label: group.name, href: resourcePath('/groups', group.id, group.name) })
   }
   return sources
 }
@@ -103,6 +104,7 @@ export function TargetSkillRow({ row, selected, disabled, busyAction, onSelect, 
     <div className="flex items-center gap-2.5 rounded-lg border border-border px-3 py-2.5">
       <Checkbox checked={selected} disabled={disabled} onCheckedChange={onSelect} aria-label={t('ariaSelectSkill', { name: row.name })} />
       <SkillCardIdentity
+        skillId={row.id}
         name={row.name}
         slug={row.slug}
         sources={rowSources(row, t('originDirect'))}

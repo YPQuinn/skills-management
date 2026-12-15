@@ -13,6 +13,7 @@ export const skillAlpha: Skill = {
   sync_stale: false,
   sync_checked_at: '2026-08-11T10:05:00Z',
   has_previous_snapshot: true,
+  actions: ['check', 'sync', 'rollback'],
   binding: {
     source_id: 1,
     source_name: 'local-one',
@@ -35,6 +36,7 @@ export const skillBeta: Skill = {
   sync_status: 'unbound',
   sync_stale: false,
   has_previous_snapshot: false,
+  actions: ['check'],
 }
 
 export const skillAlphaContent: SkillContent = {

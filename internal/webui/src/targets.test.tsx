@@ -759,4 +759,54 @@ describe('Targets UI', () => {
       timeout: 0,
     })
   })
+
+  it('shows plan.error when dry-run distribution fails at the Target gate', async () => {
+    const user = userEvent.setup()
+    const failedPlan = {
+      target_id: 1,
+      dry_run: true,
+      outcome: 'failed',
+      error: 'Target directory is redirected through a symlink',
+      stale: false,
+      items: [],
+      summary: { total: 0, no_op: 0, created: 0, removed: 0, adopted: 0, blocked_conflict: 0, blocked_broken: 0, ownership_lost: 0, failed: 0 },
+    }
+    vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL) => {
+      const u = String(url)
+      if (u === '/api/v1/targets/1/distribute') return mockResponse(failedPlan)
+      if (u === '/api/v1/targets/Claude%20User%20Config') return mockResponse(mockTargetView)
+      if (u === '/api/v1/skills' || u === '/api/v1/groups') return mockResponse({ items: [], total: 0 })
+      return mockResponse({ error: { message: 'not found' } }, false, 404)
+    })
+
+    renderTargets('/targets/Claude%20User%20Config')
+    await screen.findByRole('heading', { name: 'Claude User Config' })
+    await user.click(screen.getByRole('button', { name: 'Distribute' }))
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(await within(dialog).findByText('Target directory is redirected through a symlink')).toBeTruthy()
+    expect(within(dialog).queryByText('No Skills assigned to this Target yet.')).toBeNull()
+    expect(within(dialog).getByRole('button', { name: 'Distribute' }).getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('links purely numeric Target names by numeric id to avoid route id collisions', async () => {
+    const numericTarget = {
+      ...mockTargetSummary,
+      id: 7,
+      name: '2024',
+      path: '/tmp/2024/.claude/skills',
+      scope: 'project',
+      project_root: '/tmp/2024',
+    }
+    vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL) => {
+      const u = String(url)
+      if (u === '/api/v1/targets') return mockResponse({ items: [numericTarget], total: 1 })
+      if (u === '/api/v1/targets/adapters') return mockResponse({ items: mockAdapters, total: mockAdapters.length })
+      return mockResponse({ error: { message: 'not found' } }, false, 404)
+    })
+
+    renderTargets('/targets')
+    const link = await screen.findByRole('link', { name: '2024' })
+    expect(link.getAttribute('href')).toBe('/targets/7')
+  })
 })

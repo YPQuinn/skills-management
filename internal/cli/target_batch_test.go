@@ -100,6 +100,30 @@ func TestTargetAdaptersAndLinkUnlinkCLI(t *testing.T) {
 		t.Fatalf("unlink output:\n%s", out)
 	}
 
+	// repeatable --skill unassign fails atomically if any subject is not assigned
+	writeCLISkill(t, root, "gamma")
+	if _, err := runCmd(t, NewSourceCheckCmd(bm), "local"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runCmd(t, NewSkillImportCmd(bm), "--source", "local", "--path", "skills/gamma"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runCmd(t, NewTargetUnassignCmd(bm), "mine", "--skill", "alpha", "--skill", "gamma"); err == nil {
+		t.Fatal("unassigning an unassigned skill must fail")
+	}
+	// alpha must remain assigned because the batch failed before deleting anything
+	showOut, err := runCmd(t, NewTargetShowCmd(bm), "mine", "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var afterFailed app.TargetView
+	if err := json.Unmarshal([]byte(showOut), &afterFailed); err != nil {
+		t.Fatal(err)
+	}
+	if len(afterFailed.DirectSkills) != 2 {
+		t.Fatalf("failed batch unassign must leave existing assignments intact: %+v", afterFailed.DirectSkills)
+	}
+
 	// repeatable --skill unassign (batch)
 	out, err = runCmd(t, NewTargetUnassignCmd(bm), "mine", "--skill", "alpha", "--skill", "beta")
 	if err != nil {

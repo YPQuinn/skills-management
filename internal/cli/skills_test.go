@@ -86,11 +86,12 @@ func TestSkillsCLIImportListShowLifecycle(t *testing.T) {
 	}
 	var envelope struct {
 		Items []struct {
-			ID          int64  `json:"id"`
-			Slug        string `json:"slug"`
-			Name        string `json:"name"`
-			StoreDigest string `json:"store_digest"`
-			CreatedAt   string `json:"created_at"`
+			ID          int64    `json:"id"`
+			Slug        string   `json:"slug"`
+			Name        string   `json:"name"`
+			StoreDigest string   `json:"store_digest"`
+			CreatedAt   string   `json:"created_at"`
+			Actions     []string `json:"actions"`
 			Binding     *struct {
 				SourceID    int64  `json:"source_id"`
 				SourceName  string `json:"source_name"`
@@ -105,7 +106,7 @@ func TestSkillsCLIImportListShowLifecycle(t *testing.T) {
 	if envelope.Total != 2 || len(envelope.Items) != 2 {
 		t.Fatalf("json list: %+v", envelope)
 	}
-	if envelope.Items[0].StoreDigest == "" || envelope.Items[0].CreatedAt == "" {
+	if envelope.Items[0].StoreDigest == "" || envelope.Items[0].CreatedAt == "" || len(envelope.Items[0].Actions) == 0 {
 		t.Fatalf("json list item fields: %+v", envelope.Items[0])
 	}
 	if envelope.Items[0].Binding == nil || envelope.Items[0].Binding.SourceName != "local-one" {
@@ -118,9 +119,10 @@ func TestSkillsCLIImportListShowLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	var shown struct {
-		Slug        string `json:"slug"`
-		Description string `json:"description"`
-		Baseline    string `json:"baseline_digest"`
+		Slug        string   `json:"slug"`
+		Description string   `json:"description"`
+		Baseline    string   `json:"baseline_digest"`
+		Actions     []string `json:"actions"`
 		Binding     struct {
 			SourceID    int64  `json:"source_id"`
 			RelativeDir string `json:"relative_dir"`
@@ -131,7 +133,7 @@ func TestSkillsCLIImportListShowLifecycle(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &shown); err != nil {
 		t.Fatalf("json show: %v\n%s", err, out)
 	}
-	if shown.Slug != "alpha" || shown.Description == "" || shown.Baseline == "" {
+	if shown.Slug != "alpha" || shown.Description == "" || shown.Baseline == "" || len(shown.Actions) == 0 {
 		t.Fatalf("json show: %+v", shown)
 	}
 	if shown.Binding.RelativeDir != "skills/alpha" || shown.Binding.Digest == "" || shown.Binding.ImportedAt == "" {

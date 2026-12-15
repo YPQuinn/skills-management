@@ -26,7 +26,7 @@ func TestLinkAndUnlinkTargetSkill(t *testing.T) {
 	assignSkill(t, a, tv.ID, ids["alpha"])
 	assignSkill(t, a, tv.ID, ids["beta"])
 
-	st, err := a.LinkTargetSkill(context.Background(), tv.ID, ids["alpha"])
+	st, err := a.LinkTargetSkills(context.Background(), tv.ID, []int64{ids["alpha"]})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func TestLinkAndUnlinkTargetSkill(t *testing.T) {
 	}
 
 	// Linking again is a no-op that keeps the link.
-	st, err = a.LinkTargetSkill(context.Background(), tv.ID, ids["alpha"])
+	st, err = a.LinkTargetSkills(context.Background(), tv.ID, []int64{ids["alpha"]})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestLinkAndUnlinkTargetSkill(t *testing.T) {
 	}
 
 	// Unlinking removes the link but leaves the Assignment (still desired).
-	st, err = a.UnlinkTargetSkill(context.Background(), tv.ID, ids["alpha"])
+	st, err = a.UnlinkTargetSkills(context.Background(), tv.ID, []int64{ids["alpha"]})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,12 +64,12 @@ func TestLinkAndUnlinkTargetSkill(t *testing.T) {
 	}
 
 	// Unlinking again is a no-op.
-	if _, err := a.UnlinkTargetSkill(context.Background(), tv.ID, ids["alpha"]); err != nil {
+	if _, err := a.UnlinkTargetSkills(context.Background(), tv.ID, []int64{ids["alpha"]}); err != nil {
 		t.Fatal(err)
 	}
 
 	// A later distribution recreates it, proving the Assignment survived.
-	if _, err := a.LinkTargetSkill(context.Background(), tv.ID, ids["alpha"]); err != nil {
+	if _, err := a.LinkTargetSkills(context.Background(), tv.ID, []int64{ids["alpha"]}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(tv.Path, "alpha", "SKILL.md")); err != nil {
@@ -86,7 +86,7 @@ func TestLinkNonDesiredSkillConflicts(t *testing.T) {
 	tv := registerCustomTarget(t, a)
 	assignSkill(t, a, tv.ID, ids["alpha"])
 
-	_, err := a.LinkTargetSkill(context.Background(), tv.ID, ids["beta"])
+	_, err := a.LinkTargetSkills(context.Background(), tv.ID, []int64{ids["beta"]})
 	if err == nil || err.(*Error).Code != CodeTargetConflict {
 		t.Fatalf("want CodeTargetConflict, got %v", err)
 	}
@@ -109,7 +109,7 @@ func TestLinkConflictOnForeignEntry(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err := a.LinkTargetSkill(context.Background(), tv.ID, ids["alpha"])
+	_, err := a.LinkTargetSkills(context.Background(), tv.ID, []int64{ids["alpha"]})
 	if err == nil || err.(*Error).Code != CodeTargetConflict {
 		t.Fatalf("want CodeTargetConflict, got %v", err)
 	}

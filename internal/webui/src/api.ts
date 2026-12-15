@@ -52,3 +52,10 @@ export function isAbortError(err: unknown): boolean {
 export function isNotFound(err: unknown): boolean {
   return err instanceof ApiError && (err.code === 'not_found' || err.params?.status === 404)
 }
+
+// Backend route resolution parses numeric arguments as IDs first, so a
+// purely numeric name or slug links by its numeric id to avoid collisions.
+export function resourcePath(base: string, id: number | undefined, nameOrSlug: string): string {
+  const segment = id !== undefined && /^[+-]?\d+$/.test(nameOrSlug) ? String(id) : encodeURIComponent(nameOrSlug)
+  return `${base}/${segment}`
+}

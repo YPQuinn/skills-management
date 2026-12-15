@@ -13,6 +13,7 @@ import { ListPagination } from './list-pagination'
 import { RelativeTime } from './relative-time'
 import { EmptyState, ListPageHeader, PageSkeleton, SearchInput } from './page-parts'
 import { useListLinkState, useListParams } from './use-list-params'
+import { resourcePath } from './api'
 
 function GroupList({ groups }: { groups: GroupSummary[] }) {
   const { t } = useLocale()
@@ -22,7 +23,7 @@ function GroupList({ groups }: { groups: GroupSummary[] }) {
       {groups.map((group) => (
         <li key={group.id}>
           <Link
-            to={`/groups/${encodeURIComponent(group.name)}`}
+            to={resourcePath('/groups', group.id, group.name)}
             state={linkState}
             aria-label={group.name}
             className="flex items-center gap-4 rounded-xl border border-border bg-background px-5 py-4 shadow-sm transition hover:bg-background-muted hover:shadow-md"

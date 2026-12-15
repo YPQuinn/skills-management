@@ -105,16 +105,8 @@ export function adoptTargetLink(targetId: number, skillId: number, signal?: Abor
   return postDistribution(`/api/v1/targets/${targetId}/adopt`, 'errAdoptingLinkFailed', { skill_id: skillId }, signal)
 }
 
-export function linkTargetSkill(targetId: number, skillId: number, signal?: AbortSignal): Promise<DistributionStatus> {
-  return postDistribution(`/api/v1/targets/${targetId}/link`, 'errLinkingSkillFailed', { skill_id: skillId }, signal)
-}
-
 export function linkTargetSkills(targetId: number, skillIds: number[], signal?: AbortSignal): Promise<DistributionStatus> {
   return postDistribution(`/api/v1/targets/${targetId}/link`, 'errLinkingSkillFailed', { skill_ids: skillIds }, signal)
-}
-
-export function unlinkTargetSkill(targetId: number, skillId: number, signal?: AbortSignal): Promise<DistributionStatus> {
-  return postDistribution(`/api/v1/targets/${targetId}/unlink`, 'errUnlinkingSkillFailed', { skill_id: skillId }, signal)
 }
 
 export function unlinkTargetSkills(targetId: number, skillIds: number[], signal?: AbortSignal): Promise<DistributionStatus> {

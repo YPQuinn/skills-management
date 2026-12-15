@@ -12,7 +12,7 @@ import { StatusLabel } from './status-label'
 import { registerTarget, type TargetAdapter, type CreateTargetInput } from './target-api'
 import { useLocale } from './locale-context'
 import { useNotifySuccess } from './notify-success'
-import { isAbortError } from './api'
+import { isAbortError, resourcePath } from './api'
 
 interface RegisterTargetFormProps {
   adapters: TargetAdapter[]
@@ -88,7 +88,7 @@ export function RegisterTargetForm({ adapters, existingIds, onRegistered }: Regi
         notify(t('toastTargetExists'), { description: t('toastTargetExistsDesc', { name: created.name }) })
       }
       onRegistered?.()
-      navigate(`/targets/${encodeURIComponent(created.name)}`)
+      navigate(resourcePath('/targets', created.id, created.name))
     } catch (err: unknown) {
       if (isAbortError(err)) return
       if (inflight.current === controller) setError(err)

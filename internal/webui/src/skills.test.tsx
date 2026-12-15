@@ -213,6 +213,7 @@ function makeSkills(count: number, nameFor?: (index: number) => string): Skill[]
     sync_status: 'in_sync',
     sync_stale: false,
     has_previous_snapshot: false,
+    actions: ['check', 'sync'],
   }))
 }
 

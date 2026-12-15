@@ -55,23 +55,20 @@ func adapterCacheKey(opts target.DetectionOptions) string {
 }
 
 // handleListAdapters returns the built-in adapter table with short-lived
-// cached advisory detection. Pass ?refresh=1 to bypass the cache.
+// cached advisory detection.
 func (s *Server) handleListAdapters(w http.ResponseWriter, r *http.Request) {
-	refresh := r.URL.Query().Get("refresh") == "1" || r.URL.Query().Get("refresh") == "true"
 	opts := target.DefaultDetectionOptions()
 	key := adapterCacheKey(opts)
 	now := time.Now()
 
-	if !refresh {
-		s.adapters.mu.Lock()
-		if s.adapters.key == key && now.Before(s.adapters.expiresAt) {
-			cached := s.adapters.items
-			s.adapters.mu.Unlock()
-			writeJSON(w, http.StatusOK, map[string]any{"items": cached, "total": len(cached)})
-			return
-		}
+	s.adapters.mu.Lock()
+	if s.adapters.key == key && now.Before(s.adapters.expiresAt) {
+		cached := s.adapters.items
 		s.adapters.mu.Unlock()
+		writeJSON(w, http.StatusOK, map[string]any{"items": cached, "total": len(cached)})
+		return
 	}
+	s.adapters.mu.Unlock()
 
 	detections := target.DetectAll(opts)
 	out := make([]adapterJSON, 0, len(detections))

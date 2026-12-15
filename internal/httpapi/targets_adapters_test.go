@@ -58,7 +58,7 @@ func TestAdaptersRESTPreInit(t *testing.T) {
 	}
 }
 
-func TestAdaptersCacheAndRefresh(t *testing.T) {
+func TestAdaptersCache(t *testing.T) {
 	ts := startServer(t)
 	getFirstTime := func(path string) string {
 		t.Helper()
@@ -86,14 +86,9 @@ func TestAdaptersCacheAndRefresh(t *testing.T) {
 		t.Fatalf("expected cached detection timestamp %q, got %q", first, second)
 	}
 
-	refreshed := getFirstTime("/api/v1/targets/adapters?refresh=1")
-	if refreshed == first {
-		t.Fatalf("expected refresh=1 to bypass cache, still got %q", refreshed)
-	}
-
 	t.Setenv("HOME", t.TempDir())
 	afterEnvChange := getFirstTime("/api/v1/targets/adapters")
-	if afterEnvChange == refreshed {
+	if afterEnvChange == first {
 		t.Fatalf("expected HOME change to invalidate cache, still got %q", afterEnvChange)
 	}
 }

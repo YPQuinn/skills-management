@@ -42,22 +42,31 @@ function PlanList({ plan }: { plan: DistributionResult }) {
     ...group,
     items: plan.items.filter((item) => group.results.includes(item.result)),
   })).filter((group) => group.items.length > 0)
-  if (groups.length === 0) return <p className="text-sm text-foreground-muted">{t('emptyDistributionItems')}</p>
 
   const line = (item: DistributionItemResult) =>
     BLOCKED_REASON[item.result] ? `${item.slug} · ${t(BLOCKED_REASON[item.result])}` : item.slug
   return (
     <div className="space-y-3">
-      {groups.map((group) => (
-        <section key={group.key} className="space-y-1">
-          <h3 className="text-sm font-semibold">{t(group.key, { count: group.items.length })}</h3>
-          <ul className="space-y-0.5 font-mono text-xs text-foreground-muted">
-            {group.items.map((item) => (
-              <li key={`${item.skill_id}:${item.slug}`}>{line(item)}</li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      {plan.error && (
+        <Alert variant="error">
+          <AlertTitle>{t('alertDistributionActionFailed')}</AlertTitle>
+          <AlertDescription>{plan.error}</AlertDescription>
+        </Alert>
+      )}
+      {groups.length === 0 ? (
+        !plan.error && <p className="text-sm text-foreground-muted">{t('emptyDistributionItems')}</p>
+      ) : (
+        groups.map((group) => (
+          <section key={group.key} className="space-y-1">
+            <h3 className="text-sm font-semibold">{t(group.key, { count: group.items.length })}</h3>
+            <ul className="space-y-0.5 font-mono text-xs text-foreground-muted">
+              {group.items.map((item) => (
+                <li key={`${item.skill_id}:${item.slug}`}>{line(item)}</li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
     </div>
   )
 }

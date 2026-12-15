@@ -10,6 +10,7 @@ import { useLocale } from './locale-context'
 import { SkillIdentity } from './skill-identity'
 import { RelativeTime } from './relative-time'
 import { useListLinkState } from './use-list-params'
+import { resourcePath } from './api'
 
 export function SkillsIndexTable({ skills }: { skills: Skill[] }) {
   const { t } = useLocale()
@@ -41,7 +42,7 @@ export function SkillsIndexTable({ skills }: { skills: Skill[] }) {
                       slug={s.slug}
                       nameNode={
                         <Link
-                          to={`/skills/${encodeURIComponent(s.slug)}`}
+                          to={resourcePath('/skills', s.id, s.slug)}
                           state={linkState}
                           className="whitespace-nowrap underline decoration-border underline-offset-2 hover:decoration-foreground"
                         >
@@ -68,7 +69,7 @@ export function SkillsIndexTable({ skills }: { skills: Skill[] }) {
                   {s.binding ? (
                     <div className="flex flex-col text-xs">
                       <Link
-                        to={`/sources/${encodeURIComponent(s.binding.source_name)}`}
+                        to={resourcePath('/sources', s.binding.source_id, s.binding.source_name)}
                         className="font-medium underline decoration-border underline-offset-2 hover:decoration-foreground"
                       >
                         {s.binding.source_name}

@@ -12,6 +12,7 @@ import { CopyablePath } from './copyable-path'
 import { StatusLabel } from './status-label'
 import { useLocale } from './locale-context'
 import { useListLinkState } from './use-list-params'
+import { resourcePath } from './api'
 
 type TargetRowData = Pick<
   TargetSummary,
@@ -52,7 +53,7 @@ export function TargetTable({
                       <Target />
                     </Thumbnail>
                     <Link
-                      to={`/targets/${encodeURIComponent(target.name)}`}
+                      to={resourcePath('/targets', target.id, target.name)}
                       state={linkState}
                       className="underline decoration-border underline-offset-2 hover:decoration-foreground"
                     >

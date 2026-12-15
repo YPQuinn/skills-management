@@ -10,6 +10,7 @@ import type { Skill, ImportResponse, ImportItemResult, ImportStatus } from './sk
 import type { DictionaryKey } from './locale-dictionary'
 import { StatusLabel, type StatusIcon, type StatusTone } from './status-label'
 import { useLocale } from './locale-context'
+import { resourcePath } from './api'
 
 function truncate(value: string, max = 80): string {
   return value.length > max ? value.slice(0, max - 1) + '…' : value
@@ -56,7 +57,7 @@ function InventoryStatus({
       )}
       {itemResult.slug && (
         <Link
-          to={`/skills/${encodeURIComponent(itemResult.slug)}`}
+          to={resourcePath('/skills', itemResult.skill_id, itemResult.slug)}
           className="block text-xs underline text-foreground-muted hover:text-foreground"
         >
           {t('linkViewSlug', { slug: itemResult.slug })}
@@ -147,7 +148,7 @@ export function SourceInventoryTable({
                     <TableCell className="font-medium text-foreground-strong">
                       {boundSkill ? (
                         <Link
-                          to={`/skills/${encodeURIComponent(boundSkill.slug)}`}
+                          to={resourcePath('/skills', boundSkill.id, boundSkill.slug)}
                           className="underline decoration-border underline-offset-2 hover:decoration-foreground"
                         >
                           {e.name}

@@ -6,7 +6,7 @@ import { SyncResultBadge, SyncStatusBadge } from './sync-status'
 import { syncResultNeedsAttention } from './sync-status-policy'
 import { useNotifySuccess } from './notify-success'
 import { useLocale } from './locale-context'
-import { isAbortError } from './api'
+import { isAbortError, resourcePath } from './api'
 
 export interface SourceSyncState {
   syncing: boolean
@@ -101,7 +101,7 @@ function reportRun(
             {shown.map((item) => (
               <li key={item.skill_id} className="flex flex-wrap items-center gap-2">
                 <Link
-                  to={`/skills/${encodeURIComponent(item.slug)}?tab=synchronization`}
+                  to={`${resourcePath('/skills', item.skill_id, item.slug)}?tab=synchronization`}
                   className="font-medium text-foreground underline underline-offset-2"
                 >
                   {item.slug}
