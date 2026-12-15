@@ -1,10 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { Unlink } from 'lucide-react'
-import { ToneBadge } from '@/components/ui/badge'
 import { ToneCallout } from '@/components/ui/callout'
 import { ToneScrollArea } from '@/components/ui/scroll-area'
-import { StatusLabel } from './status-label'
 import type { Skill } from './skill-api'
 import { SyncStatusBadge } from './sync-status'
 import { SkillIdentity } from './skill-identity'
@@ -46,7 +43,7 @@ export function SkillListPane({ skills, error }: { skills: Skill[] | null; error
             <EmptyState title={t('emptySkillsSearch')} />
           ) : (
             <ToneScrollArea viewportClassName="max-h-[calc(100dvh-18rem)]">
-              <ul className="space-y-0.5">
+              <ul className="w-full space-y-0.5 pr-2.5">
                 {visible.map((s) => {
                   const active = /^[+-]?\d+$/.test(slug ?? '') ? Number(slug) === s.id : s.slug === slug
                   return (
@@ -55,23 +52,22 @@ export function SkillListPane({ skills, error }: { skills: Skill[] | null; error
                         to={resourcePath('/skills', s.id, s.slug)}
                         state={state}
                         aria-current={active ? 'page' : undefined}
-                        className={`tone-focus block min-w-0 rounded-[var(--tone-radius-md)] px-2.5 py-2 text-[length:var(--tone-text-caption)] transition-colors duration-[var(--tone-dur-micro)] ${
+                        className={`tone-focus flex w-full min-w-0 items-center justify-between gap-3 rounded-[var(--tone-radius-md)] px-2.5 py-2 text-[length:var(--tone-text-caption)] transition-colors duration-[var(--tone-dur-micro)] ${
                           active ? 'bg-[var(--tone-bg-selected)]' : 'hover:bg-[var(--tone-bg-hover)]'
                         }`}
                       >
-                        <span className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 flex-1">
                           <SkillIdentity name={s.name} slug={s.slug} />
-                          {s.binding ? (
-                            <ToneBadge tone="neutral" size="sm" className="shrink-0">
+                          {s.binding && (
+                            <span
+                              title={s.binding.source_name}
+                              className="mt-0.5 block truncate text-[length:var(--tone-text-xs)] text-[var(--tone-ink-muted)]"
+                            >
                               {s.binding.source_name}
-                            </ToneBadge>
-                          ) : (
-                            <StatusLabel icon={Unlink} tone="muted">
-                              {t('badgeUnbound')}
-                            </StatusLabel>
+                            </span>
                           )}
                         </span>
-                        <span className="mt-1 flex justify-end">
+                        <span className="shrink-0">
                           <SyncStatusBadge status={s.sync_status} />
                         </span>
                       </Link>

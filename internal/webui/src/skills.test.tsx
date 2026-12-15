@@ -94,6 +94,12 @@ describe('Skills Components', () => {
     const description = screen.getByText(longDescription)
     expect(description.className).toMatch(/line-clamp-2/)
     expect(description.closest('td')?.className).toMatch(/max-w-0/)
+
+    const row = nameLink.closest('tr')
+    expect(row?.className).toMatch(/\bh-16\b/)
+    const relDir = screen.getByText('skills/alpha')
+    expect(relDir.className).toMatch(/\btruncate\b/)
+    expect(relDir.closest('td')?.className).toMatch(/\bw-64\b/)
   })
 
   it('renders SkillDetailPage with Overview and Synchronization tabs', async () => {
@@ -452,6 +458,30 @@ describe('SkillListPane', () => {
 
     fireEvent.change(within(pane).getByLabelText('Filter Skills'), { target: { value: 'zzz' } })
     expect(within(pane).getByText('No Skills match your search.')).toBeTruthy()
+  })
+
+  it('stacks source under the skill name and keeps only sync status on the right without horizontal overflow', () => {
+    render(
+      <MemoryRouter initialEntries={['/skills/alpha']}>
+        <Routes>
+          <Route path="/skills/:slug" element={<SkillListPane skills={[skillAlpha, skillBeta]} error={null} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const pane = screen.getByRole('navigation', { name: 'Skill list' })
+    const alphaLink = within(pane).getByRole('link', { name: /Alpha Skill/ })
+    const [leftCol, rightCol] = Array.from(alphaLink.children) as HTMLElement[]
+    expect(leftCol.textContent).toContain('Alpha Skill')
+    expect(leftCol.textContent).toContain('local-one')
+    expect(rightCol.textContent).toBe('In sync')
+
+    const betaLink = within(pane).getByRole('link', { name: /Beta Skill/ })
+    const [betaLeft, betaRight] = Array.from(betaLink.children) as HTMLElement[]
+    expect(betaLeft.textContent).not.toContain('Unbound')
+    expect(betaRight.textContent).toBe('Unbound')
+
+    const content = alphaLink.closest('[role="presentation"]') as HTMLElement | null
+    expect(content?.style.minWidth).toBe('0px')
   })
 })
 })

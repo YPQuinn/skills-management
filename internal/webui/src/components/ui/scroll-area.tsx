@@ -48,11 +48,17 @@ export const ToneScrollArea = React.forwardRef<HTMLDivElement, ToneScrollAreaPro
         <BaseScrollArea.Viewport
           className={toneCn(
             "tone-focus h-full w-full overscroll-contain rounded-[inherit]",
+            !showHorizontal && "overflow-x-hidden",
             fadeEdges && showVertical && "tone-scroll-viewport-fade",
             viewportClassName
           )}
         >
-          <BaseScrollArea.Content className="min-w-full">{children}</BaseScrollArea.Content>
+          <BaseScrollArea.Content
+            style={!showHorizontal ? { minWidth: 0 } : undefined}
+            className={showHorizontal ? "min-w-full" : "w-full min-w-0"}
+          >
+            {children}
+          </BaseScrollArea.Content>
         </BaseScrollArea.Viewport>
 
         {showVertical && (

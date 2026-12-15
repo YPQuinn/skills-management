@@ -32,13 +32,13 @@ export function SkillsIndexTable({ skills }: { skills: Skill[] }) {
           <ToneTableHead className="w-px">{t('colName')}</ToneTableHead>
           <ToneTableHead>{t('colDescription')}</ToneTableHead>
           <ToneTableHead className="w-px">{t('colSyncStatus')}</ToneTableHead>
-          <ToneTableHead className="w-px">{t('colSourceBinding')}</ToneTableHead>
+          <ToneTableHead className="w-64">{t('colSourceBinding')}</ToneTableHead>
           <ToneTableHead className="w-px">{t('colUpdated')}</ToneTableHead>
         </ToneTableRow>
       </ToneTableHeader>
       <ToneTableBody>
         {skills.map((s) => (
-          <ToneTableRow key={s.id}>
+          <ToneTableRow key={s.id} className="h-16">
             <ToneTableCell className="w-px whitespace-nowrap">
               <span className="flex items-center gap-2.5">
                 <SkillGlyph />
@@ -58,10 +58,10 @@ export function SkillsIndexTable({ skills }: { skills: Skill[] }) {
               </span>
             </ToneTableCell>
             <ToneTableCell className="max-w-0">
-              <span className="line-clamp-2">{s.description}</span>
+              <span className="line-clamp-2 leading-5">{s.description}</span>
             </ToneTableCell>
-            <ToneTableCell>
-              <div className="flex flex-wrap items-center gap-1.5">
+            <ToneTableCell className="whitespace-nowrap">
+              <div className="flex flex-nowrap items-center gap-1.5">
                 <SyncStatusBadge status={s.sync_status} />
                 {s.sync_stale && (
                   <StatusLabel icon={Clock} tone="warning">
@@ -70,16 +70,20 @@ export function SkillsIndexTable({ skills }: { skills: Skill[] }) {
                 )}
               </div>
             </ToneTableCell>
-            <ToneTableCell>
+            <ToneTableCell className="w-64 max-w-64">
               {s.binding ? (
-                <div className="flex flex-col">
+                <div className="flex min-w-0 flex-col">
                   <Link
                     to={resourcePath('/sources', s.binding.source_id, s.binding.source_name)}
-                    className={`whitespace-nowrap text-[length:var(--tone-text-sm)] font-medium text-[var(--tone-ink)] ${LINK}`}
+                    title={s.binding.source_name}
+                    className={`block truncate text-[length:var(--tone-text-sm)] leading-5 font-medium text-[var(--tone-ink)] ${LINK}`}
                   >
                     {s.binding.source_name}
                   </Link>
-                  <span className="font-mono text-[length:var(--tone-text-xs)] text-[var(--tone-ink-muted)]">
+                  <span
+                    title={s.binding.relative_dir}
+                    className="block truncate font-mono text-[length:var(--tone-text-xs)] leading-4 text-[var(--tone-ink-muted)]"
+                  >
                     {s.binding.relative_dir}
                   </span>
                 </div>

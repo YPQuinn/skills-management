@@ -133,7 +133,7 @@ export function SourceInventoryTable({
       <ToneTableCaption className="sr-only">{t('captionSourceInventory')}</ToneTableCaption>
       <ToneTableHeader>
         <ToneTableRow>
-          <ToneTableHead className="sticky left-0 z-20 w-10 border-e border-[var(--tone-border-subtle)] bg-[var(--tone-bg-surface)]">
+          <ToneTableHead className="sticky left-0 z-20 w-10 border-e border-[var(--tone-border-subtle)] bg-[var(--tone-bg-subtle)]">
             <ToneCheckbox
               size="sm"
               checked={allSelectedOnPage ? true : selectedOnPage > 0 ? 'indeterminate' : false}
