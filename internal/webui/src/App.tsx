@@ -121,7 +121,7 @@ function AppRoutes() {
         path="/setup"
         element={
           <Suspense fallback={<FullPageSpinner label={t('ariaCheckingStatus')} />}>
-            <Setup status={status} />
+            <Setup status={status} onReady={() => setStatus({ state: 'ready' })} />
           </Suspense>
         }
       />

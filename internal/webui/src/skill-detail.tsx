@@ -84,7 +84,7 @@ export function SkillDetailPage({ onSkillChange }: { onSkillChange?: (skill: Ski
         </TabsList>
 
         <TabsContent value="overview" className="pt-4">
-          <SkillContentTab key={skill.store_digest} skill={skill} />
+          <SkillContentTab skill={skill} onSkillUpdated={updateSkill} />
         </TabsContent>
 
         <TabsContent value="synchronization" className="pt-4">

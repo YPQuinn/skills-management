@@ -7,4 +7,11 @@ export const translationsChromeZhCN = {
   btnAddSource: '添加来源',
   btnClose: '关闭',
   btnRetry: '重试',
+  recoverResultTitle: '技能库已恢复',
+  recoverResultCount: '已识别 {count} 个未绑定技能。',
+  recoverResultRecovered: '已恢复 ({count})',
+  recoverResultSkipped: '已跳过 ({count})',
+  recoverResultPreserved: '保留的内部目录 ({count})',
+  recoverResultUnrecoverable: '无法恢复 ({count})',
+  btnGoToSkills: '进入技能库',
 } as const

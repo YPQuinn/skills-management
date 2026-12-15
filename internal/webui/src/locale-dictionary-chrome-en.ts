@@ -7,4 +7,11 @@ export const translationsChromeEn = {
   btnAddSource: 'Add Source',
   btnClose: 'Close',
   btnRetry: 'Retry',
+  recoverResultTitle: 'Skill Store recovered',
+  recoverResultCount: '{count} Skill(s) identified as unbound Skills.',
+  recoverResultRecovered: 'Recovered ({count})',
+  recoverResultSkipped: 'Skipped ({count})',
+  recoverResultPreserved: 'Internal directories kept ({count})',
+  recoverResultUnrecoverable: 'Not recoverable ({count})',
+  btnGoToSkills: 'Go to Skills',
 } as const

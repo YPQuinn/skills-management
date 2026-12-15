@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { TargetsIndex, TargetExplorer } from './targets'
 import { LocaleProvider } from './locale-provider'
+import { forgetTargetAdapters } from './target-api'
 
 import { setupMatchMedia } from './source-fixtures'
 
@@ -97,6 +98,10 @@ const mockStatus = {
   items: [],
 }
 
+function statusItem(item: { skill_id: number; slug: string; observed: string; desired?: string; managed?: boolean }) {
+  return { desired: 'present', managed: false, adoptable: false, stale: false, ...item }
+}
+
 function renderTargets(initialEntry = '/targets') {
   return render(
     <LocaleProvider>
@@ -113,6 +118,7 @@ function renderTargets(initialEntry = '/targets') {
 describe('Targets UI', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
+    forgetTargetAdapters()
     window.fetch = vi.fn().mockImplementation(async (url: RequestInfo | URL) => {
       const u = String(url)
       if (u === '/api/v1/targets/adapters') {
@@ -325,8 +331,9 @@ describe('Targets UI', () => {
     renderTargets('/targets/Claude%20User%20Config')
     expect(await screen.findByRole('heading', { name: 'Claude User Config' })).toBeTruthy()
 
-    // Agent Type and Scope read as labels, not the keys the Target stores
-    expect(await screen.findByText('Claude Code')).toBeTruthy()
+    // Agent Type, Scope and compatible Agent Types read as labels, not the keys the Target stores
+    expect((await screen.findAllByText('Claude Code')).length).toBe(2)
+    expect(screen.getByText(/Compatible Agent Types/)).toBeTruthy()
     expect(screen.getByText('User (global)')).toBeTruthy()
     expect(screen.queryByText('claude')).toBeNull()
 
@@ -345,29 +352,19 @@ describe('Targets UI', () => {
     const link = screen.getByRole('button', { name: 'Link Go Linter' })
     expect(link.textContent).toBe('')
     expect(screen.queryByRole('button', { name: 'Link' })).toBeNull()
+    // Only a direct Assignment is removable from its row; a Group-only Skill is not.
+    expect(screen.getByRole('button', { name: 'Remove Go Linter' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Remove SQL Checker' })).toBeNull()
   })
 
-  it('renders linked-row unlink as an icon-only control', async () => {
+  it('renders linked-row unlink as an icon-only control from the stored Distribution Status', async () => {
+    const linkedView = {
+      ...mockTargetView,
+      distribution: { ...mockStatus, items: [statusItem({ skill_id: 10, slug: 'go-lint', observed: 'linked', managed: true })] },
+    }
     vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL) => {
       const u = String(url)
-      if (u === '/api/v1/targets') return mockResponse({ items: [mockTargetSummary], total: 1 })
-      if (u === '/api/v1/targets/1' || u === '/api/v1/targets/Claude%20User%20Config') return mockResponse(mockTargetView)
-      if (u === '/api/v1/targets/1/inspect') {
-        return mockResponse({
-          ...mockStatus,
-          items: [
-            {
-              skill_id: 10,
-              slug: 'go-lint',
-              desired: 'present',
-              observed: 'linked',
-              managed: true,
-              adoptable: false,
-              stale: false,
-            },
-          ],
-        })
-      }
+      if (u === '/api/v1/targets/1' || u === '/api/v1/targets/Claude%20User%20Config') return mockResponse(linkedView)
       if (u === '/api/v1/skills') return mockResponse({ items: [], total: 0 })
       if (u === '/api/v1/groups') return mockResponse({ items: [], total: 0 })
       return mockResponse({ error: { message: 'not found' } }, false, 404)
@@ -381,16 +378,9 @@ describe('Targets UI', () => {
 
   it('assigns a Group through the searchable picker', async () => {
     const user = userEvent.setup()
-    const postCall = vi.fn().mockResolvedValue(
-      mockResponse({
-        id: 103,
-        kind: 'group',
-        group: { id: 2, name: 'crew' },
-        created_at: '2026-01-01T00:00:00Z',
-      }),
-    )
+    const postCall = vi.fn().mockResolvedValue(mockResponse(mockTargetView))
     vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
-      if (init?.method === 'POST' && String(url) === '/api/v1/targets/1/assignments') {
+      if (init?.method === 'POST' && String(url) === '/api/v1/targets/1/assignments/batch') {
         return postCall(url, init)
       }
       if (String(url) === '/api/v1/targets') return mockResponse({ items: [mockTargetSummary], total: 1 })
@@ -424,7 +414,7 @@ describe('Targets UI', () => {
     await waitFor(() => expect(postCall).toHaveBeenCalled())
     expect(JSON.parse((postCall.mock.calls[0][1] as RequestInit).body as string)).toEqual({
       kind: 'group',
-      group_id: 2,
+      group_ids: [2],
     })
   })
 
@@ -442,16 +432,9 @@ describe('Targets UI', () => {
 
   it('assigns multiple Skills in one submit', async () => {
     const user = userEvent.setup()
-    const postCall = vi.fn().mockResolvedValue(
-      mockResponse({
-        id: 200,
-        kind: 'skill',
-        skill: { id: 20, slug: 'fmt', name: 'Formatter' },
-        created_at: '2026-01-01T00:00:00Z',
-      }),
-    )
+    const postCall = vi.fn().mockResolvedValue(mockResponse(mockTargetView))
     vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
-      if (init?.method === 'POST' && String(url) === '/api/v1/targets/1/assignments') {
+      if (init?.method === 'POST' && String(url) === '/api/v1/targets/1/assignments/batch') {
         return postCall(url, init)
       }
       if (String(url) === '/api/v1/targets') return mockResponse({ items: [mockTargetSummary], total: 1 })
@@ -481,56 +464,40 @@ describe('Targets UI', () => {
     await user.click(await screen.findByRole('option', { name: /Linter/ }))
     expect(picker.textContent).toContain('2 selected')
     await user.click(screen.getByRole('button', { name: 'Assign' }))
-    await waitFor(() => expect(postCall).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(postCall).toHaveBeenCalledTimes(1))
     expect(JSON.parse((postCall.mock.calls[0][1] as RequestInit).body as string)).toEqual({
       kind: 'skill',
-      skill_id: 20,
-    })
-    expect(JSON.parse((postCall.mock.calls[1][1] as RequestInit).body as string)).toEqual({
-      kind: 'skill',
-      skill_id: 21,
+      skill_ids: [20, 21],
     })
   })
 
-  it('removing a Group-sourced Skill confirms, then deletes every backing Assignment with Content-Type application/json', async () => {
+  it('removes only the direct Assignment from a row, and a Group Assignment from its chip after confirming', async () => {
     const user = userEvent.setup()
-    renderTargets('/targets/Claude%20User%20Config')
-    await screen.findByRole('heading', { name: 'Claude User Config' })
-
-    const updatedTargetView = {
-      ...mockTargetView,
-      direct_skills: [],
-      groups: [],
-      desired_skills: [],
-    }
-
-    // Go Linter is backed by a direct Assignment (101) and a Group one (102).
-    const deleteCall = vi.fn().mockResolvedValue(mockResponse(updatedTargetView))
-
+    const deleteCall = vi.fn().mockImplementation(async () => mockResponse(mockTargetView))
     vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
-      if (init?.method === 'DELETE' && /^\/api\/v1\/targets\/1\/assignments\/\d+$/.test(String(url))) {
-        return deleteCall(url, init)
-      }
-      if (String(url) === '/api/v1/targets') return mockResponse({ items: [mockTargetSummary], total: 1 })
+      if (init?.method === 'DELETE' && String(url) === '/api/v1/targets/1/assignments') return deleteCall(url, init)
       if (String(url) === '/api/v1/targets/1' || String(url) === '/api/v1/targets/Claude%20User%20Config') return mockResponse(mockTargetView)
-      if (String(url) === '/api/v1/targets/1/inspect') return mockResponse(mockStatus)
       if (String(url) === '/api/v1/skills') return mockResponse({ items: [], total: 0 })
       if (String(url) === '/api/v1/groups') return mockResponse({ items: [], total: 0 })
       return mockResponse({ error: { message: 'not found' } }, false, 404)
     })
+    renderTargets('/targets/Claude%20User%20Config')
+    await screen.findByRole('heading', { name: 'Claude User Config' })
+    const deletedIds = (call: number) => JSON.parse((deleteCall.mock.calls[call][1] as RequestInit).body as string)
 
-    // A Group-sourced Skill first warns that the whole Group will be removed.
+    // Go Linter is backed by a direct Assignment (101) and a Group one (102); the row drops only 101.
     await user.click(screen.getByRole('button', { name: 'Remove Go Linter' }))
-    expect(await screen.findByRole('heading', { name: 'Remove this Skill?' })).toBeTruthy()
-    expect(deleteCall).not.toHaveBeenCalled()
+    await waitFor(() => expect(deleteCall).toHaveBeenCalledTimes(1))
+    expect(deletedIds(0)).toEqual({ assignment_ids: [101] })
+    expect((deleteCall.mock.calls[0][1] as RequestInit).headers).toEqual({ 'Content-Type': 'application/json' })
 
-    await user.click(screen.getByRole('button', { name: 'Remove Group' }))
-
+    // The Group chip asks first, then drops only the Group Assignment.
+    await user.click(screen.getByRole('button', { name: /Remove Group backend-tools/ }))
+    expect(await screen.findByRole('heading', { name: 'Remove Group backend-tools?' })).toBeTruthy()
+    expect(deleteCall).toHaveBeenCalledTimes(1)
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(deleteCall).toHaveBeenCalledTimes(2))
-    const deletedIds = deleteCall.mock.calls.map(([u]) => String(u).replace(/.*\//, '')).sort()
-    expect(deletedIds).toEqual(['101', '102'])
-    const deleteInit = deleteCall.mock.calls[0][1] as RequestInit
-    expect(deleteInit.headers).toEqual({ 'Content-Type': 'application/json' })
+    expect(deletedIds(1)).toEqual({ assignment_ids: [102] })
   })
 
   it('shows error state for non-existent target name', async () => {
@@ -595,5 +562,155 @@ describe('Targets UI', () => {
 
     renderTargets('/targets/100%25%20coverage')
     expect(await screen.findByRole('heading', { name: '100% coverage' })).toBeTruthy()
+  })
+  it('shows the stored Distribution Status without inspecting until Inspect is clicked', async () => {
+    const user = userEvent.setup()
+    const inspectedAt = new Date(Date.now() - 5 * 60_000).toISOString()
+    const view = { ...mockTargetView, distribution: { ...mockStatus, inspected_at: inspectedAt } }
+    const inspectCall = vi.fn().mockImplementation(async () =>
+      mockResponse({ ...mockStatus, items: [statusItem({ skill_id: 11, slug: 'sql-check', observed: 'linked', managed: true })] }),
+    )
+    vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const u = String(url)
+      if (u === '/api/v1/targets/1/inspect' && init?.method === 'POST') return inspectCall()
+      if (u === '/api/v1/targets/Claude%20User%20Config') return mockResponse(view)
+      if (u === '/api/v1/skills' || u === '/api/v1/groups') return mockResponse({ items: [], total: 0 })
+      return mockResponse({ error: { message: 'not found' } }, false, 404)
+    })
+
+    renderTargets('/targets/Claude%20User%20Config')
+    await screen.findByRole('heading', { name: 'Claude User Config' })
+    expect(screen.getByText('5 minutes ago')).toBeTruthy()
+    expect(inspectCall).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Inspect' }))
+    await waitFor(() => expect(inspectCall).toHaveBeenCalledTimes(1))
+    expect(await screen.findByRole('button', { name: 'Unlink SQL Checker' })).toBeTruthy()
+  })
+
+  it('keeps no-longer-desired links as Pending removal rows that can be unlinked', async () => {
+    const user = userEvent.setup()
+    const view = {
+      ...mockTargetView,
+      distribution: {
+        ...mockStatus,
+        items: [
+          statusItem({ skill_id: 10, slug: 'go-lint', observed: 'linked', managed: true }),
+          statusItem({ skill_id: 30, slug: 'old-skill', observed: 'linked', managed: true, desired: 'absent' }),
+          statusItem({ skill_id: 31, slug: 'gone-skill', observed: 'missing' }),
+        ],
+      },
+    }
+    const unlinkCall = vi.fn().mockImplementation(async () =>
+      mockResponse({ ...view.distribution, items: [view.distribution.items[0]] }),
+    )
+    vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const u = String(url)
+      if (u === '/api/v1/targets/1/unlink' && init?.method === 'POST') return unlinkCall(url, init)
+      if (u === '/api/v1/targets/Claude%20User%20Config') return mockResponse(view)
+      if (u === '/api/v1/skills' || u === '/api/v1/groups') return mockResponse({ items: [], total: 0 })
+      return mockResponse({ error: { message: 'not found' } }, false, 404)
+    })
+
+    renderTargets('/targets/Claude%20User%20Config')
+    await screen.findByRole('heading', { name: 'Claude User Config' })
+    // A desired Skill that is missing on disk is not an orphan; the absent Managed Link is.
+    expect(screen.getByRole('button', { name: 'All (3)' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Linked (1)' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Unlinked (1)' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Pending removal (1)' }))
+    expect(screen.getByText('Pending removal')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Go Linter' })).toBeNull()
+    expect(screen.queryByText('gone-skill')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Unlink old-skill' }))
+    await waitFor(() => expect(unlinkCall).toHaveBeenCalledTimes(1))
+    expect(JSON.parse((unlinkCall.mock.calls[0][1] as RequestInit).body as string)).toEqual({ skill_ids: [30] })
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Pending removal/ })).toBeNull())
+  })
+
+  it('counts link states across every page, not just the visible one', async () => {
+    const skills = Array.from({ length: 12 }, (_, n) => ({
+      id: 100 + n,
+      slug: `skill-${String(n).padStart(2, '0')}`,
+      name: `Skill ${String(n).padStart(2, '0')}`,
+      reasons: [{ assignment_id: 500 + n, kind: 'skill' }],
+    }))
+    const view = {
+      ...mockTargetView,
+      groups: [],
+      desired_skills: skills,
+      // Only the last two (on page 2) are linked.
+      distribution: {
+        ...mockStatus,
+        items: skills.slice(10).map((d) => statusItem({ skill_id: d.id, slug: d.slug, observed: 'linked', managed: true })),
+      },
+    }
+    vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL) => {
+      const u = String(url)
+      if (u === '/api/v1/targets/Claude%20User%20Config') return mockResponse(view)
+      if (u === '/api/v1/skills' || u === '/api/v1/groups') return mockResponse({ items: [], total: 0 })
+      return mockResponse({ error: { message: 'not found' } }, false, 404)
+    })
+
+    const user = userEvent.setup()
+    renderTargets('/targets/Claude%20User%20Config')
+    await screen.findByRole('heading', { name: 'Claude User Config' })
+    expect(screen.getByRole('button', { name: 'Linked (2)' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Unlinked (10)' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Linked (2)' }))
+    expect(screen.getByRole('link', { name: 'Skill 10' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Skill 11' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Skill 00' })).toBeNull()
+  })
+
+  it('previews a dry-run Distribution plan and distributes only after confirming', async () => {
+    const user = userEvent.setup()
+    const plan = (dryRun: boolean) => ({
+      target_id: 1,
+      dry_run: dryRun,
+      outcome: 'blocked',
+      stale: false,
+      items: [
+        { skill_id: 10, slug: 'go-lint', desired: 'present', observed: 'missing', action: 'create', result: 'created' },
+        { skill_id: 30, slug: 'old-skill', desired: 'absent', observed: 'linked', action: 'remove', result: 'removed' },
+        { skill_id: 11, slug: 'sql-check', desired: 'present', observed: 'conflict', action: 'none', result: 'blocked_conflict' },
+      ],
+      summary: { total: 3, no_op: 0, created: 1, removed: 1, adopted: 0, blocked_conflict: 1, blocked_broken: 0, ownership_lost: 0, failed: 0 },
+    })
+    const distributeCall = vi.fn().mockImplementation(async (_url: unknown, init: RequestInit) =>
+      mockResponse(plan(JSON.parse(init.body as string).dry_run)),
+    )
+    const targetReads = vi.fn()
+    vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const u = String(url)
+      if (u === '/api/v1/targets/1/distribute') return distributeCall(url, init)
+      if (u === '/api/v1/targets/1' || u === '/api/v1/targets/Claude%20User%20Config') {
+        targetReads()
+        return mockResponse(mockTargetView)
+      }
+      if (u === '/api/v1/skills' || u === '/api/v1/groups') return mockResponse({ items: [], total: 0 })
+      return mockResponse({ error: { message: 'not found' } }, false, 404)
+    })
+
+    renderTargets('/targets/Claude%20User%20Config')
+    await screen.findByRole('heading', { name: 'Claude User Config' })
+    await user.click(screen.getByRole('button', { name: 'Distribute' }))
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(await within(dialog).findByRole('heading', { name: 'Will create (1)' })).toBeTruthy()
+    expect(within(dialog).getByText('go-lint')).toBeTruthy()
+    expect(within(dialog).getByRole('heading', { name: 'Will remove (1)' })).toBeTruthy()
+    expect(within(dialog).getByText('old-skill')).toBeTruthy()
+    expect(within(dialog).getByText('sql-check · Blocked by conflict')).toBeTruthy()
+    expect(distributeCall).toHaveBeenCalledTimes(1)
+    expect(JSON.parse((distributeCall.mock.calls[0][1] as RequestInit).body as string)).toEqual({ dry_run: true })
+
+    await user.click(within(dialog).getByRole('button', { name: 'Distribute' }))
+    await waitFor(() => expect(distributeCall).toHaveBeenCalledTimes(2))
+    expect(JSON.parse((distributeCall.mock.calls[1][1] as RequestInit).body as string)).toEqual({ dry_run: false })
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    // The stored status is re-read with a GET, not a new inspection.
+    await waitFor(() => expect(targetReads).toHaveBeenCalledTimes(2))
   })
 })

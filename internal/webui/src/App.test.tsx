@@ -230,20 +230,37 @@ describe('Setup validation', () => {
   it('recovers a missing state database through setup', async () => {
     vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL) => {
       if (url === '/api/v1/setup') {
-        return mockResponse({ state: 'ready', recovered: [{ slug: 'alpha' }] })
+        return mockResponse({
+          state: 'ready',
+          recovered: [{ id: 1, slug: 'alpha', name: 'Alpha' }],
+          skipped: [{ name: 'notes', reason: 'missing SKILL.md' }],
+          preserved_internal: ['.skillctl'],
+          unrecoverable: ['Sources', 'Groups'],
+        })
       }
       return mockResponse({ state: 'state_missing', message: 'Missing state file' })
     })
 
     renderApp()
-    const button = await screen.findByRole('button', { name: 'Recover Store' })
-    await userEvent.setup().click(button)
+    const user = userEvent.setup()
+    const recover = await screen.findByRole('button', { name: 'Recover Store' })
+    // Language and theme are reachable before the Store exists.
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy()
+    await user.click(recover)
 
     expect(window.fetch).toHaveBeenCalledWith('/api/v1/setup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ recover_store: true }),
     })
+    // The recovery result stays up until the user moves on.
+    expect(await screen.findByText('Skill Store recovered')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Recovered (1)' })).toBeTruthy()
+    expect(screen.getByText('alpha')).toBeTruthy()
+    expect(screen.getByText('notes · missing SKILL.md')).toBeTruthy()
+    expect(screen.getByText('.skillctl')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Not recoverable (2)' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Go to Skills' }))
     expect(await screen.findByRole('heading', { name: 'Skills' })).toBeTruthy()
   })
 })

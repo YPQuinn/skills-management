@@ -12,7 +12,7 @@ interface TargetSkillsAddProps {
   availableSkills: Skill[]
   availableGroups: GroupSummary[]
   submitting: boolean
-  onAdd: (kind: 'skill' | 'group', subjectIds: number[]) => Promise<void>
+  onAdd: (kind: 'skill' | 'group', subjectIds: number[]) => Promise<unknown>
 }
 
 export function TargetSkillsAdd({ availableSkills, availableGroups, submitting, onAdd }: TargetSkillsAddProps) {

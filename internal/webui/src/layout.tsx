@@ -1,37 +1,13 @@
 import { useLocation, Link } from 'react-router-dom'
 import { BackgroundPattern } from '@appica/ui-react/background-pattern'
 import { Navigation, NavigationList, NavigationItem, NavigationLink } from '@appica/ui-react/navigation'
-import { Button } from '@appica/ui-react/button'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuGroupLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-} from '@appica/ui-react/dropdown-menu'
-import { useTheme } from '@appica/ui-react/hooks/use-theme'
-import {
-  Sparkles,
-  CloudDownload,
-  Folder,
-  Target,
-  Settings,
-  DeviceDesktop,
-  Sun,
-  Moon,
-  Language,
-} from '@appica/icons-react'
+import { Sparkles, CloudDownload, Folder, Target } from '@appica/icons-react'
 import { useLocale } from './locale-context'
-import type { Locale } from './locale-dictionary'
 import { GitHubStarsButton } from './github-stars-button'
-
-type ThemeChoice = 'system' | 'light' | 'dark'
+import { SettingsMenu } from './settings-menu'
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { setTheme, theme, mounted } = useTheme()
-  const { locale, setLocale, t } = useLocale()
+  const { t } = useLocale()
   const location = useLocation()
 
   // Extract top-level path for navigation active state
@@ -83,57 +59,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-2 shrink-0">
             <GitHubStarsButton repo="YPQuinn/skills-management" accessibleLabel={t('ariaGitHubStar')} />
 
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-md"
-                    className="rounded-xl"
-                    aria-label={t('ariaSettings')}
-                  >
-                    <Settings />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="end" className="min-w-48">
-                <DropdownMenuRadioGroup
-                  value={mounted ? (theme ?? 'system') : 'system'}
-                  onValueChange={(val) => setTheme(val as ThemeChoice)}
-                >
-                  <DropdownMenuGroupLabel>{t('ariaTheme')}</DropdownMenuGroupLabel>
-                  <DropdownMenuRadioItem value="system">
-                    <DeviceDesktop data-icon="start" />
-                    {t('themeSystem')}
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="light">
-                    <Sun data-icon="start" />
-                    {t('themeLight')}
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="dark">
-                    <Moon data-icon="start" />
-                    {t('themeDark')}
-                  </DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-
-                <DropdownMenuSeparator />
-
-                <DropdownMenuRadioGroup
-                  value={locale}
-                  onValueChange={(val) => setLocale(val as Locale)}
-                >
-                  <DropdownMenuGroupLabel>{t('ariaLanguage')}</DropdownMenuGroupLabel>
-                  <DropdownMenuRadioItem value="en">
-                    <Language data-icon="start" />
-                    {t('langEn')}
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="zh-CN">
-                    <Language data-icon="start" />
-                    {t('langZhCN')}
-                  </DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <SettingsMenu />
           </div>
         </header>
 

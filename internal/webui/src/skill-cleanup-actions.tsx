@@ -24,6 +24,8 @@ import { ResourceDeleteDialog } from './resource-delete-dialog'
 import { namesList } from './cleanup-api'
 import { RebindDialog } from './skill-rebind-dialog'
 import { useLocale } from './locale-context'
+import { isAbortError } from './api'
+import { useAbortSlot } from './use-abort-slot'
 
 export function SkillCleanupActions({
   skill,
@@ -34,6 +36,7 @@ export function SkillCleanupActions({
 }) {
   const { t, getErrorMessage } = useLocale()
   const navigate = useNavigate()
+  const deletion = useAbortSlot()
   const [detachOpen, setDetachOpen] = useState(false)
   const [rebindOpen, setRebindOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -49,7 +52,7 @@ export function SkillCleanupActions({
     try {
       await fn()
     } catch (err: unknown) {
-      setError(err)
+      if (!isAbortError(err)) setError(err)
     } finally {
       setPending(false)
     }
@@ -75,9 +78,9 @@ export function SkillCleanupActions({
           setWarning('')
           setDeleteOpen(true)
           setLoading(true)
-          fetchSkillDeletion(skill.id)
+          fetchSkillDeletion(skill.id, deletion.start())
             .then(setPreview)
-            .catch(setError)
+            .catch((err: unknown) => !isAbortError(err) && setError(err))
             .finally(() => setLoading(false))
         }}
       >
@@ -152,13 +155,14 @@ export function SkillCleanupActions({
         error={error}
         warning={warning}
         onClose={() => {
+          deletion.abort()
           setDeleteOpen(false)
           if (warning) navigate('/skills')
         }}
         onConfirm={() => {
           if (!preview) return
           run(async () => {
-            const res = await deleteSkill(skill.id, preview.referenced)
+            const res = await deleteSkill(skill.id, preview.referenced, deletion.start())
             const lost = (res.links || []).filter((l) => l.result === 'ownership_lost')
             if (lost.length > 0) {
               setWarning(t('ownershipLostWarning', { names: lost.map((l) => l.slug).join(', ') }))

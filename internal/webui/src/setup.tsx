@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@appica/ui-react/button'
 import { Alert, AlertIcon, AlertTitle, AlertDescription, AlertAction } from '@appica/ui-react/alert'
@@ -9,6 +9,8 @@ import { DatabaseImport, CircleXFilled } from '@appica/icons-react'
 import { useLocale } from './locale-context'
 import { ApiError } from './locale-dictionary'
 import { requestJSON } from './api'
+import { SettingsMenu } from './settings-menu'
+import { SetupRecoverySummary, type StoreRecovery } from './setup-recovery-summary'
 
 type BootstrapState = 'uninitialized' | 'state_missing' | 'invalid' | 'ready'
 
@@ -17,25 +19,43 @@ export interface StatusResponse {
   message?: string
 }
 
-function postSetup(body: Record<string, unknown>): Promise<StatusResponse> {
+function postSetup<T>(body: Record<string, unknown>): Promise<T> {
   return requestJSON('/api/v1/setup', { method: 'POST', body }, 'errSetupFailed')
 }
 
-export function Setup({ status }: { status: StatusResponse }) {
+// Every Setup view sits on one centered page with theme and language at hand.
+function SetupPage({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative min-h-dvh flex flex-col items-center justify-center p-4">
+      <div className="absolute top-3 right-4">
+        <SettingsMenu />
+      </div>
+      {children}
+    </div>
+  )
+}
+
+export function Setup({ status, onReady }: { status: StatusResponse; onReady: () => void }) {
   const navigate = useNavigate()
   const { t, getErrorMessage } = useLocale()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<unknown | null>(null)
   const [storePath, setStorePath] = useState('')
+  const [recovery, setRecovery] = useState<StoreRecovery | null>(null)
 
-  const finishReady = () => navigate('/skills', { replace: true })
+  const finishReady = () => {
+    onReady()
+    navigate('/skills', { replace: true })
+  }
 
   const handleRecover = async () => {
     setLoading(true)
     setError(null)
     try {
-      await postSetup({ recover_store: true })
-      finishReady()
+      // The summary stays up until the user moves on, so the app status is
+      // marked ready now and the summary renders ahead of any status view.
+      setRecovery(await postSetup<StoreRecovery>({ recover_store: true }))
+      onReady()
     } catch (err: unknown) {
       setError(err)
     } finally {
@@ -43,9 +63,17 @@ export function Setup({ status }: { status: StatusResponse }) {
     }
   }
 
+  if (recovery !== null) {
+    return (
+      <SetupPage>
+        <SetupRecoverySummary recovery={recovery} onContinue={() => navigate('/skills', { replace: true })} />
+      </SetupPage>
+    )
+  }
+
   if (status.state === 'invalid') {
     return (
-      <div className="min-h-dvh flex flex-col items-center justify-center p-4">
+      <SetupPage>
         <div className="w-full max-w-md p-6 border border-border rounded-xl shadow-sm bg-background">
           <Alert variant="error" className="mb-4">
             <AlertIcon>
@@ -56,13 +84,13 @@ export function Setup({ status }: { status: StatusResponse }) {
           </Alert>
           <p className="text-sm text-foreground-muted">{t('stateErrorHelpText')}</p>
         </div>
-      </div>
+      </SetupPage>
     )
   }
 
   if (status.state === 'state_missing') {
     return (
-      <div className="min-h-dvh flex flex-col items-center justify-center p-4">
+      <SetupPage>
         <div className="w-full max-w-md p-6 border border-border rounded-xl shadow-sm bg-background space-y-4">
           <Alert variant="warning">
             <AlertIcon>
@@ -95,7 +123,7 @@ export function Setup({ status }: { status: StatusResponse }) {
             </AlertAction>
           </Alert>
         </div>
-      </div>
+      </SetupPage>
     )
   }
 
@@ -109,7 +137,7 @@ export function Setup({ status }: { status: StatusResponse }) {
     setLoading(true)
     setError(null)
     try {
-      await postSetup({ store_path: trimmedPath })
+      await postSetup<StatusResponse>({ store_path: trimmedPath })
       finishReady()
     } catch (err: unknown) {
       setError(err)
@@ -119,7 +147,7 @@ export function Setup({ status }: { status: StatusResponse }) {
   }
 
   return (
-    <div className="min-h-dvh flex items-center justify-center p-4">
+    <SetupPage>
       <div className="w-full max-w-md p-6 border border-border rounded-xl shadow-sm bg-background">
         <h1 className="text-xl font-semibold mb-2">{t('welcomeTitle')}</h1>
         <p className="text-foreground-muted mb-6 text-sm">{t('welcomeSubtitle')}</p>
@@ -147,7 +175,7 @@ export function Setup({ status }: { status: StatusResponse }) {
           </Button>
         </form>
       </div>
-    </div>
+    </SetupPage>
   )
 }
 

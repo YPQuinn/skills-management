@@ -9,7 +9,7 @@ import { useLocale } from './locale-context'
 import { useResource } from './use-resource'
 
 function loadTargetsIndex(signal: AbortSignal) {
-  return Promise.all([fetchTargetAdapters(signal).catch(() => []), fetchTargets(signal)]).then(
+  return Promise.all([fetchTargetAdapters().catch(() => []), fetchTargets(signal)]).then(
     ([adapters, targets]) => ({ adapters, targets }),
   )
 }
@@ -37,6 +37,7 @@ export function TargetsIndex() {
         >
           <RegisterTargetForm
             adapters={adapters}
+            existingIds={new Set((targets ?? []).map((target) => target.id))}
             onRegistered={() => {
               setCreateOpen(false)
               reload()

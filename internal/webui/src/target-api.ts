@@ -80,20 +80,29 @@ export interface CreateTargetInput {
   path?: string
 }
 
-export interface CreateAssignmentInput {
-  kind: 'skill' | 'group'
-  skill_id?: number
-  group_id?: number
-}
-
 export interface CreateAssignmentsInput {
   kind: 'skill' | 'group'
   skill_ids?: number[]
   group_ids?: number[]
 }
 
-export function fetchTargetAdapters(signal?: AbortSignal): Promise<TargetAdapter[]> {
-  return requestJSON<TargetAdapterListResponse>('/api/v1/targets/adapters', { signal }).then((data) => data.items || [])
+// Adapter detection changes only when an Agent is installed, so one
+// successful read serves every page for the session. The read is shared,
+// so it takes no caller signal; a failed read is retried next time.
+let adaptersRequest: Promise<TargetAdapter[]> | null = null
+
+export function fetchTargetAdapters(): Promise<TargetAdapter[]> {
+  adaptersRequest ??= requestJSON<TargetAdapterListResponse>('/api/v1/targets/adapters')
+    .then((data) => data.items || [])
+    .catch((err: unknown) => {
+      adaptersRequest = null
+      throw err
+    })
+  return adaptersRequest
+}
+
+export function forgetTargetAdapters(): void {
+  adaptersRequest = null
 }
 
 export function fetchTargets(signal?: AbortSignal): Promise<TargetSummary[]> {
@@ -109,27 +118,11 @@ export function fetchTarget(nameOrId: number | string, signal?: AbortSignal): Pr
   return requestJSON(`/api/v1/targets/${encodeURIComponent(String(nameOrId))}`, { signal }, 'errTargetNotFound')
 }
 
-export function createAssignment(targetId: number, input: CreateAssignmentInput, signal?: AbortSignal): Promise<Assignment> {
-  return requestJSON(
-    `/api/v1/targets/${targetId}/assignments`,
-    { method: 'POST', body: input, signal },
-    'errAddingAssignmentFailed',
-  )
-}
-
 export function createAssignments(targetId: number, input: CreateAssignmentsInput, signal?: AbortSignal): Promise<TargetView> {
   return requestJSON(
     `/api/v1/targets/${targetId}/assignments/batch`,
     { method: 'POST', body: input, signal },
     'errAddingAssignmentFailed',
-  )
-}
-
-export function deleteAssignment(targetId: number, assignmentId: number, signal?: AbortSignal): Promise<TargetView> {
-  return requestJSON(
-    `/api/v1/targets/${targetId}/assignments/${assignmentId}`,
-    { method: 'DELETE', signal },
-    'errDeletingAssignmentFailed',
   )
 }
 

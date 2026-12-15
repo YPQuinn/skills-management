@@ -16,7 +16,7 @@ function loadGroupPage(nameOrId: string, signal: AbortSignal) {
   return Promise.all([
     fetchGroup(nameOrId, signal),
     fetchSkills(signal).catch(() => []),
-    fetchTargetAdapters(signal).catch(() => []),
+    fetchTargetAdapters().catch(() => []),
   ]).then(([group, skills, adapters]) => ({ group, skills, adapters }))
 }
 

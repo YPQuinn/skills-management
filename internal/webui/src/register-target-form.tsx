@@ -11,16 +11,21 @@ import { AgentLogo } from './agent-logo'
 import { StatusLabel } from './status-label'
 import { registerTarget, type TargetAdapter, type CreateTargetInput } from './target-api'
 import { useLocale } from './locale-context'
+import { useNotifySuccess } from './notify-success'
 import { isAbortError } from './api'
 
 interface RegisterTargetFormProps {
   adapters: TargetAdapter[]
+  // Registering an already-registered location returns that Target, so the
+  // caller passes the known IDs to tell the two outcomes apart.
+  existingIds: ReadonlySet<number>
   onRegistered?: () => void
 }
 
-export function RegisterTargetForm({ adapters, onRegistered }: RegisterTargetFormProps) {
+export function RegisterTargetForm({ adapters, existingIds, onRegistered }: RegisterTargetFormProps) {
   const navigate = useNavigate()
   const { t, getErrorMessage } = useLocale()
+  const notify = useNotifySuccess()
 
   const [mode, setMode] = useState<'builtin' | 'custom'>('builtin')
   const [name, setName] = useState('')
@@ -77,6 +82,9 @@ export function RegisterTargetForm({ adapters, onRegistered }: RegisterTargetFor
       setName('')
       setProjectRoot('')
       setCustomPath('')
+      if (existingIds.has(created.id)) {
+        notify(t('toastTargetExists'), { description: t('toastTargetExistsDesc', { name: created.name }) })
+      }
 
       if (onRegistered) {
         onRegistered()
@@ -127,7 +135,6 @@ export function RegisterTargetForm({ adapters, onRegistered }: RegisterTargetFor
               setError(null)
             }}
             placeholder={t('phTargetName')}
-            required
           />
         </Field>
 

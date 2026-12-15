@@ -87,16 +87,16 @@ export function fetchSourceDeletion(id: number, signal?: AbortSignal): Promise<S
   return preview(`/api/v1/sources/${id}/deletion`, signal)
 }
 
-export function deleteSource(id: number, detachSkills: boolean): Promise<SourceDeleteResult> {
-  return mutate(`/api/v1/sources/${id}`, 'DELETE', { detach_skills: detachSkills })
+export function deleteSource(id: number, detachSkills: boolean, signal?: AbortSignal): Promise<SourceDeleteResult> {
+  return mutate(`/api/v1/sources/${id}`, 'DELETE', { detach_skills: detachSkills }, signal)
 }
 
 export function fetchSkillDeletion(id: number, signal?: AbortSignal): Promise<SkillDeletePreview> {
   return preview(`/api/v1/skills/${id}/deletion`, signal)
 }
 
-export function deleteSkill(id: number, cleanup: boolean): Promise<SkillDeleteResult> {
-  return mutate(`/api/v1/skills/${id}`, 'DELETE', { cleanup })
+export function deleteSkill(id: number, cleanup: boolean, signal?: AbortSignal): Promise<SkillDeleteResult> {
+  return mutate(`/api/v1/skills/${id}`, 'DELETE', { cleanup }, signal)
 }
 
 export function detachSkill(id: number): Promise<Skill> {
@@ -111,16 +111,16 @@ export function fetchTargetDeletion(id: number, signal?: AbortSignal): Promise<T
   return preview(`/api/v1/targets/${id}/deletion`, signal)
 }
 
-export function deleteTarget(id: number): Promise<TargetDeleteResult> {
-  return mutate(`/api/v1/targets/${id}`, 'DELETE', {})
+export function deleteTarget(id: number, signal?: AbortSignal): Promise<TargetDeleteResult> {
+  return mutate(`/api/v1/targets/${id}`, 'DELETE', {}, signal)
 }
 
 export function fetchGroupDeletion(id: number, signal?: AbortSignal): Promise<GroupDeletePreview> {
   return preview(`/api/v1/groups/${id}/deletion`, signal)
 }
 
-export function deleteGroup(id: number, unassign: boolean): Promise<GroupDeleteResult> {
-  return mutate(`/api/v1/groups/${id}`, 'DELETE', { unassign })
+export function deleteGroup(id: number, unassign: boolean, signal?: AbortSignal): Promise<GroupDeleteResult> {
+  return mutate(`/api/v1/groups/${id}`, 'DELETE', { unassign }, signal)
 }
 
 export function namesList(items: { name?: string; slug?: string }[]): string {

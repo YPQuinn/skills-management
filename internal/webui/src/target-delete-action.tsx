@@ -5,10 +5,13 @@ import { Trash } from '@appica/icons-react'
 import { deleteTarget, fetchTargetDeletion, namesList, type TargetDeletePreview } from './cleanup-api'
 import { ResourceDeleteDialog } from './resource-delete-dialog'
 import { useLocale } from './locale-context'
+import { isAbortError } from './api'
+import { useAbortSlot } from './use-abort-slot'
 
 export function TargetDeleteAction({ targetId, name }: { targetId: number; name: string }) {
   const { t } = useLocale()
   const navigate = useNavigate()
+  const request = useAbortSlot()
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<unknown | null>(null)
@@ -31,9 +34,9 @@ export function TargetDeleteAction({ targetId, name }: { targetId: number; name:
           setWarning('')
           setOpen(true)
           setLoading(true)
-          fetchTargetDeletion(targetId)
+          fetchTargetDeletion(targetId, request.start())
             .then(setPreview)
-            .catch(setError)
+            .catch((err: unknown) => !isAbortError(err) && setError(err))
             .finally(() => setLoading(false))
         }}
       >
@@ -56,6 +59,7 @@ export function TargetDeleteAction({ targetId, name }: { targetId: number; name:
         error={error}
         warning={warning}
         onClose={() => {
+          request.abort()
           setOpen(false)
           if (warning) navigate('/targets')
         }}
@@ -64,7 +68,7 @@ export function TargetDeleteAction({ targetId, name }: { targetId: number; name:
           setPending(true)
           setError(null)
           try {
-            const res = await deleteTarget(targetId)
+            const res = await deleteTarget(targetId, request.start())
             const lost = (res.links || []).filter((l) => l.result === 'ownership_lost')
             if (lost.length > 0) {
               setWarning(t('ownershipLostWarning', { names: lost.map((l) => l.slug).join(', ') }))
@@ -72,7 +76,7 @@ export function TargetDeleteAction({ targetId, name }: { targetId: number; name:
             }
             navigate('/targets')
           } catch (err: unknown) {
-            setError(err)
+            if (!isAbortError(err)) setError(err)
           } finally {
             setPending(false)
           }

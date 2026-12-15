@@ -4,13 +4,7 @@ import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Badge } from '@appica/ui-react/badge'
 import { Spinner } from '@appica/ui-react/spinner'
 import { ChevronLeft, Target } from '@appica/icons-react'
-import {
-  fetchTarget,
-  fetchTargetAdapters,
-  createAssignment,
-  deleteAssignment,
-  type TargetView,
-} from './target-api'
+import { fetchTarget, fetchTargetAdapters, createAssignments, deleteAssignments, type TargetView } from './target-api'
 import { adapterLabel, scopeLabel } from './target-labels'
 import { fetchSkills } from './skill-api'
 import { fetchGroups } from './group-api'
@@ -24,7 +18,7 @@ function loadTargetPage(nameOrId: string, signal: AbortSignal) {
     fetchTarget(nameOrId, signal),
     fetchSkills(signal).catch(() => []),
     fetchGroups(signal).catch(() => []),
-    fetchTargetAdapters(signal).catch(() => []),
+    fetchTargetAdapters().catch(() => []),
   ]).then(([target, skills, groups, adapters]) => ({ target, skills, groups, adapters }))
 }
 
@@ -33,49 +27,25 @@ export function TargetDetailPage() {
   const { t, formatTime, getErrorMessage } = useLocale()
   const loadPage = useCallback((signal: AbortSignal) => loadTargetPage(rawName, signal), [rawName])
   const { data, setData, error, loading } = useResource(loadPage)
-  const [actionError, setActionError] = useState<unknown | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const target = data?.target ?? null
-  const setTarget = (next: TargetView) => setData((page) => page && { ...page, target: next })
 
-  const handleAddAssignment = async (kind: 'skill' | 'group', subjectIds: number[]) => {
-    if (!target || subjectIds.length === 0) return []
+  // Both handlers rethrow so the Skills section reports the failure in place.
+  const mutate = async (op: (targetId: number) => Promise<TargetView>) => {
+    if (!target) return []
     setSubmitting(true)
-    setActionError(null)
     try {
-      for (const subjectId of subjectIds) {
-        if (kind === 'skill') {
-          await createAssignment(target.id, { kind: 'skill', skill_id: subjectId })
-        } else {
-          await createAssignment(target.id, { kind: 'group', group_id: subjectId })
-        }
-      }
-      const updated = await fetchTarget(target.id)
-      setTarget(updated)
-      return updated.desired_skills || []
-    } catch (err: unknown) {
-      setActionError(err)
-      return target.desired_skills || []
+      const next = await op(target.id)
+      setData((page) => page && { ...page, target: next })
+      return next.desired_skills || []
     } finally {
       setSubmitting(false)
     }
   }
-
+  const handleAddAssignment = (kind: 'skill' | 'group', ids: number[]) =>
+    mutate((id) => createAssignments(id, kind === 'skill' ? { kind, skill_ids: ids } : { kind, group_ids: ids }))
   const handleRemoveAssignments = async (assignmentIds: number[]) => {
-    if (!target || assignmentIds.length === 0) return
-    setSubmitting(true)
-    setActionError(null)
-    try {
-      let updated = null
-      for (const id of assignmentIds) {
-        updated = await deleteAssignment(target.id, id)
-      }
-      if (updated) setTarget(updated)
-    } catch (err: unknown) {
-      setActionError(err)
-    } finally {
-      setSubmitting(false)
-    }
+    await mutate((id) => deleteAssignments(id, assignmentIds))
   }
 
   if (loading && target === null) {
@@ -139,21 +109,21 @@ export function TargetDetailPage() {
           {target.project_root && (
             <span>{t('labelProjectRootFact')}: <strong className="text-foreground font-mono">{target.project_root}</strong></span>
           )}
+          {target.compatible_adapters?.length ? (
+            <span>
+              {t('labelCompatibleAdapters')}:{' '}
+              <strong className="text-foreground">{target.compatible_adapters.map((key) => adapterLabel(key, data.adapters, t)).join(', ')}</strong>
+            </span>
+          ) : null}
           <span>{t('labelCreated')}: {formatTime(target.created_at)}</span>
         </div>
       </div>
-
-      {actionError !== null && (
-        <Alert variant="error">
-          <AlertTitle>{t('alertCouldNotLoadTarget')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(actionError, 'unknownError')}</AlertDescription>
-        </Alert>
-      )}
 
       <TargetSkillsSection
         key={target.id}
         targetId={target.id}
         desiredSkills={desiredSkills}
+        groupAssignments={groupAssignments}
         availableSkills={availableSkills}
         availableGroups={availableGroups}
         initialStatus={target.distribution ?? null}

@@ -1,13 +1,14 @@
 // The Skill Overview tab: the Skill's own SKILL.md. Frontmatter fields
-// render in document order, then the Markdown body. The detail page keys
-// this tab by Store digest, so a Synchronization action refetches it.
-import { lazy, Suspense, useCallback, useState } from 'react'
+// render in document order, then the Markdown body. A Store digest change
+// made elsewhere (a Synchronization action) refetches the content; the
+// digest change this tab causes itself does not.
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Spinner } from '@appica/ui-react/spinner'
 import { Switch } from '@appica/ui-react/switch'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@appica/ui-react/tooltip'
 import { InfoCircle } from '@appica/icons-react'
-import { fetchSkillContent, setSkillModelInvocationDisabled } from './skill-api'
+import { fetchSkill, fetchSkillContent, setSkillModelInvocationDisabled } from './skill-api'
 import type { Skill } from './skill-api'
 import { useLocale } from './locale-context'
 import { useResource } from './use-resource'
@@ -21,12 +22,19 @@ const SkillMarkdown = lazy(() => import('./skill-markdown'))
 // Attributes list and rendered as its own control.
 const DISABLE_MODEL_INVOCATION = 'disable-model-invocation'
 
-export function SkillContentTab({ skill }: { skill: Skill }) {
+export function SkillContentTab({ skill, onSkillUpdated }: { skill: Skill; onSkillUpdated: (skill: Skill) => void }) {
   const { t, getErrorMessage } = useLocale()
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<unknown | null>(null)
   const loadContent = useCallback((signal: AbortSignal) => fetchSkillContent(skill.id, signal), [skill.id])
-  const { data: content, setData: setContent, error } = useResource(loadContent)
+  const { data: content, setData: setContent, error, reload } = useResource(loadContent)
+  const shownDigest = useRef(skill.store_digest)
+
+  useEffect(() => {
+    if (skill.store_digest === shownDigest.current) return
+    shownDigest.current = skill.store_digest
+    reload()
+  }, [skill.store_digest, reload])
 
   if (error && !content) {
     return (
@@ -49,7 +57,14 @@ export function SkillContentTab({ skill }: { skill: Skill }) {
     setSaving(true)
     setSaveError(null)
     setSkillModelInvocationDisabled(skill.id, checked)
-      .then((data) => setContent(data))
+      .then(async (data) => {
+        setContent(data)
+        // The edit changes the Store digest and Sync Status; the content shown
+        // is already current, so record the new digest before reporting it.
+        const next = await fetchSkill(skill.id)
+        shownDigest.current = next.store_digest
+        onSkillUpdated(next)
+      })
       .catch((err: unknown) => setSaveError(err))
       .finally(() => setSaving(false))
   }
