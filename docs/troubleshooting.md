@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Successful human output is written to stdout. Diagnostics and human error messages go to stderr. `--json` failures print exactly one JSON error value on stdout. Exit `1` is a blocked or failed use case; exit `2` is argument or configuration validation.
+Successful human output is written to stdout. Diagnostics and human error messages go to stderr. The root persistent `--json` flag applies to data and status commands (`skillctl ui` is an interactive server entry point, not a JSON command). On `--json` failure, Skill Manager prints exactly one JSON error object on stdout and also writes the human-readable diagnostic to stderr; commands that already emitted a complete JSON result for a partial or blocked outcome exit `1` without printing a second JSON value. Exit `1` is a blocked or failed use case; exit `2` is argument or configuration validation.
 
 ## Credentials
 
@@ -64,10 +64,12 @@ Restore Store content (re-import, `accept-source`, or `rollback` when a snapshot
 
 Concurrent writers fail immediately instead of waiting:
 
-| Message | Meaning |
+| Message | Lock path & meaning |
 | --- | --- |
-| `another skillctl process is already modifying the installation` | `init` or `--recover-store` lost `~/.skillctl/skillctl.lock` |
-| `another skillctl process is writing the Skill Store` | a Store mutation holds `~/.skillctl/locks/store.lock` |
+| `another skillctl process is already modifying the installation` | `~/.skillctl/skillctl.lock` (exclusive): `init` or `--recover-store` is already running |
+| `another skillctl process is writing the Skill Store` | `~/.skillctl/locks/store.lock` (exclusive / shared): exclusive during Skill Store writes and pending-journal recovery; shared during Store-dependent operations such as `InspectTarget`, Distribution, `target link`/`unlink`, `target adopt`, `target delete`, and direct Skill `AssignTarget` |
+| `another skillctl process is already checking Source <id>` / `another skillctl process is already checking this Source` | `~/.skillctl/locks/source-<id>.lock` (exclusive) or `~/.skillctl/git-cache/<key>.lock` (exclusive): another process is observing the same Source or refreshing its Git cache |
+| `another skillctl process is reconciling this Target` | `~/.skillctl/locks/targets/<id>.lock` (exclusive): another process is inspecting, distributing, linking/unlinking, adopting, or cleaning Managed Links on that Target |
 
 JSON code is `locked`. Retry after the other `skillctl` or WebUI command finishes. Stale lock files from a crashed process are released when that process exits; do not delete lock files while a command is running.
 
@@ -101,6 +103,8 @@ For a persistent staging error, stop all Skill Manager processes and preserve a 
 ## Browser opening
 
 `skillctl ui` always prints `UI available at http://127.0.0.1:<port>` after it binds loopback.
+
+The HTTP server enforces strict loopback `Host` and `Origin` validation against the exact bound `127.0.0.1:<port>` address. Visiting `http://localhost:<port>` returns `403 Forbidden` (`only loopback access at http://127.0.0.1:<port> is allowed`); always use the printed `http://127.0.0.1:<port>` URL.
 
 If the browser does not open:
 
