@@ -47,3 +47,8 @@ export async function requestJSON<T>(
 export function isAbortError(err: unknown): boolean {
   return typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError'
 }
+
+// A missing resource, as opposed to a request that failed for another reason.
+export function isNotFound(err: unknown): boolean {
+  return err instanceof ApiError && (err.code === 'not_found' || err.params?.status === 404)
+}

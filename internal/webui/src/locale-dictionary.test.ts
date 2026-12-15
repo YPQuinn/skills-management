@@ -65,8 +65,8 @@ describe('Terminology (docs/CONTEXT.md)', () => {
 
   it('labels detected Agents and stale observations consistently', () => {
     expect([en.statusDetected, zh.statusDetected]).toEqual(['Detected', '已检测'])
-    expect([en.statusStale, en.statusSyncStale, en.distributionStale]).toEqual(['Stale', 'Stale', 'Stale'])
-    expect([zh.statusStale, zh.statusSyncStale, zh.distributionStale]).toEqual(['已过期', '已过期', '已过期'])
+    expect([en.statusSyncStale, en.distributionStale]).toEqual(['Stale', 'Stale'])
+    expect([zh.statusSyncStale, zh.distributionStale]).toEqual(['已过期', '已过期'])
   })
 
   it('contains no term the glossary rejects', () => {

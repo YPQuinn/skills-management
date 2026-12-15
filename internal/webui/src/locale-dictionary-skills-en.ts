@@ -1,14 +1,12 @@
 export const translationsSkillsEn = {
   // Skills Index & List
   skillsTitle: 'Skills',
-  skillsSubtitle: 'Authoritative local collection of managed Agent Skills.',
   alertCouldNotLoadSkills: 'Could not load Skills',
   ariaLoadingSkills: 'Loading skills',
   emptySkillsIndexTitle: 'No Skills in local Store yet.',
-  emptySkillsIndexSubtitle: 'Register a Source and import Skills to get started.',
   linkGoToSources: 'Go to Sources',
-  phSearchSkills: 'Search Skills by name…',
-  ariaSearchSkills: 'Search Skills by name',
+  phSearchSkills: 'Search name, slug, description, or Source…',
+  ariaSearchSkills: 'Search Skills',
   emptySkillsSearch: 'No Skills match your search.',
   captionSkillStore: 'Skill Store',
   colName: 'Name',
@@ -18,8 +16,8 @@ export const translationsSkillsEn = {
   badgeUnbound: 'unbound',
   badgeBound: 'Bound',
   ariaSkillList: 'Skill list',
-  emptySkillsListPane: 'No Skills in local Store.',
-  linkImportFromSource: 'Import from a Source',
+  phFilterSkillList: 'Filter by name or slug…',
+  ariaFilterSkillList: 'Filter Skills',
 
   // Skill Detail Page
   linkAllSkills: 'All Skills',

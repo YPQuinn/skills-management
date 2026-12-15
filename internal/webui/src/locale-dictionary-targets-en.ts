@@ -1,7 +1,6 @@
 export const translationsTargetsEn = {
   // Targets Index & Explorer & Detail
   targetsTitle: 'Targets',
-  targetsSubtitle: 'Agent locations that receive Skills from the Skill Store.',
   alertCouldNotLoadTargets: 'Could not load Targets',
   ariaLoadingTargets: 'Loading targets',
   captionTargetsIndex: 'Registered Targets',
@@ -9,6 +8,9 @@ export const translationsTargetsEn = {
   colScope: 'Scope',
   colPath: 'Path',
   emptyTargetsIndex: 'No Targets registered yet.',
+  phSearchTargets: 'Search name, Agent, or path…',
+  ariaSearchTargets: 'Search Targets',
+  emptyTargetsSearch: 'No Targets match your search.',
 
   // Register Target Form
   registerTargetTitle: 'Add a Target',

@@ -14,7 +14,8 @@ import { SourceIssuesList } from './source-issues-list'
 import { SourceDetailHeader } from './source-detail-header'
 import { diffInventory, inventoryUnchanged } from './source-inventory-diff'
 import { useSourceImport } from './use-source-import'
-import { ListPageSkeleton } from './list-page-skeleton'
+import { BackLink } from './back-link'
+import { DetailLoadError, PageSkeleton } from './page-parts'
 import { useLocale } from './locale-context'
 import { useNotifySuccess } from './notify-success'
 import { isAbortError } from './api'
@@ -85,14 +86,16 @@ export function SourceDetailPage() {
 
   if (error && !source) {
     return (
-      <Alert variant="error">
-        <AlertTitle>{t('alertCouldNotLoadSource')}</AlertTitle>
-        <AlertDescription>{getErrorMessage(error, 'errSourceNotFound')}</AlertDescription>
-      </Alert>
+      <DetailLoadError
+        error={error}
+        back={<BackLink to="/sources" label={t('linkAllSources')} />}
+        notFoundKey="errSourceNotFound"
+        failedKey="alertCouldNotLoadSource"
+      />
     )
   }
   if (!source) {
-    return <ListPageSkeleton label={t('ariaLoadingSource')} />
+    return <PageSkeleton label={t('ariaLoadingSource')} />
   }
 
   const boundSkills = (skills ?? []).filter((sk) => sk.binding?.source_id === source.id)

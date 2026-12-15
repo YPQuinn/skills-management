@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@appica/ui-react/button'
-import { Alert, AlertIcon, AlertTitle, AlertDescription, AlertAction } from '@appica/ui-react/alert'
+import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Input } from '@appica/ui-react/input'
 import { Field, FieldLabel } from '@appica/ui-react/field'
 import { Spinner } from '@appica/ui-react/spinner'
-import { DatabaseImport, CircleXFilled } from '@appica/icons-react'
+import { Thumbnail } from '@appica/ui-react/thumbnail'
+import { CircleX, Database, DatabaseImport } from '@appica/icons-react'
 import { useLocale } from './locale-context'
 import { ApiError } from './locale-dictionary'
 import { requestJSON } from './api'
@@ -32,6 +33,38 @@ function SetupPage({ children }: { children: ReactNode }) {
       </div>
       {children}
     </div>
+  )
+}
+
+// One card per Setup state: what the state is, what it means, what to do.
+function SetupCard({
+  icon,
+  variant,
+  title,
+  description,
+  children,
+}: {
+  icon: ReactNode
+  variant: 'icon-primary' | 'icon-warning' | 'icon-error'
+  title: string
+  description: string
+  children: ReactNode
+}) {
+  return (
+    <SetupPage>
+      <div className="w-full max-w-md space-y-4 rounded-xl border border-border bg-background p-6 shadow-sm">
+        <div className="flex items-start gap-3">
+          <Thumbnail variant={variant} size="md" shape="rounded" aria-hidden>
+            {icon}
+          </Thumbnail>
+          <div className="min-w-0 space-y-1">
+            <h1 className="text-xl font-semibold">{title}</h1>
+            <p className="text-sm text-foreground-muted">{description}</p>
+          </div>
+        </div>
+        {children}
+      </div>
+    </SetupPage>
   )
 }
 
@@ -73,57 +106,28 @@ export function Setup({ status, onReady }: { status: StatusResponse; onReady: ()
 
   if (status.state === 'invalid') {
     return (
-      <SetupPage>
-        <div className="w-full max-w-md p-6 border border-border rounded-xl shadow-sm bg-background">
-          <Alert variant="error" className="mb-4">
-            <AlertIcon>
-              <CircleXFilled />
-            </AlertIcon>
-            <AlertTitle>{t('alertStateError', { state: status.state })}</AlertTitle>
-            <AlertDescription>{status.message || t('defaultStateErrorMsg')}</AlertDescription>
-          </Alert>
-          <p className="text-sm text-foreground-muted">{t('stateErrorHelpText')}</p>
-        </div>
-      </SetupPage>
+      <SetupCard icon={<CircleX />} variant="icon-error" title={t('stateInvalidTitle')} description={status.message || t('defaultStateErrorMsg')}>
+        <p className="text-sm text-foreground-muted">{t('stateErrorHelpText')}</p>
+      </SetupCard>
     )
   }
 
   if (status.state === 'state_missing') {
     return (
-      <SetupPage>
-        <div className="w-full max-w-md p-6 border border-border rounded-xl shadow-sm bg-background space-y-4">
-          <Alert variant="warning">
-            <AlertIcon>
-              <DatabaseImport />
-            </AlertIcon>
-            <AlertTitle>{t('alertStateError', { state: status.state })}</AlertTitle>
-            <AlertDescription>{status.message || t('defaultStateErrorMsg')}</AlertDescription>
+      <SetupCard icon={<DatabaseImport />} variant="icon-warning" title={t('stateMissingTitle')} description={t('recoverStoreHelp')}>
+        {status.message && <p className="font-mono text-xs text-foreground-muted break-all">{status.message}</p>}
+        <p className="text-sm text-foreground-muted">{t('recoverStoreUnrecoverable')}</p>
+        {error !== null && (
+          <Alert variant="error">
+            <AlertTitle>{t('alertSetupError')}</AlertTitle>
+            <AlertDescription>{getErrorMessage(error, 'errRecoverFailed')}</AlertDescription>
           </Alert>
-          <p className="text-sm text-foreground-muted">{t('recoverStoreHelp')}</p>
-          <p className="text-sm text-foreground-muted">{t('recoverStoreUnrecoverable')}</p>
-          {error !== null && (
-            <Alert variant="error">
-              <AlertTitle>{t('alertSetupError')}</AlertTitle>
-              <AlertDescription>{getErrorMessage(error, 'errRecoverFailed')}</AlertDescription>
-            </Alert>
-          )}
-          <Alert variant="warning">
-            <AlertTitle>{t('recoverStoreTitle')}</AlertTitle>
-            <AlertDescription>{t('recoverStoreActionHelp')}</AlertDescription>
-            <AlertAction>
-              <Button
-                type="button"
-                disabled={loading}
-                focusableWhenDisabled
-                onClick={() => void handleRecover()}
-              >
-                {loading && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
-                {loading ? t('btnRecoveringStore') : t('btnRecoverStore')}
-              </Button>
-            </AlertAction>
-          </Alert>
-        </div>
-      </SetupPage>
+        )}
+        <Button className="w-full" disabled={loading} focusableWhenDisabled onClick={() => void handleRecover()}>
+          {loading && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
+          {loading ? t('btnRecoveringStore') : t('btnRecoverStore')}
+        </Button>
+      </SetupCard>
     )
   }
 
@@ -147,35 +151,31 @@ export function Setup({ status, onReady }: { status: StatusResponse; onReady: ()
   }
 
   return (
-    <SetupPage>
-      <div className="w-full max-w-md p-6 border border-border rounded-xl shadow-sm bg-background">
-        <h1 className="text-xl font-semibold mb-2">{t('welcomeTitle')}</h1>
-        <p className="text-foreground-muted mb-6 text-sm">{t('welcomeSubtitle')}</p>
-        {error !== null && (
-          <Alert variant="error" className="mb-6">
-            <AlertTitle>{t('alertSetupError')}</AlertTitle>
-            <AlertDescription>{getErrorMessage(error, 'errSetupFailed')}</AlertDescription>
-          </Alert>
-        )}
-        <form onSubmit={handleSetup} className="space-y-4">
-          <Field name="storePath">
-            <FieldLabel>{t('storePathLabel')}</FieldLabel>
-            <Input
-              value={storePath}
-              onChange={(e) => {
-                setStorePath(e.target.value)
-                setError(null)
-              }}
-              placeholder={t('storePathPlaceholder')}
-            />
-          </Field>
-          <Button type="submit" disabled={loading} focusableWhenDisabled className="w-full">
-            {loading && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
-            {loading ? t('btnInitializing') : t('btnInitialize')}
-          </Button>
-        </form>
-      </div>
-    </SetupPage>
+    <SetupCard icon={<Database />} variant="icon-primary" title={t('welcomeTitle')} description={t('welcomeSubtitle')}>
+      {error !== null && (
+        <Alert variant="error">
+          <AlertTitle>{t('alertSetupError')}</AlertTitle>
+          <AlertDescription>{getErrorMessage(error, 'errSetupFailed')}</AlertDescription>
+        </Alert>
+      )}
+      <form onSubmit={handleSetup} className="space-y-4">
+        <Field name="storePath">
+          <FieldLabel>{t('storePathLabel')}</FieldLabel>
+          <Input
+            value={storePath}
+            onChange={(e) => {
+              setStorePath(e.target.value)
+              setError(null)
+            }}
+            placeholder={t('storePathPlaceholder')}
+          />
+        </Field>
+        <Button type="submit" disabled={loading} focusableWhenDisabled className="w-full">
+          {loading && <Spinner data-icon="start" currentColor className="text-[1.2em]" />}
+          {loading ? t('btnInitializing') : t('btnInitialize')}
+        </Button>
+      </form>
+    </SetupCard>
   )
 }
 

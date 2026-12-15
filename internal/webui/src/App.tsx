@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Routes, Route, Link, Outlet, useNavigate, useLocation } from 'react-router-dom'
+import { Routes, Route, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { Alert, AlertTitle, AlertDescription, AlertAction } from '@appica/ui-react/alert'
 import { Button } from '@appica/ui-react/button'
 import { Spinner } from '@appica/ui-react/spinner'
-import { ArrowLeft } from '@appica/icons-react'
 import { Layout } from './layout'
+import { BackLink } from './back-link'
 import { useLocale } from './locale-context'
 import { LocaleProvider } from './locale-provider'
 import type { DictionaryKey } from './locale-dictionary'
@@ -47,14 +47,8 @@ function NotFound() {
   const { t } = useLocale()
   return (
     <div className="space-y-3">
+      <BackLink to="/skills" label={t('linkAllSkills')} />
       <h1 className="text-2xl font-bold">{t('notFound')}</h1>
-      <Link
-        to="/skills"
-        className="inline-flex items-center gap-1 text-sm text-foreground-muted underline decoration-border underline-offset-2 hover:decoration-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        {t('linkAllSkills')}
-      </Link>
     </div>
   )
 }

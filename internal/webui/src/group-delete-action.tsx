@@ -34,7 +34,7 @@ export function GroupDeleteAction({ groupId, name }: { groupId: number; name: st
             .finally(() => setLoading(false))
         }}
       >
-        <Trash className="size-4" />
+        <Trash data-icon="start" />
         {t('btnDelete')}
       </Button>
       <ResourceDeleteDialog

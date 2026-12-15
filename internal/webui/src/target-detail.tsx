@@ -1,9 +1,7 @@
 import { useCallback, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
+import { useParams } from 'react-router-dom'
 import { Badge } from '@appica/ui-react/badge'
-import { Spinner } from '@appica/ui-react/spinner'
-import { ChevronLeft, Target } from '@appica/icons-react'
+import { Target } from '@appica/icons-react'
 import { fetchTarget, fetchTargetAdapters, createAssignments, deleteAssignments, type TargetView } from './target-api'
 import { adapterLabel, scopeLabel } from './target-labels'
 import { fetchSkills } from './skill-api'
@@ -12,6 +10,8 @@ import { TargetSkillsSection } from './target-skills-section'
 import { TargetDeleteAction } from './target-delete-action'
 import { useLocale } from './locale-context'
 import { useResource } from './use-resource'
+import { BackLink } from './back-link'
+import { DetailLoadError, PageSkeleton } from './page-parts'
 
 function loadTargetPage(nameOrId: string, signal: AbortSignal) {
   return Promise.all([
@@ -24,9 +24,9 @@ function loadTargetPage(nameOrId: string, signal: AbortSignal) {
 
 export function TargetDetailPage() {
   const { name: rawName = '' } = useParams()
-  const { t, formatTime, getErrorMessage } = useLocale()
+  const { t, formatTime } = useLocale()
   const loadPage = useCallback((signal: AbortSignal) => loadTargetPage(rawName, signal), [rawName])
-  const { data, setData, error, loading } = useResource(loadPage)
+  const { data, setData, error } = useResource(loadPage)
   const [submitting, setSubmitting] = useState(false)
   const target = data?.target ?? null
 
@@ -48,31 +48,13 @@ export function TargetDetailPage() {
     await mutate((id) => deleteAssignments(id, assignmentIds))
   }
 
-  if (loading && target === null) {
-    return (
-      <div className="flex justify-center py-12">
-        <Spinner className="text-3xl text-foreground-muted" aria-label={t('ariaLoadingTarget')} />
-      </div>
-    )
-  }
+  const back = <BackLink to="/targets" label={t('linkAllTargets')} />
 
-  if (error !== null || data === null || target === null) {
-    return (
-      <div className="space-y-4">
-        <Link
-          to="/targets"
-          className="inline-flex items-center gap-1 text-sm font-medium text-foreground-muted hover:text-foreground"
-        >
-          <ChevronLeft className="size-4" />
-          {t('linkAllTargets')}
-        </Link>
-        <h1 className="text-2xl font-bold">{t('targetsTitle')}</h1>
-        <Alert variant="error">
-          <AlertTitle>{t('alertCouldNotLoadTarget')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(error, 'errTargetNotFound')}</AlertDescription>
-        </Alert>
-      </div>
-    )
+  if (error !== null && data === null) {
+    return <DetailLoadError error={error} back={back} notFoundKey="errTargetNotFound" failedKey="alertCouldNotLoadTarget" />
+  }
+  if (data === null || target === null) {
+    return <PageSkeleton label={t('ariaLoadingTarget')} />
   }
 
   const directSkills = target.direct_skills || []
@@ -88,17 +70,11 @@ export function TargetDetailPage() {
   return (
     <div className="space-y-6">
       <div>
-        <Link
-          to="/targets"
-          className="inline-flex items-center gap-1 text-sm font-medium text-foreground-muted hover:text-foreground mb-2"
-        >
-          <ChevronLeft className="size-4" />
-          {t('linkAllTargets')}
-        </Link>
-        <div className="flex items-start justify-between gap-4">
+        {back}
+        <div className="mt-2 flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <Target className="size-7 text-foreground-muted" />
-            <h1 className="text-2xl font-bold">{target.name || t('targetsTitle')}</h1>
+            <h1 className="text-2xl font-bold">{target.name}</h1>
             <Badge variant="soft">{adapterLabel(target.adapter, data.adapters, t)}</Badge>
           </div>
           <TargetDeleteAction targetId={target.id} name={target.name} />

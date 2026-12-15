@@ -1,16 +1,18 @@
 import { useCallback, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Spinner } from '@appica/ui-react/spinner'
-import { ChevronLeft, Folder } from '@appica/icons-react'
+import { Folder } from '@appica/icons-react'
 import { fetchGroup, addGroupMembers, removeGroupMember, type GroupView } from './group-api'
 import { fetchSkills } from './skill-api'
 import { fetchTargetAdapters } from './target-api'
+import type { DictionaryKey } from './locale-dictionary'
 import { GroupMembersSection } from './group-members-section'
 import { GroupAssignedTargetsSection } from './group-assigned-targets-section'
 import { GroupDeleteAction } from './group-delete-action'
 import { useLocale } from './locale-context'
 import { useResource } from './use-resource'
+import { BackLink } from './back-link'
+import { DetailLoadError, PageSkeleton } from './page-parts'
 
 function loadGroupPage(nameOrId: string, signal: AbortSignal) {
   return Promise.all([
@@ -20,85 +22,53 @@ function loadGroupPage(nameOrId: string, signal: AbortSignal) {
   ]).then(([group, skills, adapters]) => ({ group, skills, adapters }))
 }
 
+// A failed member change names the change that failed; the page itself is
+// still loaded, so it must not read as a load failure.
+interface ActionError {
+  error: unknown
+  title: DictionaryKey
+}
+
 export function GroupDetailPage() {
   const { name: rawName = '' } = useParams()
   const { t, formatTime, getErrorMessage } = useLocale()
   const loadPage = useCallback((signal: AbortSignal) => loadGroupPage(rawName, signal), [rawName])
-  const { data, setData, error, loading } = useResource(loadPage)
-  const [actionError, setActionError] = useState<unknown | null>(null)
+  const { data, setData, error } = useResource(loadPage)
+  const [actionError, setActionError] = useState<ActionError | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const group = data?.group ?? null
-  const setGroup = (next: GroupView) => setData((page) => page && { ...page, group: next })
 
-  const handleAddMember = async (skillIds: number[]) => {
-    if (!group || skillIds.length === 0) return
-    setSubmitting(true)
-    setActionError(null)
-    try {
-      const updated = await addGroupMembers(group.id, skillIds)
-      setGroup(updated)
-    } catch (err: unknown) {
-      setActionError(err)
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  const handleRemoveMember = async (skillId: number) => {
+  const mutate = async (title: DictionaryKey, op: (groupId: number) => Promise<GroupView>) => {
     if (!group) return
     setSubmitting(true)
     setActionError(null)
     try {
-      const updated = await removeGroupMember(group.id, skillId)
-      setGroup(updated)
+      const next = await op(group.id)
+      setData((page) => page && { ...page, group: next })
     } catch (err: unknown) {
-      setActionError(err)
+      setActionError({ error: err, title })
     } finally {
       setSubmitting(false)
     }
   }
 
-  if (loading && group === null) {
-    return (
-      <div className="flex justify-center py-12">
-        <Spinner className="text-3xl text-foreground-muted" aria-label={t('ariaLoadingGroup')} />
-      </div>
-    )
-  }
+  const back = <BackLink to="/groups" label={t('linkAllGroups')} />
 
-  if (error !== null || data === null || group === null) {
-    return (
-      <div className="space-y-4">
-        <Link
-          to="/groups"
-          className="inline-flex items-center gap-1 text-sm font-medium text-foreground-muted hover:text-foreground"
-        >
-          <ChevronLeft className="size-4" />
-          {t('linkAllGroups')}
-        </Link>
-        <h1 className="text-2xl font-bold">{t('groupsTitle')}</h1>
-        <Alert variant="error">
-          <AlertTitle>{t('alertCouldNotLoadGroup')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(error, 'errGroupNotFound')}</AlertDescription>
-        </Alert>
-      </div>
-    )
+  if (error !== null && data === null) {
+    return <DetailLoadError error={error} back={back} notFoundKey="errGroupNotFound" failedKey="alertCouldNotLoadGroup" />
+  }
+  if (data === null || group === null) {
+    return <PageSkeleton label={t('ariaLoadingGroup')} />
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <Link
-          to="/groups"
-          className="inline-flex items-center gap-1 text-sm font-medium text-foreground-muted hover:text-foreground mb-2"
-        >
-          <ChevronLeft className="size-4" />
-          {t('linkAllGroups')}
-        </Link>
-        <div className="flex items-start justify-between gap-4">
+        {back}
+        <div className="mt-2 flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <Folder className="size-7 text-foreground-muted" />
-            <h1 className="text-2xl font-bold">{group.name || t('groupsTitle')}</h1>
+            <h1 className="text-2xl font-bold">{group.name}</h1>
           </div>
           <GroupDeleteAction groupId={group.id} name={group.name} />
         </div>
@@ -110,8 +80,8 @@ export function GroupDetailPage() {
 
       {actionError !== null && (
         <Alert variant="error">
-          <AlertTitle>{t('alertCouldNotLoadGroup')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(actionError, 'unknownError')}</AlertDescription>
+          <AlertTitle>{t(actionError.title)}</AlertTitle>
+          <AlertDescription>{getErrorMessage(actionError.error, actionError.title)}</AlertDescription>
         </Alert>
       )}
 
@@ -119,8 +89,8 @@ export function GroupDetailPage() {
         members={group.members}
         skills={data.skills}
         submitting={submitting}
-        onAddMember={handleAddMember}
-        onRemoveMember={handleRemoveMember}
+        onAddMember={(skillIds) => void mutate('errAddingMemberFailed', (id) => addGroupMembers(id, skillIds))}
+        onRemoveMember={(skillId) => void mutate('errRemovingMemberFailed', (id) => removeGroupMember(id, skillId))}
       />
 
       <GroupAssignedTargetsSection targets={group.targets} adapters={data.adapters} />

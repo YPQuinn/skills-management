@@ -94,11 +94,22 @@ describe('SourceInventory pagination and search', () => {
       ...makeEntries(1, () => 'Testing Patterns'),
     ])
 
-    fireEvent.change(screen.getByLabelText('Search inventory skills by name'), { target: { value: '  ReAcT  ' } })
+    fireEvent.change(screen.getByLabelText('Search available Skills'), { target: { value: '  ReAcT  ' } })
 
     expect(screen.getByText('React Hooks Guide')).toBeTruthy()
     expect(screen.getByText('react router basics')).toBeTruthy()
     expect(screen.queryByText('Testing Patterns')).toBeNull()
+  })
+
+  it('matches directory and description as well as name', () => {
+    const [plain, byDir, byDescription] = makeEntries(3)
+    renderInventory([plain, { ...byDir, relative_dir: 'tools/needle' }, { ...byDescription, description: 'Has a Needle inside' }])
+
+    fireEvent.change(screen.getByLabelText('Search available Skills'), { target: { value: 'needle' } })
+
+    expect(screen.queryByText(plain.name)).toBeNull()
+    expect(screen.getByText(byDir.name)).toBeTruthy()
+    expect(screen.getByText(byDescription.name)).toBeTruthy()
   })
 
   it('returns to page 1 when searching from a later page and when clearing', () => {
@@ -107,7 +118,7 @@ describe('SourceInventory pagination and search', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Go to page 2' }))
     expect(currentPageNumber()).toBe('2')
 
-    fireEvent.change(screen.getByLabelText('Search inventory skills by name'), { target: { value: 'guide' } })
+    fireEvent.change(screen.getByLabelText('Search available Skills'), { target: { value: 'guide' } })
     expect(currentPageNumber()).toBe('1')
     expect(screen.getByText('Guide Skill 1')).toBeTruthy()
     expect(screen.queryByText('Guide Skill 12')).toBeNull()
@@ -123,10 +134,10 @@ describe('SourceInventory pagination and search', () => {
   it('shows a localized no-results state and keeps the search box visible', () => {
     renderInventory(makeEntries(12))
 
-    fireEvent.change(screen.getByLabelText('Search inventory skills by name'), { target: { value: 'zzz-no-match' } })
+    fireEvent.change(screen.getByLabelText('Search available Skills'), { target: { value: 'zzz-no-match' } })
 
     expect(screen.getByText('No skills match your search.')).toBeTruthy()
-    expect(screen.getByLabelText('Search inventory skills by name')).toBeTruthy()
+    expect(screen.getByLabelText('Search available Skills')).toBeTruthy()
     expect(screen.queryByRole('table', { name: 'Source inventory' })).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Pagination' })).toBeNull()
   })
@@ -135,7 +146,7 @@ describe('SourceInventory pagination and search', () => {
     renderInventory([])
 
     expect(screen.getByText('No valid Skills discovered.')).toBeTruthy()
-    expect(screen.queryByLabelText('Search inventory skills by name')).toBeNull()
+    expect(screen.queryByLabelText('Search available Skills')).toBeNull()
     expect(screen.queryByText('No skills match your search.')).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Pagination' })).toBeNull()
   })
@@ -205,7 +216,7 @@ describe('SourceInventory pagination and search', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select Skill 1' }))
     expect(screen.getByRole('button', { name: 'Import selected (1)' })).toBeTruthy()
 
-    fireEvent.change(screen.getByLabelText('Search inventory skills by name'), { target: { value: 'Skill 2' } })
+    fireEvent.change(screen.getByLabelText('Search available Skills'), { target: { value: 'Skill 2' } })
     expect(screen.getByText('Skill 2')).toBeTruthy()
     expect(screen.queryByText('Skill 1')).toBeNull()
 

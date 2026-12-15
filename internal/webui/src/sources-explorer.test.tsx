@@ -72,5 +72,7 @@ describe('SourceExplorer', () => {
     renderExplorer('/sources/local-one')
 
     expect(await screen.findByText('Source not found')).toBeTruthy()
+    expect(screen.queryByText('Could not load Source')).toBeNull()
+    expect(screen.getByRole('link', { name: 'All Sources' })).toBeTruthy()
   })
 })

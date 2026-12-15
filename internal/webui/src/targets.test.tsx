@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { TargetsIndex, TargetExplorer } from './targets'
 import { LocaleProvider } from './locale-provider'
 import { forgetTargetAdapters } from './target-api'
+import { NotifySuccessContext } from './notify-success'
 
 import { setupMatchMedia } from './source-fixtures'
 
@@ -102,15 +103,17 @@ function statusItem(item: { skill_id: number; slug: string; observed: string; de
   return { desired: 'present', managed: false, adoptable: false, stale: false, ...item }
 }
 
-function renderTargets(initialEntry = '/targets') {
+function renderTargets(initialEntry = '/targets', notify = vi.fn()) {
   return render(
     <LocaleProvider>
-      <MemoryRouter initialEntries={[initialEntry]}>
-        <Routes>
-          <Route path="/targets" element={<TargetsIndex />} />
-          <Route path="/targets/:name" element={<TargetExplorer />} />
-        </Routes>
-      </MemoryRouter>
+      <NotifySuccessContext.Provider value={notify}>
+        <MemoryRouter initialEntries={[initialEntry]}>
+          <Routes>
+            <Route path="/targets" element={<TargetsIndex />} />
+            <Route path="/targets/:name" element={<TargetExplorer />} />
+          </Routes>
+        </MemoryRouter>
+      </NotifySuccessContext.Provider>
     </LocaleProvider>,
   )
 }
@@ -280,6 +283,9 @@ describe('Targets UI', () => {
       }
       if (String(url) === '/api/v1/targets/adapters') return mockResponse({ items: mockAdapters, total: 1 })
       if (String(url) === '/api/v1/targets') return mockResponse({ items: [mockTargetSummary], total: 1 })
+      if (String(url) === '/api/v1/targets/Custom%20Agent%20Skills') {
+        return mockResponse({ ...mockTargetView, id: 2, name: 'Custom Agent Skills', adapter: 'custom' })
+      }
       return mockResponse({ error: { message: 'not found' } }, false, 404)
     })
 
@@ -302,6 +308,29 @@ describe('Targets UI', () => {
     expect(JSON.parse(init.body)).toEqual({
       name: 'Custom Agent Skills',
       path: '/tmp/agent-skills',
+    })
+    // A new Target opens its own page, like a new Source or Group.
+    expect(await screen.findByRole('heading', { name: 'Custom Agent Skills' })).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('says so and opens the existing Target when its location is already registered', async () => {
+    const user = userEvent.setup()
+    const notify = vi.fn()
+    renderTargets('/targets', notify)
+    await screen.findByRole('link', { name: 'Claude User Config' })
+    await user.click(screen.getByRole('button', { name: 'Add Target' }))
+    vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'POST') return mockResponse(mockTargetView)
+      if (String(url) === '/api/v1/targets/Claude%20User%20Config') return mockResponse(mockTargetView)
+      return mockResponse({ items: [], total: 0 })
+    })
+
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' }))
+
+    expect(await screen.findByRole('heading', { name: 'Claude User Config' })).toBeTruthy()
+    expect(notify).toHaveBeenCalledWith('Target already registered', {
+      description: 'This location is already registered as Claude User Config.',
     })
   })
 
@@ -500,9 +529,19 @@ describe('Targets UI', () => {
     expect(deletedIds(1)).toEqual({ assignment_ids: [102] })
   })
 
-  it('shows error state for non-existent target name', async () => {
+  it('shows error state for a Target that fails to load', async () => {
     renderTargets('/targets/nonexistent')
     expect(await screen.findByText('Could not load Target')).toBeTruthy()
+  })
+
+  it('says Target not found for a 404, not a load failure', async () => {
+    vi.mocked(window.fetch).mockImplementation(async () =>
+      new Response(JSON.stringify({ error: { code: 'not_found', message: 'target "ghost" not found' } }), { status: 404 }),
+    )
+    renderTargets('/targets/ghost')
+    expect(await screen.findByText('Target not found')).toBeTruthy()
+    expect(screen.queryByText('Could not load Target')).toBeNull()
+    expect(screen.getByRole('link', { name: 'All Targets' }).getAttribute('href')).toBe('/targets')
   })
 
   it('marks only detected adapters as Detected in the adapter picker', async () => {
@@ -693,7 +732,8 @@ describe('Targets UI', () => {
       return mockResponse({ error: { message: 'not found' } }, false, 404)
     })
 
-    renderTargets('/targets/Claude%20User%20Config')
+    const notify = vi.fn()
+    renderTargets('/targets/Claude%20User%20Config', notify)
     await screen.findByRole('heading', { name: 'Claude User Config' })
     await user.click(screen.getByRole('button', { name: 'Distribute' }))
 
@@ -712,5 +752,11 @@ describe('Targets UI', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     // The stored status is re-read with a GET, not a new inspection.
     await waitFor(() => expect(targetReads).toHaveBeenCalledTimes(2))
+    // A blocked run is reported as a warning that stays until dismissed.
+    expect(notify).toHaveBeenCalledWith('Distribution finished', {
+      description: 'Blocked · 1 created · 1 removed · 1 blocked',
+      tone: 'warning',
+      timeout: 0,
+    })
   })
 })

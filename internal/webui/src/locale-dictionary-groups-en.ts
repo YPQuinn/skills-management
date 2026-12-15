@@ -1,7 +1,6 @@
 export const translationsGroupsEn = {
   // Groups Index & Detail
   groupsTitle: 'Groups',
-  groupsSubtitle: 'Manage Skill collections to assign to Targets.',
   createGroupTitle: 'Create a Group',
   createGroupSubtitle: 'Group skills together to assign them as a unit to Targets.',
   labelGroupName: 'Group Name',
@@ -12,6 +11,9 @@ export const translationsGroupsEn = {
   alertCreateGroupFailed: 'Could not create Group',
   ariaLoadingGroups: 'Loading groups',
   emptyGroupsIndex: 'No Groups created yet.',
+  phSearchGroups: 'Search Groups by name…',
+  ariaSearchGroups: 'Search Groups',
+  emptyGroupsSearch: 'No Groups match your search.',
   captionGroupsIndex: 'Managed Groups',
   colSkillCount: 'Skills',
   linkAllGroups: 'All Groups',
@@ -26,8 +28,7 @@ export const translationsGroupsEn = {
   selectedCount: '{count} selected',
   ariaRemoveMemberFor: 'Remove {name} from group',
   groupAssignedTargetsHeading: 'Assigned Targets ({count})',
-  groupAssignedTargetsSubtitle: 'This Group is assigned to these Targets. Member Skills are linked there on the next Distribution.',
-  emptyGroupAssignedTargets: 'This Group is not assigned to any Targets yet. Assign it from a Target on the Targets page.',
+  emptyGroupAssignedTargets: 'Not assigned to any Target yet.',
   linkGoToTargets: 'Go to Targets',
 
   // Fallback errors

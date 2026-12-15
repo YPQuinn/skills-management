@@ -53,6 +53,34 @@ describe('SourcesIndex', () => {
     expect(nameCell?.querySelector('svg[data-source-provider="local"]')).toBeTruthy()
   })
 
+  it('shows Last checked as a relative time with the full time on hover', async () => {
+    renderIndex()
+    await screen.findByRole('link', { name: 'local-one' })
+    const time = document.querySelector('time[datetime="2026-08-10T12:00:00Z"]')
+    expect(time).toBeTruthy()
+    expect(time?.getAttribute('title')).toBeTruthy()
+  })
+
+  it('searches Sources by name or location and pages only when needed', async () => {
+    const user = userEvent.setup()
+    vi.mocked(window.fetch).mockImplementation(async () =>
+      mockResponse({
+        items: [summary, { ...summary, id: 2, name: 'remote-two', location: 'https://example.com/needle.git' }],
+        total: 2,
+      }),
+    )
+    renderIndex()
+    await screen.findByRole('link', { name: 'local-one' })
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).toBeNull()
+
+    await user.type(screen.getByLabelText('Search Sources'), 'needle')
+    expect(screen.queryByRole('link', { name: 'local-one' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'remote-two' })).toBeTruthy()
+
+    await user.type(screen.getByLabelText('Search Sources'), '-missing')
+    expect(screen.getByText('No Sources match your search.')).toBeTruthy()
+  })
+
   it('submits the add form and opens the created Source detail', async () => {
     const user = userEvent.setup()
     renderIndex()

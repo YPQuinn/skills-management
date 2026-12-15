@@ -111,8 +111,9 @@ describe('SourceDetailPage', () => {
   it('renders the unavailable state with the retained Inventory', async () => {
     mockDetailResponse(unavailableDetail)
     renderDetail()
+    // An unavailable Source is always stale, so one label carries both.
     expect(await screen.findByText('Unavailable')).toBeTruthy()
-    expect(screen.getByText('Stale')).toBeTruthy()
+    expect(screen.queryByText('Stale')).toBeNull()
     expect(screen.getByText(/no such directory/)).toBeTruthy()
     // the retained Inventory is still listed
     expect(screen.getByText('Alpha')).toBeTruthy()

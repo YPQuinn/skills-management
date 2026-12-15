@@ -99,12 +99,12 @@ export function deleteSkill(id: number, cleanup: boolean, signal?: AbortSignal):
   return mutate(`/api/v1/skills/${id}`, 'DELETE', { cleanup }, signal)
 }
 
-export function detachSkill(id: number): Promise<Skill> {
-  return mutate(`/api/v1/skills/${id}/detach`, 'POST', {})
+export function detachSkill(id: number, signal?: AbortSignal): Promise<Skill> {
+  return mutate(`/api/v1/skills/${id}/detach`, 'POST', {}, signal)
 }
 
-export function rebindSkill(id: number, sourceId: number, relativeDir: string): Promise<RebindResult> {
-  return mutate(`/api/v1/skills/${id}/rebind`, 'POST', { source_id: sourceId, relative_dir: relativeDir })
+export function rebindSkill(id: number, sourceId: number, relativeDir: string, signal?: AbortSignal): Promise<RebindResult> {
+  return mutate(`/api/v1/skills/${id}/rebind`, 'POST', { source_id: sourceId, relative_dir: relativeDir }, signal)
 }
 
 export function fetchTargetDeletion(id: number, signal?: AbortSignal): Promise<TargetDeletePreview> {

@@ -70,7 +70,7 @@ describe('App routing and state', () => {
 
     renderApp()
 
-    expect(await screen.findByText('Error: state_missing')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'State database is missing' })).toBeTruthy()
     expect(screen.getByText('Missing state file')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Initialize' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Recover Store' })).toBeTruthy()
@@ -81,7 +81,8 @@ describe('App routing and state', () => {
     
     renderApp()
     
-    expect(await screen.findByText('Error: invalid')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'State database is invalid' })).toBeTruthy()
+    expect(screen.queryByText('Error: invalid')).toBeNull()
     expect(screen.getByText('Invalid DB schema')).toBeTruthy()
   })
 
@@ -123,7 +124,7 @@ describe('Deep links', () => {
   it('renders targets shell for nested target routes', async () => {
     window.history.pushState({}, '', '/targets/pi-user')
     renderApp()
-    expect(await screen.findByRole('heading', { name: 'Targets' })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'All Targets' })).toBeTruthy()
   })
 
   it('renders unknown routes inside the shell with a way back to Skills', async () => {

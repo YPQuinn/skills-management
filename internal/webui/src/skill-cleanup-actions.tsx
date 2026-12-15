@@ -36,7 +36,9 @@ export function SkillCleanupActions({
 }) {
   const { t, getErrorMessage } = useLocale()
   const navigate = useNavigate()
+  // One slot per dialog: closing a dialog or leaving the page cancels its request.
   const deletion = useAbortSlot()
+  const binding = useAbortSlot()
   const [detachOpen, setDetachOpen] = useState(false)
   const [rebindOpen, setRebindOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -58,11 +60,16 @@ export function SkillCleanupActions({
     }
   }
 
+  const closeDetach = () => {
+    binding.abort()
+    setDetachOpen(false)
+  }
+
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {skill.binding && (
         <Button variant="outline" onClick={() => { setError(null); setDetachOpen(true) }}>
-          <LinkOff className="size-4" />
+          <LinkOff data-icon="start" />
           {t('btnDetach')}
         </Button>
       )}
@@ -84,11 +91,11 @@ export function SkillCleanupActions({
             .finally(() => setLoading(false))
         }}
       >
-        <Trash className="size-4" />
+        <Trash data-icon="start" />
         {t('btnDelete')}
       </Button>
 
-      <AlertDialog open={detachOpen} onOpenChange={(next) => !next && !pending && setDetachOpen(false)}>
+      <AlertDialog open={detachOpen} onOpenChange={(next) => !next && !pending && closeDetach()}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('detachSkillTitle', { name: skill.name })}</AlertDialogTitle>
@@ -101,7 +108,7 @@ export function SkillCleanupActions({
             </Alert>
           )}
           <AlertDialogFooter>
-            <Button variant="soft" disabled={pending} onClick={() => setDetachOpen(false)}>
+            <Button variant="soft" disabled={pending} onClick={closeDetach}>
               {t('btnCancel')}
             </Button>
             <Button
@@ -110,7 +117,7 @@ export function SkillCleanupActions({
               focusableWhenDisabled
               onClick={() =>
                 run(async () => {
-                  const next = await detachSkill(skill.id)
+                  const next = await detachSkill(skill.id, binding.start())
                   onSkillUpdated(next)
                   setDetachOpen(false)
                 })
@@ -128,10 +135,13 @@ export function SkillCleanupActions({
         open={rebindOpen}
         pending={pending}
         error={error}
-        onClose={() => setRebindOpen(false)}
+        onClose={() => {
+          binding.abort()
+          setRebindOpen(false)
+        }}
         onConfirm={(sourceId, dir) =>
           run(async () => {
-            const res = await rebindSkill(skill.id, sourceId, dir)
+            const res = await rebindSkill(skill.id, sourceId, dir, binding.start())
             onSkillUpdated(res.skill)
             setRebindOpen(false)
           })

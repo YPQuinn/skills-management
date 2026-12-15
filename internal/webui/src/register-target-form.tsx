@@ -82,15 +82,13 @@ export function RegisterTargetForm({ adapters, existingIds, onRegistered }: Regi
       setName('')
       setProjectRoot('')
       setCustomPath('')
+      // An already-registered location returns that Target: say so, then
+      // open it like a new one.
       if (existingIds.has(created.id)) {
         notify(t('toastTargetExists'), { description: t('toastTargetExistsDesc', { name: created.name }) })
       }
-
-      if (onRegistered) {
-        onRegistered()
-      } else {
-        navigate(`/targets/${encodeURIComponent(created.name)}`)
-      }
+      onRegistered?.()
+      navigate(`/targets/${encodeURIComponent(created.name)}`)
     } catch (err: unknown) {
       if (isAbortError(err)) return
       if (inflight.current === controller) setError(err)

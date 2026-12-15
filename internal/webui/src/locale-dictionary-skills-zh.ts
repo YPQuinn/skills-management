@@ -3,14 +3,12 @@ import type { translationsSkillsEn } from './locale-dictionary-skills-en'
 export const translationsSkillsZhCN: Record<keyof typeof translationsSkillsEn, string> = {
   // Skills Index & List
   skillsTitle: '技能',
-  skillsSubtitle: '受控 Agent 技能的本地权威集合。',
   alertCouldNotLoadSkills: '无法加载技能',
   ariaLoadingSkills: '正在加载技能',
   emptySkillsIndexTitle: '本地技能库中尚无技能。',
-  emptySkillsIndexSubtitle: '注册来源并导入技能以开始使用。',
   linkGoToSources: '前往来源',
-  phSearchSkills: '按名称搜索技能…',
-  ariaSearchSkills: '按名称搜索技能',
+  phSearchSkills: '搜索名称、标识、描述或来源…',
+  ariaSearchSkills: '搜索技能',
   emptySkillsSearch: '没有与搜索条件匹配的技能。',
   captionSkillStore: '技能库',
   colName: '名称',
@@ -20,8 +18,8 @@ export const translationsSkillsZhCN: Record<keyof typeof translationsSkillsEn, s
   badgeUnbound: '未绑定',
   badgeBound: '已绑定',
   ariaSkillList: '技能列表',
-  emptySkillsListPane: '本地技能库中没有技能。',
-  linkImportFromSource: '从来源导入',
+  phFilterSkillList: '按名称或标识筛选…',
+  ariaFilterSkillList: '筛选技能',
 
   // Skill Detail Page
   linkAllSkills: '所有技能',

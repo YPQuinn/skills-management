@@ -2,11 +2,9 @@
 // The active tab lives in the ?tab= query parameter so views are
 // deep-linkable and follow browser back/forward.
 import { useCallback } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Spinner } from '@appica/ui-react/spinner'
+import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@appica/ui-react/tabs'
-import { ArrowLeft, Link as LinkIcon, Unlink } from '@appica/icons-react'
+import { Link as LinkIcon, Unlink } from '@appica/icons-react'
 import { StatusLabel } from './status-label'
 import { fetchSkill } from './skill-api'
 import type { Skill } from './skill-api'
@@ -15,11 +13,14 @@ import { SkillSyncTab } from './skill-sync-tab'
 import { SkillCleanupActions } from './skill-cleanup-actions'
 import { useLocale } from './locale-context'
 import { useResource } from './use-resource'
+import { BackLink } from './back-link'
+import { DetailLoadError, PageSkeleton } from './page-parts'
 
 export function SkillDetailPage({ onSkillChange }: { onSkillChange?: (skill: Skill) => void }) {
   const { slug = '' } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { t, getErrorMessage } = useLocale()
+  const { state } = useLocation()
+  const { t } = useLocale()
   const loadSkill = useCallback((signal: AbortSignal) => fetchSkill(slug, signal), [slug])
   const { data: skill, setData, error } = useResource(loadSkill)
 
@@ -31,32 +32,23 @@ export function SkillDetailPage({ onSkillChange }: { onSkillChange?: (skill: Ski
   }
 
   const handleTabChange = (value: string) => {
-    setSearchParams(value === 'overview' ? {} : { tab: value }, { replace: false })
+    setSearchParams(value === 'overview' ? {} : { tab: value }, { replace: false, state })
   }
 
+  const back = <BackLink to="/skills" label={t('linkAllSkills')} />
+
   if (error && !skill) {
-    return (
-      <Alert variant="error">
-        <AlertTitle>{t('alertCouldNotLoadSkill')}</AlertTitle>
-        <AlertDescription>{getErrorMessage(error, 'errSkillNotFound')}</AlertDescription>
-      </Alert>
-    )
+    return <DetailLoadError error={error} back={back} notFoundKey="errSkillNotFound" failedKey="alertCouldNotLoadSkill" />
   }
 
   if (!skill) {
-    return <Spinner className="text-3xl text-foreground-muted" aria-label={t('ariaLoadingSkill')} />
+    return <PageSkeleton label={t('ariaLoadingSkill')} />
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <Link
-          to="/skills"
-          className="inline-flex items-center gap-1 text-sm text-foreground-muted underline decoration-border underline-offset-2 hover:decoration-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          {t('linkAllSkills')}
-        </Link>
+        {back}
         <div className="flex items-start justify-between gap-4 mt-2">
           <div>
             <h1 className="text-2xl font-bold">{skill.name}</h1>

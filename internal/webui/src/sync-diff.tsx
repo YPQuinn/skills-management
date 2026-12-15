@@ -6,7 +6,7 @@ import { CopyButton } from '@appica/ui-react/copy-button'
 import { Input } from '@appica/ui-react/input'
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@appica/ui-react/accordion'
 import { AlertCircle, AlertTriangle, Circle, CircleX, File, GitCompare, Plus, Refresh, Search } from '@appica/icons-react'
-import { ListPageSkeleton } from './list-page-skeleton'
+import { PageSkeleton } from './page-parts'
 import { StatusLabel, type StatusIcon, type StatusTone } from './status-label'
 import { useLocale } from './locale-context'
 import type { DictionaryKey } from './locale-dictionary'
@@ -207,7 +207,7 @@ export function SyncDiff({ diff, loading, error, onLoad }: SyncDiffProps) {
 
       {diff === null ? (
         loading ? (
-          <ListPageSkeleton label={t('ariaLoadingDiff')} />
+          <PageSkeleton label={t('ariaLoadingDiff')} />
         ) : null
       ) : empty ? (
         <p className="text-sm text-foreground-muted">{t('diffEmptyAll')}</p>

@@ -29,7 +29,7 @@ export function SourceSyncButton({
     <Tooltip>
       <TooltipTrigger
         render={
-          <Button size="sm" onClick={onRun} disabled={syncing} focusableWhenDisabled>
+          <Button variant="outline" size="sm" onClick={onRun} disabled={syncing} focusableWhenDisabled>
             {syncing ? (
               <Spinner data-icon="start" currentColor className="text-[1.2em]" />
             ) : (

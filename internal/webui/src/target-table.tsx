@@ -3,7 +3,7 @@ import { Badge } from '@appica/ui-react/badge'
 import { Table, TableCaption, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@appica/ui-react/table'
 import { ScrollArea } from '@appica/ui-react/scroll-area'
 import { Thumbnail } from '@appica/ui-react/thumbnail'
-import { Clock, Send } from '@appica/icons-react'
+import { Clock, Target } from '@appica/icons-react'
 import type { TargetAdapter, TargetSummary } from './target-api'
 import { adapterLabel, scopeLabel } from './target-labels'
 import { outcomeKey, outcomeMark } from './target-distribution-labels'
@@ -11,6 +11,7 @@ import { AgentLogo } from './agent-logo'
 import { CopyablePath } from './copyable-path'
 import { StatusLabel } from './status-label'
 import { useLocale } from './locale-context'
+import { useListLinkState } from './use-list-params'
 
 type TargetRowData = Pick<
   TargetSummary,
@@ -27,6 +28,7 @@ export function TargetTable({
   label: string
 }) {
   const { t } = useLocale()
+  const linkState = useListLinkState()
   return (
     <ScrollArea className="w-full" orientation="horizontal">
       <div className="min-w-[700px]">
@@ -47,10 +49,11 @@ export function TargetTable({
                 <TableCell className="font-medium text-foreground-strong">
                   <span className="flex items-center gap-2.5">
                     <Thumbnail variant="icon-soft" size="sm" shape="rounded" aria-hidden>
-                      <Send />
+                      <Target />
                     </Thumbnail>
                     <Link
                       to={`/targets/${encodeURIComponent(target.name)}`}
+                      state={linkState}
                       className="underline decoration-border underline-offset-2 hover:decoration-foreground"
                     >
                       {target.name}

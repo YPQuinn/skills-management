@@ -18,7 +18,7 @@ import { distributeTarget, type DistributionItemResult, type DistributionResult 
 import type { DictionaryKey } from './locale-dictionary'
 import { outcomeKey } from './target-distribution-labels'
 import { useLocale, type LocaleContextType } from './locale-context'
-import { useNotifySuccess } from './notify-success'
+import { useNotifySuccess, type NotifyOptions } from './notify-success'
 import { isAbortError } from './api'
 import { useAbortSlot } from './use-abort-slot'
 
@@ -75,6 +75,13 @@ function summaryText(result: DistributionResult, t: LocaleContextType['t']): str
   return parts.filter(Boolean).join(' · ')
 }
 
+// Anything short of a full success stays up until dismissed, in the tone of
+// its worst outcome, so a blocked or failed run is never read as done.
+function outcomeTone(outcome: DistributionResult['outcome']): NotifyOptions {
+  if (outcome === 'succeeded') return {}
+  return { tone: outcome === 'failed' ? 'error' : 'warning', timeout: 0 }
+}
+
 export function TargetDistributeAction({
   targetId,
   disabled,
@@ -113,7 +120,7 @@ export function TargetDistributeAction({
     try {
       const result = await distributeTarget(targetId, false, request.start())
       setOpen(false)
-      notify(t('toastDistributed'), { description: summaryText(result, t) })
+      notify(t('toastDistributed'), { description: summaryText(result, t), ...outcomeTone(result.outcome) })
       onDistributed()
     } catch (err: unknown) {
       if (!isAbortError(err)) setError(err)

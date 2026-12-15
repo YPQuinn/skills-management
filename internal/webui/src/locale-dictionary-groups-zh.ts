@@ -3,7 +3,6 @@ import type { translationsGroupsEn } from './locale-dictionary-groups-en'
 export const translationsGroupsZhCN: Record<keyof typeof translationsGroupsEn, string> = {
   // Groups Index & Detail
   groupsTitle: '分组',
-  groupsSubtitle: '管理技能集合并批量分配给目标。',
   createGroupTitle: '创建分组',
   createGroupSubtitle: '将技能归类分组，以便整体分配给目标。',
   labelGroupName: '分组名称',
@@ -14,6 +13,9 @@ export const translationsGroupsZhCN: Record<keyof typeof translationsGroupsEn, s
   alertCreateGroupFailed: '无法创建分组',
   ariaLoadingGroups: '正在加载分组',
   emptyGroupsIndex: '尚未创建任何分组。',
+  phSearchGroups: '按名称搜索分组…',
+  ariaSearchGroups: '搜索分组',
+  emptyGroupsSearch: '没有与搜索条件匹配的分组。',
   captionGroupsIndex: '已管理的分组',
   colSkillCount: '技能数',
   linkAllGroups: '所有分组',
@@ -28,8 +30,7 @@ export const translationsGroupsZhCN: Record<keyof typeof translationsGroupsEn, s
   selectedCount: '已选 {count} 项',
   ariaRemoveMemberFor: '从分组中移除 {name}',
   groupAssignedTargetsHeading: '已分配的目标 ({count})',
-  groupAssignedTargetsSubtitle: '该分组已分配到这些目标。成员技能会在下次分发时链接到这些目标。',
-  emptyGroupAssignedTargets: '该分组尚未分配到任何目标。请在「目标」页把此分组分配给目标。',
+  emptyGroupAssignedTargets: '尚未分配到任何目标。',
   linkGoToTargets: '前往目标',
 
   // Fallback errors

@@ -2,12 +2,13 @@ import { useMemo, useState } from 'react'
 import { Button } from '@appica/ui-react/button'
 import { Spinner } from '@appica/ui-react/spinner'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@appica/ui-react/select'
-import { Trash, UserPlus } from '@appica/icons-react'
+import { Trash, Wand } from '@appica/icons-react'
 import type { SkillRef } from './group-api'
 import type { Skill } from './skill-api'
 import { SkillCardIdentity } from './skill-identity'
 import { skillLabel } from './skill-label'
 import { useLocale } from './locale-context'
+import { EmptyState } from './page-parts'
 
 interface GroupMembersSectionProps {
   members: SkillRef[]
@@ -56,7 +57,7 @@ export function GroupMembersSection({
     <div className="space-y-4 border border-border rounded-xl p-6 bg-background shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <h2 className="text-lg font-semibold flex items-center gap-2">
-          <UserPlus className="size-5 text-foreground-muted" />
+          <Wand className="size-5 text-foreground-muted" />
           {t('groupMembersHeading', { count: members.length })}
         </h2>
 
@@ -97,7 +98,7 @@ export function GroupMembersSection({
       </div>
 
       {members.length === 0 ? (
-        <p className="text-foreground-muted text-sm py-4">{t('emptyGroupMembers')}</p>
+        <EmptyState title={t('emptyGroupMembers')} />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {members.map((member) => {

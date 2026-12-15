@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import { SkillsIndex, SkillDetailPage, SkillExplorer } from './skills'
+import { SkillsIndex, SkillDetailPage, SkillExplorer, SkillListPane } from './skills'
+import { BackLink } from './back-link'
 import { setupMatchMedia, mockResponse } from './source-fixtures'
 import { skillAlpha, skillAlphaContent, skillBeta, skillBetaContent } from './skill-fixtures'
 import { conflictSkill } from './skill-sync-fixtures'
@@ -215,7 +216,7 @@ function makeSkills(count: number, nameFor?: (index: number) => string): Skill[]
   }))
 }
 
-function renderSkillsIndex(skills: Skill[]) {
+function renderSkillsIndex(skills: Skill[], entry = '/skills') {
   window.fetch = vi.fn().mockImplementation(async (url: RequestInfo | URL) => {
     if (String(url) === '/api/v1/skills') {
       return mockResponse({ items: skills, total: skills.length })
@@ -223,9 +224,10 @@ function renderSkillsIndex(skills: Skill[]) {
     return mockResponse({ error: { message: 'Not found' } }, false, 404)
   })
   render(
-    <MemoryRouter initialEntries={['/skills']}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/skills" element={<SkillsIndex />} />
+        <Route path="/skills/:slug" element={<BackLink to="/skills" label="All Skills" />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -278,7 +280,7 @@ describe('SkillsIndex pagination and search', () => {
     ])
     await screen.findByText('React Hooks Guide')
 
-    fireEvent.change(screen.getByLabelText('Search Skills by name'), { target: { value: '  ReAcT  ' } })
+    fireEvent.change(screen.getByLabelText('Search Skills'), { target: { value: '  ReAcT  ' } })
 
     expect(screen.getByText('React Hooks Guide')).toBeTruthy()
     expect(screen.getByText('react router basics')).toBeTruthy()
@@ -292,7 +294,7 @@ describe('SkillsIndex pagination and search', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Go to page 2' }))
     expect(currentPageNumber()).toBe('2')
 
-    fireEvent.change(screen.getByLabelText('Search Skills by name'), { target: { value: 'guide' } })
+    fireEvent.change(screen.getByLabelText('Search Skills'), { target: { value: 'guide' } })
     expect(currentPageNumber()).toBe('1')
     expect(screen.getByText('Guide Skill 1')).toBeTruthy()
     expect(screen.queryByText('Guide Skill 12')).toBeNull()
@@ -310,10 +312,10 @@ describe('SkillsIndex pagination and search', () => {
     renderSkillsIndex(makeSkills(12))
     await screen.findByText('Generated Skill 1')
 
-    fireEvent.change(screen.getByLabelText('Search Skills by name'), { target: { value: 'zzz-no-match' } })
+    fireEvent.change(screen.getByLabelText('Search Skills'), { target: { value: 'zzz-no-match' } })
 
     expect(screen.getByText('No Skills match your search.')).toBeTruthy()
-    expect(screen.getByLabelText('Search Skills by name')).toBeTruthy()
+    expect(screen.getByLabelText('Search Skills')).toBeTruthy()
     expect(screen.queryByRole('table', { name: 'Skill Store' })).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Pagination' })).toBeNull()
   })
@@ -373,10 +375,77 @@ describe('SkillsIndex pagination and search', () => {
     renderSkillsIndex([])
 
     expect(await screen.findByText('No Skills in local Store yet.')).toBeTruthy()
-    expect(screen.getByText('Register a Source and import Skills to get started.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Go to Sources' })).toBeTruthy()
-    expect(screen.queryByLabelText('Search Skills by name')).toBeNull()
+    expect(screen.queryByLabelText('Search Skills')).toBeNull()
     expect(screen.queryByText('No Skills match your search.')).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Pagination' })).toBeNull()
   })
+
+describe('SkillsIndex search fields and URL state', () => {
+  afterEach(() => cleanup())
+
+  it('matches slug, description, and bound Source name as well as name', async () => {
+    const [plain, bySlug, byDescription, bySource] = makeSkills(4)
+    renderSkillsIndex([
+      plain,
+      { ...bySlug, slug: 'needle-slug' },
+      { ...byDescription, description: 'Finds the NEEDLE in a haystack' },
+      { ...bySource, binding: { ...skillAlpha.binding!, source_name: 'needle-source' } },
+    ])
+    await screen.findByText('Generated Skill 1')
+
+    fireEvent.change(screen.getByLabelText('Search Skills'), { target: { value: 'needle' } })
+
+    expect(screen.queryByText('Generated Skill 1')).toBeNull()
+    expect(screen.getByText('Generated Skill 2')).toBeTruthy()
+    expect(screen.getByText('Generated Skill 3')).toBeTruthy()
+    expect(screen.getByText('Generated Skill 4')).toBeTruthy()
+  })
+
+  it('restores search, Sync Status filter, and page from the URL', async () => {
+    renderSkillsIndex(makeSkills(25, (index) => `Guide Skill ${index + 1}`), '/skills?q=guide&sync=in_sync&page=2')
+    expect(await screen.findByText('Guide Skill 11')).toBeTruthy()
+    expect((screen.getByLabelText('Search Skills') as HTMLInputElement).value).toBe('guide')
+    expect(currentPageNumber()).toBe('2')
+    expect(screen.getByRole('button', { name: '25 in sync' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('keeps search and page when going to a Skill and back', async () => {
+    renderSkillsIndex(makeSkills(25, (index) => `Guide Skill ${index + 1}`))
+    await screen.findByText('Guide Skill 1')
+
+    fireEvent.change(screen.getByLabelText('Search Skills'), { target: { value: 'guide' } })
+    fireEvent.click(screen.getByRole('link', { name: 'Go to page 2' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Guide Skill 12' }))
+
+    const back = await screen.findByRole('link', { name: 'All Skills' })
+    expect(back.getAttribute('href')).toBe('/skills?q=guide&page=2')
+    fireEvent.click(back)
+
+    expect(await screen.findByText('Guide Skill 12')).toBeTruthy()
+    expect(currentPageNumber()).toBe('2')
+    expect((screen.getByLabelText('Search Skills') as HTMLInputElement).value).toBe('guide')
+  })
+})
+
+describe('SkillListPane', () => {
+  afterEach(() => cleanup())
+
+  it('filters the side list by name or slug', () => {
+    render(
+      <MemoryRouter initialEntries={['/skills/slug-200']}>
+        <Routes>
+          <Route path="/skills/:slug" element={<SkillListPane skills={[...makeSkills(2), { ...makeSkills(3)[2], slug: 'special-slug' }]} error={null} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const pane = screen.getByRole('navigation', { name: 'Skill list' })
+    fireEvent.change(within(pane).getByLabelText('Filter Skills'), { target: { value: 'SPECIAL' } })
+    expect(within(pane).getByRole('link', { name: /Generated Skill 3/ })).toBeTruthy()
+    expect(within(pane).queryByRole('link', { name: /Generated Skill 1/ })).toBeNull()
+
+    fireEvent.change(within(pane).getByLabelText('Filter Skills'), { target: { value: 'zzz' } })
+    expect(within(pane).getByText('No Skills match your search.')).toBeTruthy()
+  })
+})
 })

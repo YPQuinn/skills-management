@@ -3,7 +3,6 @@ import type { translationsTargetsEn } from './locale-dictionary-targets-en'
 export const translationsTargetsZhCN: Record<keyof typeof translationsTargetsEn, string> = {
   // Targets Index & Explorer & Detail
   targetsTitle: '目标',
-  targetsSubtitle: '从技能库接收技能的 Agent 位置。',
   alertCouldNotLoadTargets: '无法加载目标',
   ariaLoadingTargets: '正在加载目标',
   captionTargetsIndex: '已注册的目标',
@@ -11,6 +10,9 @@ export const translationsTargetsZhCN: Record<keyof typeof translationsTargetsEn,
   colScope: '作用域',
   colPath: '路径',
   emptyTargetsIndex: '尚未注册任何目标。',
+  phSearchTargets: '搜索名称、Agent 或路径…',
+  ariaSearchTargets: '搜索目标',
+  emptyTargetsSearch: '没有与搜索条件匹配的目标。',
 
   // Register Target Form
   registerTargetTitle: '添加目标',

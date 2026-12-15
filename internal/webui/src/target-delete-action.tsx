@@ -40,7 +40,7 @@ export function TargetDeleteAction({ targetId, name }: { targetId: number; name:
             .finally(() => setLoading(false))
         }}
       >
-        <Trash className="size-4" />
+        <Trash data-icon="start" />
         {t('btnDelete')}
       </Button>
       <ResourceDeleteDialog

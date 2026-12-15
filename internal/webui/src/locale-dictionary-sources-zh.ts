@@ -3,10 +3,12 @@ import type { translationsSourcesEn } from './locale-dictionary-sources-en'
 export const translationsSourcesZhCN: Record<keyof typeof translationsSourcesEn, string> = {
   // Sources Index & Explorer & List
   sourcesTitle: '来源',
-  sourcesSubtitle: '导入技能并检查变更的上游位置。',
   alertCouldNotLoadSources: '无法加载来源',
   ariaLoadingSources: '正在加载来源',
   emptySourcesIndex: '尚未注册任何来源。',
+  phSearchSources: '搜索名称或位置…',
+  ariaSearchSources: '搜索来源',
+  emptySourcesSearch: '没有与搜索条件匹配的来源。',
   captionSourcesIndex: '已注册来源',
   colKind: '类型',
   colLocation: '位置',
@@ -67,7 +69,7 @@ export const translationsSourcesZhCN: Record<keyof typeof translationsSourcesEn,
   // Source Status Badges
   statusAvailable: '可用',
   statusUnavailable: '不可用',
-  statusStale: '已过期',
+  statusUnavailableTip: '显示的是上次成功检查时的可用技能。',
 
   // Source Inventory
   inventoryHeading: '可用技能 ({count})',
@@ -79,8 +81,8 @@ export const translationsSourcesZhCN: Record<keyof typeof translationsSourcesEn,
   alertImportCompleted: '导入完成',
   summaryText: '共计: {total}，{imported} 已导入，{replaced} 已替换，{already_imported} 已存在，{skipped_conflict} 冲突，{failed} 失败。',
   emptyInventory: '未发现有效的技能。',
-  phSearchInventory: '按名称搜索技能…',
-  ariaSearchInventory: '按名称搜索可用技能',
+  phSearchInventory: '搜索名称、目录或描述…',
+  ariaSearchInventory: '搜索可用技能',
   emptyInventorySearch: '没有与搜索条件匹配的技能。',
   captionSourceInventory: '来源可用技能',
   ariaInventorySelection: '可用技能选择',

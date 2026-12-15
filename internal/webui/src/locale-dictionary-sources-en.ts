@@ -1,10 +1,12 @@
 export const translationsSourcesEn = {
   // Sources Index & Explorer & List
   sourcesTitle: 'Sources',
-  sourcesSubtitle: 'Upstream locations Skills are imported from and checked for changes.',
   alertCouldNotLoadSources: 'Could not load Sources',
   ariaLoadingSources: 'Loading sources',
   emptySourcesIndex: 'No Sources registered yet.',
+  phSearchSources: 'Search name or location…',
+  ariaSearchSources: 'Search Sources',
+  emptySourcesSearch: 'No Sources match your search.',
   captionSourcesIndex: 'Registered Sources',
   colKind: 'Kind',
   colLocation: 'Location',
@@ -65,7 +67,7 @@ export const translationsSourcesEn = {
   // Source Status Badges
   statusAvailable: 'Available',
   statusUnavailable: 'Unavailable',
-  statusStale: 'Stale',
+  statusUnavailableTip: 'Showing the Skills from the last successful check.',
 
   // Source Inventory
   inventoryHeading: 'Inventory ({count})',
@@ -77,8 +79,8 @@ export const translationsSourcesEn = {
   alertImportCompleted: 'Import completed',
   summaryText: 'Total: {total}, {imported} imported, {replaced} replaced, {already_imported} already imported, {skipped_conflict} conflict, {failed} failed.',
   emptyInventory: 'No valid Skills discovered.',
-  phSearchInventory: 'Search skills by name…',
-  ariaSearchInventory: 'Search inventory skills by name',
+  phSearchInventory: 'Search name, directory, or description…',
+  ariaSearchInventory: 'Search available Skills',
   emptyInventorySearch: 'No skills match your search.',
   captionSourceInventory: 'Source inventory',
   ariaInventorySelection: 'Inventory selection',

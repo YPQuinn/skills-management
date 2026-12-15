@@ -1,11 +1,10 @@
-import { useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '@appica/ui-react/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@appica/ui-react/tooltip'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Checkbox } from '@appica/ui-react/checkbox'
-import { Input } from '@appica/ui-react/input'
 import { Spinner } from '@appica/ui-react/spinner'
-import { Refresh, Search } from '@appica/icons-react'
+import { Refresh } from '@appica/icons-react'
 import { SourceInventoryTable } from './source-inventory-table'
 import { paginate } from './pagination-items'
 import { ListPagination } from './list-pagination'
@@ -13,6 +12,7 @@ import { RelativeTime } from './relative-time'
 import type { SourceEntry } from './source-api'
 import type { Skill, ImportResponse } from './skill-api'
 import { useLocale } from './locale-context'
+import { EmptyState, SearchInput } from './page-parts'
 
 interface SourceInventoryProps {
   inventory: SourceEntry[]
@@ -59,25 +59,22 @@ export function SourceInventory({
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
 
-  const trimmedQuery = query.trim()
-  const filtered = useMemo(() => {
-    if (trimmedQuery === '') return inventory
-    const needle = trimmedQuery.toLowerCase()
-    return inventory.filter((e) => e.name.toLowerCase().includes(needle))
-  }, [inventory, trimmedQuery])
+  const needle = query.trim().toLowerCase()
+  const filtered = useMemo(
+    () =>
+      needle === ''
+        ? inventory
+        : inventory.filter((e) => [e.name, e.relative_dir, e.description].some((f) => f.toLowerCase().includes(needle))),
+    [inventory, needle],
+  )
 
   const { totalPages, currentPage, visible } = paginate(filtered, page)
 
   const summary = importResult?.summary
   const alertVariant = summary?.failed ? 'error' : summary?.skipped_conflict ? 'warning' : 'success'
 
-  const handleQueryChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setQuery(event.target.value)
-    setPage(1)
-  }
-
-  const handleClearQuery = () => {
-    setQuery('')
+  const handleQueryChange = (value: string) => {
+    setQuery(value)
     setPage(1)
   }
 
@@ -190,23 +187,12 @@ export function SourceInventory({
       )}
 
       {inventory.length === 0 ? (
-        <p className="text-foreground-muted">{t('emptyInventory')}</p>
+        <EmptyState title={t('emptyInventory')} />
       ) : (
         <div className="space-y-4">
-          <Input
-            className="w-full max-w-xs"
-            value={query}
-            onChange={handleQueryChange}
-            onClear={handleClearQuery}
-            clearable
-            startSlot={<Search />}
-            placeholder={t('phSearchInventory')}
-            aria-label={t('ariaSearchInventory')}
-          />
+          <SearchInput value={query} onChange={handleQueryChange} placeholder={t('phSearchInventory')} label={t('ariaSearchInventory')} />
           {filtered.length === 0 ? (
-            <div role="status" className="rounded-xl border border-border bg-background p-8 text-center">
-              <p className="text-foreground-muted">{t('emptyInventorySearch')}</p>
-            </div>
+            <EmptyState title={t('emptyInventorySearch')} />
           ) : (
             <>
               <SourceInventoryTable

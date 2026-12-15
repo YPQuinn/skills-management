@@ -47,11 +47,8 @@ export function CreateGroupForm({ onCreated }: CreateGroupFormProps) {
       if (inflight.current !== controller) return
 
       setName('')
-      if (onCreated) {
-        onCreated()
-      } else {
-        navigate(`/groups/${created.id}`)
-      }
+      onCreated?.()
+      navigate(`/groups/${encodeURIComponent(created.name)}`)
     } catch (err: unknown) {
       if (isAbortError(err)) return
       if (inflight.current === controller) setError(err)

@@ -1,61 +1,39 @@
-import { useMemo, useState, type ChangeEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo } from 'react'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
-import { Input } from '@appica/ui-react/input'
-import { ListPageSkeleton } from './list-page-skeleton'
-import { ArrowRight, Search } from '@appica/icons-react'
-import { fetchSkills } from './skill-api'
+import { fetchSkills, type Skill } from './skill-api'
 import { paginate } from './pagination-items'
 import { ListPagination } from './list-pagination'
 import { useResource } from './use-resource'
+import { useListParams } from './use-list-params'
 import { SyncFilterChips } from './sync-filter-chips'
-import { skillMatchesSyncFilter, type SyncFilter } from './sync-filter'
+import { SYNC_FILTERS, skillMatchesSyncFilter, type SyncFilter } from './sync-filter'
 import { useLocale } from './locale-context'
 import { SkillsIndexTable } from './skills-index-table'
+import { EmptyState, ListPageHeader, PageSkeleton, SearchInput } from './page-parts'
+
+function matchesQuery(skill: Skill, needle: string): boolean {
+  return [skill.name, skill.slug, skill.description, skill.binding?.source_name ?? ''].some((field) =>
+    field.toLowerCase().includes(needle),
+  )
+}
 
 export function SkillsIndex() {
   const { t, getErrorMessage } = useLocale()
   const { data: skills, error, loading } = useResource(fetchSkills)
-  const [query, setQuery] = useState('')
-  const [syncFilter, setSyncFilter] = useState<SyncFilter>('all')
-  const [page, setPage] = useState(1)
+  const { params, query, page, update, setQuery, setPage } = useListParams()
+  const rawFilter = params.get('sync') as SyncFilter | null
+  const syncFilter: SyncFilter = rawFilter && SYNC_FILTERS.includes(rawFilter) ? rawFilter : 'all'
 
-  const trimmedQuery = query.trim()
-  const filteredSkills = useMemo(() => {
-    if (skills === null) return []
-    const needle = trimmedQuery.toLowerCase()
-    return skills.filter((skill) => {
-      if (!skillMatchesSyncFilter(skill, syncFilter)) return false
-      if (needle === '') return true
-      return skill.name.toLowerCase().includes(needle)
-    })
-  }, [skills, trimmedQuery, syncFilter])
-
-  const { totalPages, currentPage, visible: visibleSkills } = paginate(filteredSkills, page)
-
-  const handleQueryChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setQuery(event.target.value)
-    setPage(1)
-  }
-
-  const handleClearQuery = () => {
-    setQuery('')
-    setPage(1)
-  }
-
-  const handleSyncFilterChange = (next: SyncFilter) => {
-    setSyncFilter(next)
-    setPage(1)
-  }
+  const needle = query.trim().toLowerCase()
+  const filteredSkills = useMemo(
+    () => (skills ?? []).filter((skill) => skillMatchesSyncFilter(skill, syncFilter) && (!needle || matchesQuery(skill, needle))),
+    [skills, needle, syncFilter],
+  )
+  const { totalPages, currentPage, visible } = paginate(filteredSkills, page)
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">{t('skillsTitle')}</h1>
-          <p className="text-foreground-muted text-sm">{t('skillsSubtitle')}</p>
-        </div>
-      </div>
+      <ListPageHeader title={t('skillsTitle')} />
 
       {error !== null && (
         <Alert variant="error">
@@ -65,41 +43,24 @@ export function SkillsIndex() {
       )}
 
       {loading && skills === null ? (
-        <ListPageSkeleton label={t('ariaLoadingSkills')} />
+        <PageSkeleton label={t('ariaLoadingSkills')} />
       ) : skills === null ? null : skills.length === 0 ? (
-        <div className="rounded-xl border border-border bg-background p-8 text-center space-y-3">
-          <p className="text-foreground-muted">{t('emptySkillsIndexTitle')}</p>
-          <p className="text-sm text-foreground-muted">{t('emptySkillsIndexSubtitle')}</p>
-          <Link
-            to="/sources"
-            className="inline-flex items-center gap-1 text-sm font-medium underline decoration-border underline-offset-2 hover:decoration-foreground"
-          >
-            {t('linkGoToSources')}
-            <ArrowRight className="size-4" />
-          </Link>
-        </div>
+        <EmptyState title={t('emptySkillsIndexTitle')} action={{ to: '/sources', label: t('linkGoToSources') }} />
       ) : (
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Input
-              className="w-full max-w-xs"
-              value={query}
-              onChange={handleQueryChange}
-              onClear={handleClearQuery}
-              clearable
-              startSlot={<Search />}
-              placeholder={t('phSearchSkills')}
-              aria-label={t('ariaSearchSkills')}
+            <SearchInput value={query} onChange={setQuery} placeholder={t('phSearchSkills')} label={t('ariaSearchSkills')} />
+            <SyncFilterChips
+              skills={skills}
+              value={syncFilter}
+              onChange={(next) => update({ sync: next === 'all' ? '' : next })}
             />
-            <SyncFilterChips skills={skills} value={syncFilter} onChange={handleSyncFilterChange} />
           </div>
           {filteredSkills.length === 0 ? (
-            <div role="status" className="rounded-xl border border-border bg-background p-8 text-center">
-              <p className="text-foreground-muted">{t('emptySkillsSearch')}</p>
-            </div>
+            <EmptyState title={t('emptySkillsSearch')} />
           ) : (
             <>
-              <SkillsIndexTable skills={visibleSkills} />
+              <SkillsIndexTable skills={visible} />
               <ListPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setPage} />
             </>
           )}

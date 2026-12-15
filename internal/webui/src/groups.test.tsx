@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { GroupsIndex, GroupExplorer } from './groups'
 import { LocaleProvider } from './locale-provider'
+import { forgetTargetAdapters } from './target-api'
 
 import { setupMatchMedia } from './source-fixtures'
 
@@ -81,6 +82,7 @@ function renderGroups(initialEntry = '/groups') {
 describe('Groups UI', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
+    forgetTargetAdapters()
     window.fetch = vi.fn().mockImplementation(async (url: RequestInfo | URL) => {
       const u = String(url)
       if (u === '/api/v1/groups') {
@@ -110,7 +112,7 @@ describe('Groups UI', () => {
     expect(screen.queryByRole('table')).toBeNull()
   })
 
-  it('submits create group form and calls POST /api/v1/groups', async () => {
+  it('creates a Group and opens its detail page', async () => {
     const user = userEvent.setup()
     renderGroups()
     await screen.findByRole('link', { name: 'backend-tools' })
@@ -137,6 +139,10 @@ describe('Groups UI', () => {
           total: 2,
         })
       }
+      if (String(url) === '/api/v1/groups/frontend-tools') {
+        return mockResponse({ ...mockGroupView, id: 2, name: 'frontend-tools', members: [], targets: [] })
+      }
+      if (String(url) === '/api/v1/targets/adapters') return mockResponse(mockAdapters)
       return mockResponse({ items: [], total: 0 })
     })
 
@@ -148,6 +154,8 @@ describe('Groups UI', () => {
     await waitFor(() => expect(postCall).toHaveBeenCalled())
     const [, init] = postCall.mock.calls[0]
     expect(JSON.parse(init.body)).toEqual({ name: 'frontend-tools' })
+    expect(await screen.findByRole('heading', { name: 'frontend-tools' })).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('renders group detail page with members and targets by stable name route', async () => {
@@ -264,9 +272,23 @@ describe('Groups UI', () => {
     expect(screen.queryByRole('link', { name: 'Go Linter' })).toBeNull()
   })
 
-  it('shows error state for non-existent group name', async () => {
+  it('tells a missing Group apart from a failed load', async () => {
+    vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL) => {
+      if (String(url) === '/api/v1/groups/nonexistent') {
+        return new Response(JSON.stringify({ error: { code: 'not_found', message: 'group "nonexistent" not found' } }), { status: 404 })
+      }
+      if (String(url) === '/api/v1/groups/broken') return mockResponse({ error: { message: 'database is locked' } }, false, 500)
+      return mockResponse({ items: [], total: 0 })
+    })
     renderGroups('/groups/nonexistent')
+    expect(await screen.findByText('Group not found')).toBeTruthy()
+    expect(screen.queryByText('Could not load Group')).toBeNull()
+    cleanup()
+
+    renderGroups('/groups/broken')
     expect(await screen.findByText('Could not load Group')).toBeTruthy()
+    expect(screen.getByText('database is locked')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'All Groups' }).getAttribute('href')).toBe('/groups')
   })
 
   it('handles group names with % characters without double decoding or URIError', async () => {
@@ -293,5 +315,52 @@ describe('Groups UI', () => {
 
     renderGroups('/groups/ops%2520team')
     expect(await screen.findByRole('heading', { name: 'ops%20team' })).toBeTruthy()
+  })
+
+  it('titles a failed member change by the change, not as a load failure', async () => {
+    const user = userEvent.setup()
+    renderGroups('/groups/backend-tools')
+    await screen.findByRole('heading', { name: 'backend-tools' })
+    vi.mocked(window.fetch).mockImplementation(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'DELETE') return mockResponse({ error: { message: 'store is locked' } }, false, 409)
+      return mockResponse(mockGroupView)
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Remove Go Linter from group' }))
+
+    expect(await screen.findByText('Removing Group member failed')).toBeTruthy()
+    expect(screen.getByText('store is locked')).toBeTruthy()
+    expect(screen.queryByText('Could not load Group')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'backend-tools' })).toBeTruthy()
+  })
+
+  it('searches Groups by name and keeps the search in the URL for the way back', async () => {
+    const user = userEvent.setup()
+    vi.mocked(window.fetch).mockImplementation(async (url: RequestInfo | URL) => {
+      const u = String(url)
+      if (u === '/api/v1/groups') {
+        return mockResponse({ items: [mockGroupSummary, { ...mockGroupSummary, id: 2, name: 'frontend-tools' }], total: 2 })
+      }
+      if (u === '/api/v1/groups/frontend-tools') return mockResponse({ ...mockGroupView, id: 2, name: 'frontend-tools' })
+      if (u === '/api/v1/skills') return mockResponse(mockSkills)
+      if (u === '/api/v1/targets/adapters') return mockResponse(mockAdapters)
+      return mockResponse({ error: { message: 'not found' } }, false, 404)
+    })
+    renderGroups()
+    await screen.findByRole('link', { name: 'backend-tools' })
+
+    await user.type(screen.getByLabelText('Search Groups'), 'front')
+    expect(screen.queryByRole('link', { name: 'backend-tools' })).toBeNull()
+    await user.click(screen.getByRole('link', { name: 'frontend-tools' }))
+
+    expect(await screen.findByRole('heading', { name: 'frontend-tools' })).toBeTruthy()
+    await user.click(screen.getByRole('link', { name: 'All Groups' }))
+    expect(await screen.findByRole('link', { name: 'frontend-tools' })).toBeTruthy()
+    expect((screen.getByLabelText('Search Groups') as HTMLInputElement).value).toBe('front')
+    expect(screen.queryByRole('link', { name: 'backend-tools' })).toBeNull()
+
+    await user.clear(screen.getByLabelText('Search Groups'))
+    await user.type(screen.getByLabelText('Search Groups'), 'zzz')
+    expect(screen.getByText('No Groups match your search.')).toBeTruthy()
   })
 })

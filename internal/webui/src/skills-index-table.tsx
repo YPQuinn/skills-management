@@ -9,9 +9,11 @@ import { SyncStatusBadge } from './sync-status'
 import { useLocale } from './locale-context'
 import { SkillIdentity } from './skill-identity'
 import { RelativeTime } from './relative-time'
+import { useListLinkState } from './use-list-params'
 
 export function SkillsIndexTable({ skills }: { skills: Skill[] }) {
   const { t } = useLocale()
+  const linkState = useListLinkState()
   return (
     <ScrollArea className="w-full" orientation="horizontal">
       <div className="w-full min-w-[720px]">
@@ -40,6 +42,7 @@ export function SkillsIndexTable({ skills }: { skills: Skill[] }) {
                       nameNode={
                         <Link
                           to={`/skills/${encodeURIComponent(s.slug)}`}
+                          state={linkState}
                           className="whitespace-nowrap underline decoration-border underline-offset-2 hover:decoration-foreground"
                         >
                           {s.name}

@@ -2,9 +2,8 @@ import { useMemo, useState } from 'react'
 import { Alert, AlertTitle, AlertDescription } from '@appica/ui-react/alert'
 import { Button } from '@appica/ui-react/button'
 import { Checkbox } from '@appica/ui-react/checkbox'
-import { Input } from '@appica/ui-react/input'
 import { Spinner } from '@appica/ui-react/spinner'
-import { Plus, Search, Refresh, Link as LinkIcon, Unlink } from '@appica/icons-react'
+import { Wand, Refresh, Link as LinkIcon, Unlink } from '@appica/icons-react'
 import type { DistributionStatus } from './distribution-api'
 import type { GroupSummary } from './group-api'
 import type { Skill } from './skill-api'
@@ -21,6 +20,7 @@ import { TargetSkillsAdd } from './target-skills-add'
 import { TargetGroupAssignments } from './target-group-assignments'
 import { TargetDistributeAction } from './target-distribute-dialog'
 import { TargetSkillFilterChips } from './target-skill-filter-chips'
+import { EmptyState, SearchInput } from './page-parts'
 
 interface TargetSkillsSectionProps {
   targetId: number
@@ -97,7 +97,7 @@ export function TargetSkillsSection(props: TargetSkillsSectionProps) {
     <div className="space-y-4 border border-border rounded-xl p-6 bg-background shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <h2 className="text-lg font-semibold flex flex-wrap items-center gap-2">
-          <Plus className="size-5 text-foreground-muted" />
+          <Wand className="size-5 text-foreground-muted" />
           {t('directAssignmentsHeading', { count: desiredSkills.length })}
         </h2>
         <TargetSkillsAdd
@@ -110,21 +110,14 @@ export function TargetSkillsSection(props: TargetSkillsSectionProps) {
       <TargetGroupAssignments groups={props.groupAssignments} disabled={busy} onRemove={(id) => run(() => onRemoveAssignments([id]))} />
 
       <div className="flex flex-wrap items-center gap-3">
-        <Input
-          className="w-full max-w-xs"
+        <SearchInput
           value={query}
-          onChange={(e) => {
-            setQuery(e.target.value)
+          onChange={(value) => {
+            setQuery(value)
             resetView()
           }}
-          onClear={() => {
-            setQuery('')
-            resetView()
-          }}
-          clearable
-          startSlot={<Search />}
           placeholder={t('phSearchTargetSkills')}
-          aria-label={t('ariaSearchTargetSkills')}
+          label={t('ariaSearchTargetSkills')}
         />
         <span className="flex-1" />
         {status?.inspected_at && (
@@ -167,7 +160,7 @@ export function TargetSkillsSection(props: TargetSkillsSectionProps) {
       {actionError !== null && (
         <Alert variant="error">
           <AlertTitle>{t('alertSkillActionFailed')}</AlertTitle>
-          <AlertDescription>{getErrorMessage(actionError, 'errInspectingTargetFailed')}</AlertDescription>
+          <AlertDescription>{getErrorMessage(actionError, 'unknownError')}</AlertDescription>
         </Alert>
       )}
       {status?.stale && (
@@ -178,11 +171,9 @@ export function TargetSkillsSection(props: TargetSkillsSectionProps) {
       )}
 
       {rows.length === 0 ? (
-        <p className="text-foreground-muted text-sm py-6 text-center">{t('emptyTargetSkills')}</p>
+        <EmptyState title={t('emptyTargetSkills')} />
       ) : filtered.length === 0 ? (
-        <p role="status" className="text-foreground-muted text-sm py-6 text-center">
-          {t('emptyTargetSkillsSearch')}
-        </p>
+        <EmptyState title={t('emptyTargetSkillsSearch')} />
       ) : (
         <>
           <label className="flex items-center gap-2 text-sm text-foreground-muted">

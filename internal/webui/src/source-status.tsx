@@ -1,16 +1,11 @@
-import { CircleCheck, CircleX, Clock } from '@appica/icons-react'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@appica/ui-react/tooltip'
+import { CircleCheck, CircleX } from '@appica/icons-react'
 import { StatusLabel, type StatusSize } from './status-label'
 import { useLocale } from './locale-context'
 
-export function SourceStatusBadge({
-  available,
-  stale,
-  size = 'sm',
-}: {
-  available: boolean
-  stale: boolean
-  size?: StatusSize
-}) {
+// An unavailable Source is always stale: it keeps the Inventory of its last
+// successful check. One label says so, and the tooltip explains what is shown.
+export function SourceStatusBadge({ available, size = 'sm' }: { available: boolean; size?: StatusSize }) {
   const { t } = useLocale()
 
   if (available) {
@@ -21,15 +16,17 @@ export function SourceStatusBadge({
     )
   }
   return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
-      <StatusLabel icon={CircleX} tone="error" size={size}>
-        {t('statusUnavailable')}
-      </StatusLabel>
-      {stale && (
-        <StatusLabel icon={Clock} tone="warning" size={size}>
-          {t('statusStale')}
-        </StatusLabel>
-      )}
-    </span>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span tabIndex={0} className="cursor-help">
+            <StatusLabel icon={CircleX} tone="error" size={size}>
+              {t('statusUnavailable')}
+            </StatusLabel>
+          </span>
+        }
+      />
+      <TooltipContent className="max-w-xs">{t('statusUnavailableTip')}</TooltipContent>
+    </Tooltip>
   )
 }
