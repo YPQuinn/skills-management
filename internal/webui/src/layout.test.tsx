@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { ThemeProvider } from '@appica/ui-react/providers/theme-provider'
+import { ThemeProvider } from './theme-provider'
 import { BackgroundPattern } from '@appica/ui-react/background-pattern'
 import { Layout } from './layout'
 import { LocaleProvider } from './locale-provider'

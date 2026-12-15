@@ -14,12 +14,21 @@
   "dependencies": {
     "@appica/icons-react": "^1.0.0",
     "@appica/ui-react": "^1.0.0",
+    "@base-ui/react": "^1.9.0",
+    "@floating-ui/react": "^0.27.20",
     "@lobehub/icons-static-svg": "^1.95.0",
+    "@number-flow/react": "^0.6.2",
+    "@tanstack/react-virtual": "^3.14.34",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.91.0",
+    "motion": "^15.0.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-markdown": "^10.1.0",
     "react-router-dom": "^7.18.2",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "tailwind-merge": "^3.7.3",
+    "tinykeys": "^4.0.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",

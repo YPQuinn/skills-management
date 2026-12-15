@@ -3,7 +3,7 @@ import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
-import { ThemeProvider } from '@appica/ui-react/providers/theme-provider'
+import { ThemeProvider } from './theme-provider'
 
 // Mock matchMedia for Appica
 window.matchMedia = window.matchMedia || function() {

@@ -9,15 +9,13 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
 } from '@appica/ui-react/dropdown-menu'
-import { useTheme } from '@appica/ui-react/hooks/use-theme'
 import { Settings, DeviceDesktop, Sun, Moon, Language } from '@appica/icons-react'
 import { useLocale } from './locale-context'
+import { useTheme, type Theme } from './theme-context'
 import type { Locale } from './locale-dictionary'
 
-type ThemeChoice = 'system' | 'light' | 'dark'
-
 export function SettingsMenu() {
-  const { setTheme, theme, mounted } = useTheme()
+  const { setTheme, theme } = useTheme()
   const { locale, setLocale, t } = useLocale()
   return (
     <DropdownMenu>
@@ -35,8 +33,8 @@ export function SettingsMenu() {
       />
       <DropdownMenuContent align="end" className="min-w-48">
         <DropdownMenuRadioGroup
-          value={mounted ? (theme ?? 'system') : 'system'}
-          onValueChange={(val) => setTheme(val as ThemeChoice)}
+          value={theme}
+          onValueChange={(val) => setTheme(val as Theme)}
         >
           <DropdownMenuGroupLabel>{t('ariaTheme')}</DropdownMenuGroupLabel>
           <DropdownMenuRadioItem value="system">

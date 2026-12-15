@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* Tone UI offline base: tone.css already contains every rule in tone-tokens.css. */
+@import "./styles/tone.css" layer(components);
+@import "./styles/tone-tailwind.css";
+/* Transition (Wave T1-T2): Appica loads last so its shared tokens keep unmigrated pages stable. */
 @import "@appica/ui-react/styles.css";
 @source "../node_modules/@appica/ui-react/dist";
 

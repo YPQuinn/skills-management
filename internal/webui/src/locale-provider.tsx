@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react'
-import { useLocalStorage } from '@appica/ui-react/hooks/use-local-storage'
+import { useLocalStorage } from './use-local-storage'
 import {
   translate,
   getInitialLocale,
@@ -10,12 +10,10 @@ import {
   type DictionaryKey,
 } from './locale-dictionary'
 import { LocaleContext } from './locale-context'
+import { ToneLocaleContext } from '@/lib/tone-runtime'
 
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocale] = useLocalStorage<Locale>('locale', getInitialLocale(), {
-    serializer: (v) => v,
-    deserializer: (v) => (v === 'zh-CN' ? 'zh-CN' : 'en'),
-  })
+  const [locale, setLocale] = useLocalStorage<Locale>('locale', getInitialLocale)
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -41,7 +39,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <LocaleContext.Provider value={value}>
-      {children}
+      <ToneLocaleContext value={locale === 'zh-CN' ? 'zh' : 'en'}>{children}</ToneLocaleContext>
     </LocaleContext.Provider>
   )
 }
